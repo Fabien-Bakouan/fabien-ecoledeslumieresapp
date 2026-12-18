@@ -1,17 +1,24 @@
-import { h, icon, toast, busy, confirmBox, openModal, empty, fmtDateTime, linkify, fullName } from './util.js';
+import { h, icon, toast, confirmBox, openModal, fmtDateTime, linkify, fullName } from './util.js';
 import * as api from './api.js';
+import { state } from './state.js';
 import { avatar } from './ui.js';
-import { attachPicker, uploadAll, attachmentsView } from './attach.js';
+import { attachPicker, uploadAll, attachmentsView, attachmentChip, kindOf, mediaView, startVoiceRecorder } from './attach.js';
 
 const EMOJIS = '🙏 ❤️ 🙌 ✝️ 🕊️ 📖 🔥 ✨ 🌟 💛 😀 😁 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😎 🤗 🤔 😮 😢 😭 😅 😌 🥹 😴 👍 👏 💪 🤝 👋 🙋 🎉 🎶 🎵 🎤 🎸 🥁 ⛪ 🕯️ 💡 🌅 🌿 🌹 ☀️ 🌈 💐 🍞 🍷 ✅ ❌ ⭐ 💯 ❓ ❗ 📌 📎 📅 ⏰ 📞 💬 🏠 🌍 🇧🇫 🇲🇦 🇫🇷'.split(' ');
 const dayLabel = (d) => { const x = new Date(d), t = new Date(), y = new Date(Date.now() - 864e5);
   return x.toDateString() === t.toDateString() ? 'Aujourd\'hui' : x.toDateString() === y.toDateString() ? 'Hier' : x.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const hhmm = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+/** Aperçu court d'un message : texte, ou « Photo », « Note vocale »… */
+export function messagePreview(m, max = 120) {
+  const first = (m.attachments || [])[0] || m.att || null;
+  return h('span', { class: 'msg-preview' }, first ? attachmentChip(first) : null, m.body ? ' ' + String(m.body).slice(0, max) + (m.body.length > max ? '…' : '') : (!first && m.n_att ? 'Pièce jointe' : ''));
+}
 
 /**
  * Discussion façon messagerie, partagée par les messages privés, l'assistance et les groupes.
  * kind : 'dm' | 'support' | 'group'
- * load() → liste de messages {id, mine, own?, body, attachments, created_at, edited_at, deleted, pinned, starred, group_pinned?, sender?}
  */
 export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, senderName, canModerate = false, canGroupPin = false, onChanged, emptyText = 'Aucun message pour l\'instant.' }) {
   let msgs = [], lastSig = '', editing = null, locked = null;
@@ -20,14 +27,15 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   const composer = h('div', { class: 'chat-composer' });
   const node = h('div', { class: 'chat' }, pinbar, list, composer);
   const picker = attachPicker();
-  const text = h('textarea', { rows: 1, maxlength: 5000, placeholder: 'Message', 'aria-label': 'Message', class: 'chat-input' });
-  text.addEventListener('input', () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 140) + 'px'; });
+  const text = h('textarea', { rows: 1, maxlength: 5000, placeholder: 'Écris ton message…', 'aria-label': 'Message', class: 'chat-input' });
+  const grow = () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 140) + 'px'; };
+  text.addEventListener('input', () => { grow(); paintSendMic(); });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); doSend(); } });
 
   /* ---- messages ---- */
   const own = (m) => (m.own !== undefined ? m.own : m.mine);
   const note = async (fn, ok) => { try { await fn(); if (ok) toast(ok); await reload(true); onChanged && onChanged(); } catch (e) { toast(e.message, true); } };
-  const mark = (m, patch) => note(() => api.setMark(kind, m.id, patch.pin ?? null, patch.star ?? null));
+  const mark = (m, patch) => note(() => api.setMark(kind, m.id, patch.pin ?? null, patch.star ?? null), patch.pin === true ? 'Épinglé : retrouve-le aussi dans Favoris' : patch.star === true ? 'Ajouté à tes favoris' : null);
   const del = (m) => {
     const canAll = own(m) || canModerate;
     const close = openModal('Supprimer ce message ?', h('div', { class: 'stack' },
@@ -43,7 +51,6 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     const stop = () => { editing = null; reload(true); };
     const ok = h('button', { class: 'btn primary sm', type: 'button', onclick: async () => {
       const v = ta.value.trim(); if (!v || v === m.body) { stop(); return; }
-      if (!(await confirmBox('Enregistrer la modification de ce message ? La mention « modifié » sera visible.', 'Enregistrer'))) return;
       try { await api.editMessage(kind, m.id, v); toast('Message modifié'); onChanged && onChanged(); } catch (e) { toast(e.message, true); }
       stop();
     } }, 'Enregistrer');
@@ -69,35 +76,49 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   const bubbleOf = (m) => {
     const b = h('div', { class: 'bubble-body' });
     if (m.deleted) { b.append(h('em', { class: 'muted' }, icon('lock'), ' Ce message a été supprimé')); return b; }
-    if (m.body) b.append(h('div', { class: 'msg-text' }, ...linkify(m.body)));
     const at = attachmentsView(m.attachments); if (at) b.append(at);
+    if (m.body) b.append(h('div', { class: 'msg-text' }, ...linkify(m.body)));
     return b;
   };
   function draw() {
-    list.replaceChildren(); let day = '';
-    if (!msgs.length) list.append(empty(emptyText));
+    list.replaceChildren(); let day = '', prevSender = null;
+    if (!msgs.length) list.append(h('div', { class: 'chat-empty' }, h('span', { class: 'chat-empty-ico' }, icon('chat')), h('p', null, emptyText)));
     msgs.forEach((m) => {
       const d = dayLabel(m.created_at);
-      if (d !== day) { day = d; list.append(h('div', { class: 'day-sep' }, h('span', null, d))); }
+      if (d !== day) { day = d; prevSender = null; list.append(h('div', { class: 'day-sep' }, h('span', null, d))); }
+      const sid = m.mine ? 'me' : (m.sender && m.sender.id) || 'other', cont = sid === prevSender; prevSender = sid;
       const body = bubbleOf(m);
-      const more = h('button', { type: 'button', class: 'msg-more icon-btn sm', 'aria-label': 'Options du message', 'aria-haspopup': 'menu', onclick: (e) => { e.stopPropagation(); menu(m, more, body); } }, icon('dots'));
-      const who = !m.mine && showSender && m.sender ? h('div', { class: 'who' }, fullName(m.sender), m.sender.is_super ? ' · Fondateur' : m.sender.role === 'admin' ? ' · Administrateur' : '') : (!m.mine && senderName ? h('div', { class: 'who' }, senderName(m)) : null);
-      const meta = h('div', { class: 'meta' }, m.pinned || m.group_pinned ? icon('pin') : null, m.starred ? icon('star') : null, m.edited_at && !m.deleted ? h('span', null, 'modifié') : null, h('time', null, new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })));
-      const row = h('div', { class: 'msg' + (m.mine ? ' mine' : ''), id: 'msg-' + m.id, dataset: { id: m.id } },
-        showSender && !m.mine && m.sender ? avatar(m.sender, 'sm') : null,
-        h('div', { class: 'bubble2' }, who, body, meta, m.deleted ? null : more));
+      const more = h('button', { type: 'button', class: 'msg-more', 'aria-label': 'Options du message', 'aria-haspopup': 'menu', onclick: (e) => { e.stopPropagation(); menu(m, more, body); } }, icon('dots'));
+      const who = cont ? null : !m.mine && showSender && m.sender ? h('div', { class: 'who' }, fullName(m.sender), m.sender.is_super ? h('span', { class: 'who-role' }, 'Fondateur') : m.sender.role === 'admin' ? h('span', { class: 'who-role' }, 'Admin') : null) : (!m.mine && senderName ? h('div', { class: 'who' }, senderName(m)) : null);
+      const meta = h('div', { class: 'meta' }, m.pinned || m.group_pinned ? icon('pin') : null, m.starred ? icon('star') : null, m.edited_at && !m.deleted ? h('span', null, 'modifié') : null, h('time', null, hhmm(m.created_at)), m.mine ? h('span', { class: 'tick' }, icon('check')) : null);
+      const media = (m.attachments || []).length && !m.body ? ' media-only' : '';
+      const row = h('div', { class: 'msg' + (m.mine ? ' mine' : '') + (cont ? ' cont' : ''), id: 'msg-' + m.id, dataset: { id: m.id } },
+        showSender && !m.mine ? (cont ? h('span', { class: 'avatar-gap' }) : m.sender ? avatar(m.sender, 'sm') : null) : null,
+        h('div', { class: 'bubble2' + media }, who, body, meta, m.deleted ? null : more));
       list.append(row);
     });
     const pins = msgs.filter((m) => (m.pinned || m.group_pinned) && !m.deleted);
     pinbar.hidden = !pins.length;
     if (pins.length) {
       const last = pins[pins.length - 1];
-      pinbar.replaceChildren(h('button', { type: 'button', class: 'pin-jump', onclick: () => pinsModal(pins) }, icon('pin'), h('span', { class: 'grow' }, `${pins.length} épinglé${pins.length > 1 ? 's' : ''} · ${(last.body || 'Pièce jointe').slice(0, 70)}`)));
+      pinbar.replaceChildren(h('button', { type: 'button', class: 'pin-jump', onclick: () => pinsModal(pins) }, h('span', { class: 'pin-ico' }, icon('pin')),
+        h('span', { class: 'grow pin-txt' }, h('strong', null, pins.length > 1 ? `${pins.length} messages épinglés` : 'Message épinglé'), messagePreview(last, 60)), icon('chevron')));
     }
   }
+  const focus = (id) => {
+    const el = document.getElementById('msg-' + id); if (!el) return false;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); return true;
+  };
   function pinsModal(pins) {
-    const close = openModal('Messages épinglés', h('div', { class: 'stack' }, pins.map((m) => h('button', { type: 'button', class: 'card pin-row', onclick: () => { close(); const el = document.getElementById('msg-' + m.id); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } },
-      h('div', { class: 'muted small' }, `${m.group_pinned ? 'Épinglé pour tous · ' : ''}${fmtDateTime(m.created_at)}`), h('div', null, (m.body || 'Pièce jointe').slice(0, 160))))));
+    const close = openModal(pins.length > 1 ? `${pins.length} messages épinglés` : 'Message épinglé', h('div', { class: 'pin-list' }, [...pins].reverse().map((m) => {
+      const first = (m.attachments || [])[0], k = first ? kindOf(first.mime, first.name) : null;
+      const thumb = first && (k === 'image' || k === 'video') ? h('div', { class: 'pin-thumb' }, mediaView('chat', first)) : null;
+      return h('div', { class: 'pin-card' + (m.mine ? ' mine' : '') },
+        h('div', { class: 'pin-card-head' }, h('span', { class: 'pin-who' }, m.mine ? 'Toi' : m.sender ? fullName(m.sender) : senderName ? senderName(m) : 'Message reçu'),
+          h('span', { class: 'muted small' }, fmtDateTime(m.created_at)), m.group_pinned ? h('span', { class: 'pill gold xs' }, 'Pour tous') : null),
+        thumb, h('div', { class: 'pin-body' }, first && !thumb ? attachmentChip(first) : null, m.body ? h('p', null, String(m.body).slice(0, 400)) : null),
+        h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn xs', onclick: () => { close(); focus(m.id); } }, icon('chat'), 'Voir dans la discussion')));
+    })), { wide: true });
   }
   async function reload(force) {
     if (editing && !force) return;
@@ -106,55 +127,67 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     if (sig === lastSig && !force) return;
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80, first = !lastSig;
     lastSig = sig; draw();
-    if (first || atBottom) list.scrollTop = list.scrollHeight;
+    if (first) { initial = state.focusMsg || 'bottom'; state.focusMsg = null; applyInitial(); return; }
+    if (atBottom) list.scrollTop = list.scrollHeight;
   }
+  /* Le fil n'a pas encore de taille tant qu'il n'est pas affiché : on attend qu'il en ait une. */
+  let initial = null;
+  const applyInitial = () => {
+    if (!initial || !list.clientHeight) return;
+    const id = initial; initial = null;
+    if (id === 'bottom' || !focus(id)) list.scrollTop = list.scrollHeight;
+  };
+  if (window.ResizeObserver) new ResizeObserver(applyInitial).observe(list);
+  /* Les photos et vidéos arrivent après coup : on reste collé en bas si on y était. */
+  let stick = true;
+  list.addEventListener('scroll', () => { stick = list.scrollHeight - list.scrollTop - list.clientHeight < 120; }, { passive: true });
+  const restick = () => { if (stick && !initial) list.scrollTop = list.scrollHeight; };
+  list.addEventListener('load', restick, true); list.addEventListener('loadedmetadata', restick, true);
 
   /* ---- zone d'écriture ---- */
   let rec = null;
   const emojiBtn = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Emojis', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; emojiBtn.setAttribute('aria-expanded', String(!pop.hidden)); } }, icon('smile'));
   const pop = h('div', { class: 'emoji-pop', hidden: true, role: 'listbox', 'aria-label': 'Choisir un emoji' }, EMOJIS.map((e) => h('button', { type: 'button', role: 'option', 'aria-label': e, onclick: () => {
-    const s = text.selectionStart ?? text.value.length; text.setRangeText(e, s, text.selectionEnd ?? s, 'end'); text.focus(); } }, e)));
+    const s = text.selectionStart ?? text.value.length; text.setRangeText(e, s, text.selectionEnd ?? s, 'end'); text.focus(); paintSendMic(); } }, e)));
   document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('.emoji-pop') && !e.target.closest('[aria-label=Emojis]')) pop.hidden = true; });
-  const fileIn = h('input', { type: 'file', multiple: true, class: 'sr', onchange: () => { for (const f of fileIn.files) { if (f.size > 25 * 1024 * 1024) { toast(`« ${f.name} » dépasse 25 Mo.`, true); continue; } if (!picker.add(f)) break; } fileIn.value = ''; } });
-  const clip = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Joindre un fichier, une image ou une vidéo', onclick: () => fileIn.click() }, icon('paperclip'));
+  const fileIn = h('input', { type: 'file', multiple: true, class: 'sr', onchange: () => { for (const f of fileIn.files) { if (!picker.add(f)) break; } fileIn.value = ''; paintSendMic(); } });
+  const clip = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Joindre une photo, une vidéo ou un document', onclick: () => fileIn.click() }, icon('paperclip'));
   const recBar = h('div', { class: 'rec-bar', hidden: true });
-  const micBtn = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Enregistrer une note vocale', onclick: startRec }, icon('mic'));
-  const sendBtn = h('button', { type: 'button', class: 'btn primary send', 'aria-label': 'Envoyer', onclick: () => doSend() }, icon('send'));
+  const micBtn = h('button', { type: 'button', class: 'round-btn', 'aria-label': 'Enregistrer une note vocale', onclick: startRec }, icon('mic'));
+  const sendBtn = h('button', { type: 'button', class: 'round-btn', 'aria-label': 'Envoyer', onclick: () => doSend() }, icon('send'));
+  const paintSendMic = () => { const has = text.value.trim() || picker.files().length; sendBtn.hidden = !has; micBtn.hidden = !!has; };
+  const row = h('div', { class: 'compose-row' }, h('div', { class: 'compose-pill' }, emojiBtn, text, clip), fileIn, micBtn, sendBtn);
   async function startRec() {
-    if (!navigator.mediaDevices || !window.MediaRecorder) { toast('L\'enregistrement vocal n\'est pas disponible sur cet appareil.', true); return; }
-    let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('Autorise le micro dans ton navigateur pour envoyer une note vocale.', true); return; }
-    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
-    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined), chunks = []; let t0 = Date.now(), cancelled = false;
-    mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    mr.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop()); clearInterval(rec.timer); rec = null; recBar.hidden = true; text.hidden = false;
-      if (cancelled || !chunks.length) return;
-      const type = (mr.mimeType || mime || 'audio/webm').split(';')[0], ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
-      const f = new File(chunks, `note-vocale.${ext}`, { type }); f.dur = Math.max(1, Math.round((Date.now() - t0) / 1000));
-      if (f.size > 25 * 1024 * 1024) { toast('Note vocale trop longue.', true); return; }
-      picker.add(f); toast('Note vocale prête : appuie sur Envoyer');
-    };
+    let r;
+    try { r = await startVoiceRecorder(); } catch (e) { toast(e.message, true); return; }
     const timeEl = h('span', { class: 'rec-time', 'aria-live': 'off' }, '0:00');
-    rec = { mr, timer: setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); timeEl.textContent = fmtClock(s); if (s >= 300) mr.stop(); }, 500) };
-    recBar.replaceChildren(h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('strong', null, 'Enregistrement'), timeEl, h('span', { class: 'grow' }),
-      h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { cancelled = true; mr.stop(); } }, 'Annuler'),
-      h('button', { type: 'button', class: 'btn primary sm', onclick: () => mr.stop() }, icon('stop'), 'Terminer'));
-    recBar.hidden = false; text.hidden = true; mr.start();
+    const finish = async (sendNow) => {
+      clearInterval(rec.timer); rec = null; recBar.hidden = true; row.hidden = false;
+      const f = await r.stop();
+      if (f.size > 50 * 1024 * 1024) { toast('Note vocale trop longue.', true); return; }
+      picker.add(f); paintSendMic();
+      if (sendNow) doSend(); else toast('Note vocale prête : appuie sur Envoyer');
+    };
+    rec = { r, timer: setInterval(() => { const s = Math.round((Date.now() - r.t0) / 1000); timeEl.textContent = fmtClock(s); if (s >= 300) finish(false); }, 400) };
+    recBar.replaceChildren(
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Annuler la note vocale', onclick: () => { clearInterval(rec.timer); r.cancel(); rec = null; recBar.hidden = true; row.hidden = false; } }, icon('trash')),
+      h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), timeEl, h('span', { class: 'rec-wave', 'aria-hidden': 'true' }, Array.from({ length: 14 }, () => h('i'))), h('span', { class: 'grow' }),
+      h('button', { type: 'button', class: 'round-btn', 'aria-label': 'Envoyer la note vocale', onclick: () => finish(true) }, icon('send')));
+    recBar.hidden = false; row.hidden = true;
   }
   async function doSend() {
     const body = text.value.trim(), files = picker.files(); if (!body && !files.length) return;
-    sendBtn.disabled = true;
+    sendBtn.disabled = true; node.classList.add('sending');
     try {
       const att = files.length ? await uploadAll(uploadPrefix(), files) : [];
-      await send(body, att); text.value = ''; text.style.height = 'auto'; picker.clear(); pop.hidden = true; await reload(true); list.scrollTop = list.scrollHeight; onChanged && onChanged();
-    } catch (e) { toast(e.message, true); } finally { sendBtn.disabled = false; }
+      await send(body, att); text.value = ''; grow(); picker.clear(); pop.hidden = true; paintSendMic(); await reload(true); list.scrollTop = list.scrollHeight; onChanged && onChanged();
+    } catch (e) { toast(e.message, true); } finally { sendBtn.disabled = false; node.classList.remove('sending'); }
   }
   function paintComposer() {
-    if (locked) { composer.replaceChildren(h('p', { class: 'muted chat-locked' }, icon('lock'), ' ', locked)); return; }
-    composer.replaceChildren(pop, picker.list, recBar, h('div', { class: 'compose-row' }, emojiBtn, clip, fileIn, text, micBtn, sendBtn));
+    if (locked) { composer.replaceChildren(h('p', { class: 'chat-locked' }, icon('lock'), h('span', null, locked))); return; }
+    composer.replaceChildren(pop, picker.list, recBar, row); paintSendMic();
   }
   paintComposer();
-  const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); if (rec) { try { rec.mr.stop(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
+  const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); if (rec) { try { rec.r.cancel(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
   return { node, reload, setLocked: (msg) => { locked = msg || null; paintComposer(); } };
 }

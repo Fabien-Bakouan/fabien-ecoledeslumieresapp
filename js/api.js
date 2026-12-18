@@ -95,9 +95,14 @@ export async function uploadTo(bucket, path, file) {
   if (r.error) throw new Error(frError(r.error));
   return path;
 }
+/* Liens signés valables 1 h, gardés en mémoire 50 min : les vidéos et vocaux ne se rechargent pas à chaque rafraîchissement. */
+const fileCache = new Map();
 export async function fileUrl(bucket, path, { download } = {}) {
-  const r = await sb.storage.from(bucket).createSignedUrl(path, 600, download ? { download: download === true ? '' : download } : undefined);
+  const key = `${bucket}|${path}|${download || ''}`, hit = fileCache.get(key);
+  if (hit && hit.exp > Date.now()) return hit.url;
+  const r = await sb.storage.from(bucket).createSignedUrl(path, 3600, download ? { download: download === true ? '' : download } : undefined);
   if (r.error) throw new Error(frError(r.error));
+  fileCache.set(key, { url: r.data.signedUrl, exp: Date.now() + 50 * 60000 });
   return r.data.signedUrl;
 }
 export const removeFiles = async (bucket, paths) => { if (paths.length) await sb.storage.from(bucket).remove(paths); };

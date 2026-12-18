@@ -1,7 +1,7 @@
 import { h, icon, toast, confirmBox, empty, fullName, openModal, busy } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { avatar, pageHead } from '../ui.js';
+import { avatar, pageHead, chatScreen, groupAvatar } from '../ui.js';
 import { chatPanel } from '../chat.js';
 
 export async function commissionsView(ctx) {
@@ -9,32 +9,36 @@ export async function commissionsView(ctx) {
   const [coms, mine, rows, meta] = await Promise.all([api.listCommissions(), api.myMemberships(state.userId), api.commissionRequests(), api.commissionMeta()]);
   state.commissions = coms; state.myCommissions = mine;
   const M = Object.fromEntries(meta.map((x) => [x.id, x]));
-  const grid = h('div', { class: 'stack' });
+  const run = async (fn, msg) => { try { await fn(); if (msg) toast(msg); ctx.rerender(); } catch (e) { toast(e.message, true); } };
+  const joined = [], others = [];
   coms.forEach((c) => {
-    const my = mine.find((m) => m.commission_id === c.id);
-    const mem = my && my.status === 'approved', mt = M[c.id] || {};
-    const act = h('div', { class: 'row' });
-    if (!my && !mt.can_read) act.append(h('button', { class: 'btn primary sm', type: 'button', onclick: async () => {
-      try { await api.requestJoin(c.id, state.userId); toast('Demande envoyée au responsable'); ctx.rerender(); } catch (e) { toast(e.message, true); } } }, icon('plus'), 'Demander à rejoindre'));
-    else if (my && !mem) act.append(h('span', { class: 'pill gold' }, icon('clock'), 'Demande en attente'),
-      h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { try { await api.leaveCommission(c.id, state.userId); ctx.rerender(); } catch (e) { toast(e.message, true); } } }, 'Annuler la demande'));
-    else {
-      act.append(h('a', { class: 'btn primary sm', href: `#/commissions/${c.id}` }, icon('chat'), 'Ouvrir la discussion'));
-      if (mem) act.append(h('button', { class: 'btn ghost sm danger', type: 'button', onclick: async () => {
-        if (await confirmBox(`Quitter la commission « ${c.name} » ? Tu ne verras plus ses discussions.`, 'Quitter')) { try { await api.leaveCommission(c.id, state.userId); ctx.rerender(); } catch (e) { toast(e.message, true); } } } }, 'Quitter'));
-    }
+    const my = mine.find((m) => m.commission_id === c.id), mt = M[c.id] || {};
+    const mem = my && my.status === 'approved';
     const pend = rows.filter((r) => r.commission_id === c.id);
-    grid.append(h('article', { class: 'card stack' },
-      h('div', null, h('h2', null, c.name), h('p', { class: 'muted' }, c.description),
-        h('div', { class: 'pills' }, mt.leader ? h('span', { class: 'pill gold' }, icon('shield'), `Responsable : ${mt.leader}`) : null, mt.announce_only ? h('span', { class: 'pill' }, icon('megaphone'), 'Mode annonces') : null)),
-      act,
-      pend.length ? h('div', { class: 'stack' }, h('div', { class: 'eyebrow' }, `Demandes à examiner (${pend.length})`),
-        pend.map((r) => h('div', { class: 'row between card' }, h('strong', null, fullName(r)),
-          h('div', { class: 'row' },
-            h('button', { class: 'btn primary sm', type: 'button', onclick: async () => { try { await api.decideRequest(c.id, r.user_id, true); toast('Demande approuvée'); ctx.rerender(); } catch (e) { toast(e.message, true); } } }, icon('check'), 'Approuver'),
-            h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { try { await api.decideRequest(c.id, r.user_id, false); toast('Demande refusée'); ctx.rerender(); } catch (e) { toast(e.message, true); } } }, icon('x'), 'Refuser'))))) : null));
+    const open = mem || mt.can_read;
+    let right;
+    if (open) right = pend.length ? h('span', { class: 'unread-badge warn', title: 'Demandes à examiner' }, pend.length) : h('span', { class: 'conv-go' }, icon('chevron'));
+    else if (my && !mem) right = h('span', { class: 'pill gold xs' }, icon('clock'), 'En attente');
+    else right = h('button', { class: 'btn xs primary', type: 'button', onclick: (e) => { e.preventDefault(); run(() => api.requestJoin(c.id, state.userId), 'Demande envoyée au responsable 🙏'); } }, 'Rejoindre');
+    const sub = [mt.leader ? `Responsable : ${mt.leader}` : null, mt.announce_only ? 'Mode annonces' : null].filter(Boolean).join(' · ');
+    const rowEl = h(open ? 'a' : 'div', { class: 'conv group' + (open ? '' : ' locked'), href: open ? `#/commissions/${c.id}` : null },
+      groupAvatar(c.name),
+      h('div', { class: 'conv-mid' },
+        h('div', { class: 'conv-top' }, h('span', { class: 'conv-name ell' }, c.name), open ? h('span', { class: 'conv-time' }, mem ? 'Membre' : 'Accès admin') : null),
+        h('div', { class: 'conv-desc' }, c.description || ''),
+        sub ? h('div', { class: 'conv-meta' }, sub) : null),
+      h('div', { class: 'conv-right' }, right));
+    const block = h('div', { class: 'conv-block' }, rowEl,
+      my && !mem ? h('div', { class: 'conv-extra' }, h('button', { class: 'btn xs ghost', type: 'button', onclick: () => run(() => api.leaveCommission(c.id, state.userId), 'Demande annulée') }, 'Annuler ma demande')) : null,
+      pend.length ? h('div', { class: 'conv-extra requests' }, h('div', { class: 'section-label' }, `Demandes à examiner (${pend.length})`),
+        pend.map((r) => h('div', { class: 'req-row' }, h('span', { class: 'grow ell' }, fullName(r)),
+          h('button', { class: 'btn xs primary', type: 'button', onclick: () => run(() => api.decideRequest(c.id, r.user_id, true), 'Demande approuvée') }, icon('check'), 'Accepter'),
+          h('button', { class: 'btn xs ghost danger', type: 'button', onclick: () => run(() => api.decideRequest(c.id, r.user_id, false), 'Demande refusée') }, 'Refuser')))) : null);
+    (mem || (my && !mem) ? joined : others).push(block);
   });
-  return h('div', { class: 'stack lg' }, pageHead('Commissions', 'Chaque commission est un petit groupe d\'échange. Demande à rejoindre : le responsable (ou l\'administration) examine ta demande.'), grid);
+  return h('div', { class: 'stack lg' }, pageHead('Commissions', 'Chaque commission est une petite famille au service de l\'École. Rejoins celle où ton cœur te porte : le responsable t\'accueillera.'),
+    joined.length ? h('section', { class: 'stack sm' }, h('div', { class: 'section-label' }, 'Mes groupes'), h('div', { class: 'conv-list' }, joined)) : null,
+    others.length ? h('section', { class: 'stack sm' }, h('div', { class: 'section-label' }, joined.length ? 'Découvrir les autres commissions' : 'Toutes les commissions'), h('div', { class: 'conv-list' }, others)) : null);
 }
 
 async function groupView(ctx, cid) {
@@ -77,7 +81,11 @@ async function groupView(ctx, cid) {
     const close = openModal(mt.can_manage ? `Paramètres · ${c.name}` : `Membres · ${c.name}`, body, { wide: true });
   };
   await chat.reload(true);
-  return h('div', { class: 'stack' }, h('div', { class: 'chat-head card' }, h('div', { class: 'row' }, h('a', { class: 'icon-btn', href: '#/commissions', 'aria-label': 'Retour aux commissions' }, icon('up')), h('div', null, h('h2', null, c.name), mt.leader ? h('div', { class: 'muted small' }, `Responsable : ${mt.leader}`) : null)),
-    h('button', { class: 'btn sm', type: 'button', onclick: settings }, icon(mt.can_manage ? 'gear' : 'users'), mt.can_manage ? 'Paramètres' : 'Membres')),
-    announce ? h('p', { class: 'hint' }, icon('megaphone'), ' Mode annonces : seuls les responsables écrivent pour le moment.') : null, chat.node);
+  const scr = chatScreen({ back: '#/commissions', lead: groupAvatar(c.name, 'sm'), title: c.name, chat: chat.node,
+    sub: [mt.leader ? `Responsable : ${mt.leader}` : null, 'Touche ⚙ pour voir les membres'].filter(Boolean).join(' · '),
+    notice: announce ? 'Mode annonces : seuls les responsables écrivent pour le moment.' : null,
+    actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': mt.can_manage ? 'Paramètres du groupe' : 'Membres du groupe', title: mt.can_manage ? 'Paramètres' : 'Membres', onclick: settings }, icon(mt.can_manage ? 'gear' : 'users'))] });
+  commissionMembersCount(cid).then((n) => n && scr.setSub([`${n} membre${n > 1 ? 's' : ''}`, mt.leader ? `Responsable : ${mt.leader}` : null].filter(Boolean).join(' · ')));
+  return scr.node;
 }
+const commissionMembersCount = async (cid) => { try { return (await api.commissionMembers(cid)).length; } catch { return 0; } };

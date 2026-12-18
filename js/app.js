@@ -16,26 +16,32 @@ import { supportView } from './views/support.js';
 import { counters, myMarks } from './api.js';
 import { guideView, privacyGate, openPolicy } from './views/guide.js';
 import { favoritesView } from './views/favorites.js';
+import { postsView } from './views/posts.js';
+import { whatsappView } from './views/whatsapp.js';
 
 const root = document.getElementById('root');
 const LOGO = 'assets/logo.png';
 const ROUTES = [
-  { id: 'accueil', label: 'Accueil', icon: 'home', view: homeView },
-  { id: 'reunions', label: 'Réunions', icon: 'calendar', view: meetingsView },
-  { id: 'annonces', label: 'Annonces', icon: 'megaphone', view: announcementsView },
-  { id: 'priere', label: 'Sujets de prière', icon: 'heart', view: prayerView },
-  { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView },
-  { id: 'membres', label: 'Membres', icon: 'users', view: directoryView },
-  { id: 'reseau', label: 'Mon réseau', icon: 'chat', view: networkView, badge: (c) => (c.invites || 0) + (c.dm_unread || 0) + (c.notifs || 0) },
-  { id: 'documents', label: 'Documents', icon: 'book', view: libraryView },
-  { id: 'assistance', label: 'Assistance', icon: 'lifebuoy', view: supportView, badge: (c) => c.support_unread || 0 },
-  { id: 'favoris', label: 'Favoris', icon: 'star', view: favoritesView },
-  { id: 'ecole', label: 'L\'École', icon: 'info', view: aboutView },
-  { id: 'guide', label: 'Découvrir la plateforme', icon: 'book', view: guideView },
-  { id: 'dons', label: 'Soutenir l\'œuvre', icon: 'gift', view: donateView },
-  { id: 'profil', label: 'Mon profil', icon: 'user', view: profileView },
-  { id: 'admin', label: 'Administration', icon: 'shield', view: adminView, admin: true },
+  { id: 'accueil', label: 'Accueil', icon: 'home', view: homeView, group: 'École' },
+  { id: 'reunions', label: 'Réunions', icon: 'calendar', view: meetingsView, group: 'École' },
+  { id: 'annonces', label: 'Annonces', icon: 'megaphone', view: announcementsView, group: 'École' },
+  { id: 'posts', label: 'Posts', icon: 'image', view: postsView, group: 'École' },
+  { id: 'priere', label: 'Sujets de prière', icon: 'heart', view: prayerView, group: 'École' },
+  { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) + (c.notifs || 0) },
+  { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView, group: 'Échanger' },
+  { id: 'membres', label: 'Membres', icon: 'users', view: directoryView, group: 'Échanger' },
+  { id: 'whatsapp', label: 'Groupe WhatsApp', icon: 'whatsapp', view: whatsappView, group: 'Échanger' },
+  { id: 'assistance', label: 'Assistance', icon: 'lifebuoy', view: supportView, group: 'Échanger', badge: (c) => c.support_unread || 0 },
+  { id: 'documents', label: 'Documents', icon: 'book', view: libraryView, group: 'Ressources' },
+  { id: 'favoris', label: 'Favoris', icon: 'star', view: favoritesView, group: 'Ressources' },
+  { id: 'ecole', label: 'L\'École', icon: 'info', view: aboutView, group: 'Ressources' },
+  { id: 'guide', label: 'Découvrir la plateforme', icon: 'sun', view: guideView, group: 'Ressources' },
+  { id: 'dons', label: 'Soutenir l\'œuvre', icon: 'gift', view: donateView, group: 'Ressources' },
+  { id: 'profil', label: 'Mon profil', icon: 'user', view: profileView, group: 'Moi' },
+  { id: 'admin', label: 'Administration', icon: 'shield', view: adminView, admin: true, group: 'Moi' },
 ];
+/* Barre du bas sur téléphone, comme dans les applications de messagerie. */
+const TABS = [['accueil', 'Accueil', 'home'], ['reseau', 'Discussions', 'chat'], ['commissions', 'Groupes', 'layers'], ['posts', 'Posts', 'image']];
 const SHELL = { viewEl: null, navEl: null, titleEl: null, token: 0 };
 
 /* ------------------------------ écrans d'accès ------------------------------ */
@@ -140,28 +146,43 @@ function renderWaiting(me) {
 function renderShell() {
   const nav = h('nav', { class: 'nav', 'aria-label': 'Navigation principale' });
   const title = h('span', { class: 'ttl' }, 'École des Lumières');
-  const me = h('div', { class: 'me-card' });
-  const paintMe = () => me.replaceChildren(avatar(state.me), h('div', { class: 'grow' }, h('div', { class: 'nm' }, fullName(state.me)), state.me.is_super ? h('div', { class: 'hint' }, 'Fondateur') : state.me.role === 'admin' ? h('div', { class: 'hint' }, 'Administrateur') : null));
+  const me = h('a', { class: 'me-card', href: '#/profil' });
+  const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Raccourcis' });
+  const topMe = h('a', { class: 'top-me', href: '#/profil', 'aria-label': 'Mon profil' });
+  const paintMe = () => {
+    me.replaceChildren(avatar(state.me, 'sm'), h('div', { class: 'grow' }, h('div', { class: 'nm' }, fullName(state.me)), h('div', { class: 'hint' }, state.me.is_super ? 'Fondateur' : state.me.role === 'admin' ? 'Administrateur' : 'Membre')));
+    topMe.replaceChildren(avatar(state.me, 'xs'));
+  };
   const toggle = (open) => document.body.classList.toggle('nav-open', open);
   const side = h('aside', { class: 'sidebar', id: 'sidebar' },
-    h('a', { class: 'brand', href: '#/accueil' }, h('img', { src: LOGO, alt: '' }), h('b', null, 'École des', h('br'), 'Lumières')),
+    h('div', { class: 'side-top' }, h('a', { class: 'brand', href: '#/accueil' }, h('img', { src: LOGO, alt: '' }), h('b', null, 'École des', h('br'), 'Lumières')),
+      h('button', { class: 'icon-btn side-close', type: 'button', 'aria-label': 'Fermer le menu', onclick: () => toggle(false) }, icon('x'))),
     nav,
     h('div', { class: 'side-foot' }, me, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => sb.auth.signOut() }, icon('logout'), 'Se déconnecter')));
   const view = h('main', { id: 'main', tabindex: '-1' });
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
-      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu')), h('img', { src: LOGO, alt: '', width: 32, height: 32 }), title), view),
+      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, topMe), view),
+    tabs,
     h('div', { class: 'scrim', onclick: () => toggle(false), hidden: true })));
   const scrim = root.querySelector('.scrim');
   new MutationObserver(() => { scrim.hidden = !document.body.classList.contains('nav-open'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  SHELL.viewEl = view; SHELL.navEl = nav; SHELL.titleEl = title; SHELL.paintMe = paintMe;
+  SHELL.viewEl = view; SHELL.navEl = nav; SHELL.titleEl = title; SHELL.paintMe = paintMe; SHELL.tabsEl = tabs; SHELL.menuDot = root.querySelector('.topbar .dot');
   paintMe(); paintNav();
 }
 function paintNav() {
   const cur = currentRoute().id;
-  clear(SHELL.navEl).append(...ROUTES.filter((r) => !r.admin || state.me.role === 'admin').map((r) => h('a', { href: '#/' + r.id, 'aria-current': r.id === cur ? 'page' : null },
-    icon(r.icon), r.label, badgeFor(r) ? h('span', { class: 'count', 'aria-label': `${badgeFor(r)} à voir` }, badgeFor(r)) : null)));
+  const routes = ROUTES.filter((r) => !r.admin || state.me.role === 'admin');
+  const groups = [...new Set(routes.map((r) => r.group))];
+  clear(SHELL.navEl).append(...groups.map((g) => h('div', { class: 'nav-group' }, h('div', { class: 'nav-label' }, g),
+    routes.filter((r) => r.group === g).map((r) => h('a', { href: '#/' + r.id, 'aria-current': r.id === cur ? 'page' : null, class: 'nav-' + r.id },
+      h('span', { class: 'nav-ico' }, icon(r.icon)), h('span', { class: 'grow' }, r.label), badgeFor(r) ? h('span', { class: 'count', 'aria-label': `${badgeFor(r)} à voir` }, badgeFor(r)) : null)))));
+  const tabBadge = (id) => { const r = ROUTES.find((x) => x.id === id); return r ? badgeFor(r) : 0; };
+  clear(SHELL.tabsEl).append(...TABS.map(([id, label, ic]) => h('a', { href: '#/' + id, class: 'tab', 'aria-current': id === cur ? 'page' : null },
+    h('span', { class: 'tab-ico' }, icon(ic), tabBadge(id) ? h('span', { class: 'tab-count' }, tabBadge(id)) : null), h('span', null, label))),
+    h('button', { type: 'button', class: 'tab', onclick: () => document.body.classList.add('nav-open') }, h('span', { class: 'tab-ico' }, icon('menu'), otherBadges() ? h('span', { class: 'tab-count dot' }) : null), h('span', null, 'Menu')));
 }
+const otherBadges = () => ROUTES.filter((r) => !TABS.some(([id]) => id === r.id) && (!r.admin || state.me.role === 'admin')).reduce((s, r) => s + (badgeFor(r) || 0), 0);
 function badgeFor(r) {
   if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0)) || 0;
   return r.badge ? r.badge(state.counters) : 0;
@@ -169,9 +190,18 @@ function badgeFor(r) {
 const parseHash = () => { const [id, ...rest] = location.hash.replace(/^#\//, '').split('/'); return { id, param: rest.join('/') || null }; };
 const currentRoute = () => ROUTES.find((r) => r.id === parseHash().id) || ROUTES[0];
 async function refreshCounters() {
-  try { state.counters = await counters(); if (SHELL.navEl) paintNav(); } catch (e) { /* silencieux */ }
+  try { state.counters = await counters(); if (SHELL.navEl) { paintNav(); SHELL.menuDot.hidden = !otherBadges(); } } catch (e) { /* silencieux */ }
 }
 setInterval(() => { if (state.me && state.me.status === 'approved' && !document.hidden) refreshCounters(); }, 30000);
+
+let lastHash = location.hash;
+window.addEventListener('hashchange', () => {
+  // Petit historique interne : la flèche « Retour » ramène là où l'on était (ex. Favoris).
+  const st = state.navStack;
+  if (st.length && st[st.length - 1] === location.hash) st.pop(); else if (lastHash) st.push(lastHash);
+  if (st.length > 40) st.shift();
+  lastHash = location.hash;
+});
 
 async function route() {
   if (!SHELL.viewEl || !state.me || state.me.status !== 'approved') return;
@@ -182,12 +212,18 @@ async function route() {
   document.title = `${r.label} · École des Lumières`;
   const token = ++SHELL.token;
   const ctx = { rerender: () => route(), refreshShell: () => { SHELL.paintMe(); }, param: parseHash().param, refreshCounters };
-  SHELL.viewEl.replaceChildren(loading());
+  const keep = SHELL.viewEl.firstElementChild;
+  if (keep) keep.classList.add('view-leave');
+  const spin = setTimeout(() => { if (token === SHELL.token) SHELL.viewEl.replaceChildren(loading()); }, 220);
   try {
     const node = (!state.me.privacy_accepted_at && r.id !== 'guide') ? privacyGate(() => route()) : await r.view(ctx);
+    clearTimeout(spin);
     if (token !== SHELL.token) return;
-    SHELL.viewEl.replaceChildren(node); window.scrollTo(0, 0);
-  } catch (e) { if (token === SHELL.token) SHELL.viewEl.replaceChildren(errorBox(e)); console.error(e); }
+    const isChat = node.classList && node.classList.contains('chat-screen');
+    document.body.classList.toggle('chat-mode', !!isChat);
+    node.classList.add(isChat ? 'view-enter-side' : 'view-enter');
+    SHELL.viewEl.replaceChildren(node); if (!isChat) window.scrollTo(0, 0);
+  } catch (e) { clearTimeout(spin); document.body.classList.remove('chat-mode'); if (token === SHELL.token) SHELL.viewEl.replaceChildren(errorBox(e)); console.error(e); }
 }
 window.addEventListener('hashchange', route);
 

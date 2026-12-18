@@ -3,6 +3,7 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { attachPicker, uploadAll } from '../attach.js';
 import { chatPanel } from '../chat.js';
+import { subjectBadge } from './support.js';
 
 /** Onglet « Assistance » de l'administration : demandes des membres, messages privés, accès. */
 export async function staffPanel(ctx) {
@@ -31,13 +32,13 @@ export async function staffPanel(ctx) {
   };
 
   const list = h('div', { class: 'stack' });
-  const filterSel = h('select', { 'aria-label': 'Filtrer les demandes' }, [['todo', 'À traiter'], ['mine', 'Pris en charge par moi'], ['all', 'Toutes'], ['closed', 'Clôturées']].map(([v, l]) => h('option', { value: v }, l)));
+  const filterSel = h('select', { class: 'filter-sel', 'aria-label': 'Filtrer les demandes' }, [['todo', 'À traiter'], ['mine', 'Pris en charge par moi'], ['all', 'Toutes'], ['closed', 'Clôturées']].map(([v, l]) => h('option', { value: v }, l)));
   filterSel.value = filter;
   filterSel.addEventListener('change', () => { filter = filterSel.value; paintList(); });
   const paintList = () => {
     const f = tickets.filter((t) => filter === 'all' ? true : filter === 'closed' ? t.status === 'closed' : filter === 'mine' ? t.mine : t.status === 'open' && (t.last_from_member || !t.started_by_admin) && !t.assigned_to);
-    list.replaceChildren(...(f.length ? f.map((t) => h('button', { type: 'button', class: 'person', onclick: () => open(t) }, h('div', { class: 'ico-box' }, icon(t.started_by_admin ? 'send' : 'lifebuoy')),
-      h('div', { class: 'info grow' }, h('div', { class: 'nm' }, t.subject), h('div', { class: 'sub' }, `${t.member} · ${fmtDateTime(t.last_message_at)}`)),
+    list.replaceChildren(...(f.length ? f.map((t) => h('button', { type: 'button', class: 'person ticket-row', onclick: () => open(t) }, h('div', { class: 'ico-box' }, icon(t.started_by_admin ? 'send' : 'lifebuoy')),
+      h('div', { class: 'info grow' }, h('div', { class: 'nm' }, subjectBadge(t.subject)), h('div', { class: 'sub' }, `${t.member} · ${fmtDateTime(t.last_message_at)}`)),
       h('div', { class: 'pills' }, t.status === 'closed' ? h('span', { class: 'pill' }, 'Clôturé') : t.last_from_member ? h('span', { class: 'pill gold' }, 'Réponse attendue') : null,
         t.handler ? h('span', { class: 'pill' }, t.mine ? 'Moi' : t.handler) : h('span', { class: 'pill ok' }, 'Libre')))) : [empty('Rien ici pour le moment.')]));
   };

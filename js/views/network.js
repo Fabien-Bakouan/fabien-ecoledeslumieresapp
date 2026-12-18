@@ -1,11 +1,21 @@
-import { h, icon, toast, busy, empty, confirmBox, fullName, fmtDateTime, linkify } from '../util.js';
+import { h, icon, toast, empty, confirmBox, fullName, norm, debounce } from '../util.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
-import { avatar, pageHead } from '../ui.js';
+import { avatar, pageHead, chatScreen } from '../ui.js';
 import { chatPanel } from '../chat.js';
+import { attachmentChip } from '../attach.js';
 
 const pairKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
-const alive = (node) => document.body.contains(node);
+
+/** « 14:32 », « Hier », « lun. », « 12/11 » comme dans WhatsApp. */
+export function shortWhen(d) {
+  if (!d) return '';
+  const x = new Date(d), now = new Date(), y = new Date(Date.now() - 864e5);
+  if (x.toDateString() === now.toDateString()) return x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  if (x.toDateString() === y.toDateString()) return 'Hier';
+  if (now - x < 6 * 864e5) return x.toLocaleDateString('fr-FR', { weekday: 'short' });
+  return x.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+}
 
 export async function networkView(ctx) {
   const id = ctx.param;
@@ -15,23 +25,38 @@ export async function networkView(ctx) {
   const unreadN = notifs.filter((n) => !n.read_at);
   if (unreadN.length) api.markNotificationsRead().then(() => ctx.refreshCounters && ctx.refreshCounters());
   const incoming = people.filter((p) => p.state === 'incoming');
-  const mine = people.filter((p) => p.state === 'network').sort((a, b) => (b.last_at || '').localeCompare(a.last_at || '') || a.nom.localeCompare(b.nom, 'fr'));
-  const others = people.filter((p) => !['incoming', 'network'].includes(p.state));
+  const convs = people.filter((p) => p.state !== 'incoming').sort((a, b) => (b.unread > 0) - (a.unread > 0) || (b.last_at || '').localeCompare(a.last_at || '') || a.nom.localeCompare(b.nom, 'fr'));
+  const totalUnread = convs.reduce((s, p) => s + (p.unread || 0), 0);
   const respond = async (p, accept) => {
     try { await api.netRespond(p.id, accept); toast(accept ? `${fullName(p)} fait désormais partie de ton réseau` : 'Invitation écartée'); ctx.rerender(); } catch (e) { toast(e.message, true); }
   };
-  const personRow = (p, extra) => h('a', { class: 'person', href: `#/reseau/${p.id}` }, avatar(p),
-    h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(p)), extra ? h('div', { class: 'sub' }, extra) : null),
-    p.unread ? h('span', { class: 'count', 'aria-label': `${p.unread} non lus` }, p.unread) : null);
-  return h('div', { class: 'stack lg' }, pageHead('Mon réseau', 'Tes frères et sœurs proches. Vos échanges restent entre vous deux : personne d\'autre, administrateurs compris, ne peut les lire.'),
-    unreadN.length ? h('div', { class: 'stack' }, unreadN.map((n) => h('div', { class: 'card row' }, icon('bell'), h('span', null, n.body)))) : null,
-    incoming.length ? h('section', { class: 'stack' }, h('h2', null, 'Invitations reçues'), incoming.map((p) => h('div', { class: 'card row between' },
-      h('div', { class: 'row grow' }, avatar(p), h('strong', null, fullName(p))),
+  const statusLine = (p) => {
+    if (p.last_body || p.last_att) return h('span', { class: 'conv-last' }, p.last_mine ? h('span', { class: 'tick' }, icon('check')) : null, p.last_att ? attachmentChip(p.last_att) : null, p.last_body ? ' ' + p.last_body : '');
+    if (p.state === 'sent') return 'Invitation envoyée · en attente';
+    if (p.state === 'removed') return 'Retiré de ton réseau';
+    if (p.state !== 'network') return 'Pas encore dans ton réseau';
+    return p.last_at ? 'Touche pour voir la discussion' : 'Dis-lui bonjour 👋';
+  };
+  const row = (p) => h('a', { class: 'conv' + (p.unread ? ' unread' : ''), href: `#/reseau/${p.id}`, dataset: { q: norm(fullName(p)) } }, avatar(p),
+    h('div', { class: 'conv-mid' },
+      h('div', { class: 'conv-top' }, h('span', { class: 'conv-name ell' }, fullName(p)), h('span', { class: 'conv-time' }, shortWhen(p.last_at))),
+      h('div', { class: 'conv-bottom' }, h('span', { class: 'conv-sub ell' }, p.unread ? h('strong', { class: 'new-msg' }, p.unread > 1 ? `${p.unread} nouveaux messages` : 'Nouveau message') : statusLine(p)),
+        p.unread ? h('span', { class: 'unread-badge', 'aria-label': `${p.unread} non lus` }, p.unread) : null)));
+  const list = h('div', { class: 'conv-list' }, convs.length ? convs.map(row) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-green' }, icon('chat')),
+    h('strong', null, 'Aucune discussion pour l\'instant'), h('p', { class: 'muted' }, 'Ouvre la fiche d\'un membre dans « Membres » pour lui écrire ou l\'ajouter à ton réseau.'), h('a', { class: 'btn primary sm', href: '#/membres' }, icon('users'), 'Voir les membres'))]);
+  const search = h('input', { type: 'search', class: 'search', placeholder: 'Rechercher une discussion', 'aria-label': 'Rechercher une discussion' });
+  search.addEventListener('input', debounce(() => { const q = norm(search.value); list.querySelectorAll('.conv').forEach((r) => { r.hidden = !!q && !r.dataset.q.includes(q); }); }, 100));
+
+  return h('div', { class: 'stack network' },
+    pageHead('Discussions', totalUnread ? `${totalUnread} message${totalUnread > 1 ? 's' : ''} non lu${totalUnread > 1 ? 's' : ''}` : 'Tes échanges privés : personne d\'autre ne peut les lire, administrateurs compris.',
+      h('a', { class: 'btn sm', href: '#/membres' }, icon('plus'), 'Nouvelle')),
+    unreadN.length ? h('div', { class: 'notif-stack' }, unreadN.map((n) => h('div', { class: 'notif' }, h('span', { class: 'notif-ico' }, icon('bell')), h('span', null, n.body)))) : null,
+    incoming.length ? h('section', { class: 'invites' }, h('div', { class: 'section-label' }, `Invitations reçues (${incoming.length})`), incoming.map((p) => h('div', { class: 'invite' },
+      avatar(p), h('div', { class: 'grow' }, h('strong', null, fullName(p)), h('div', { class: 'muted small' }, 'souhaite rejoindre ton réseau')),
       h('div', { class: 'row' }, h('button', { class: 'btn primary sm', type: 'button', onclick: () => respond(p, true) }, icon('check'), 'Accepter'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => respond(p, false) }, 'Refuser'))))) : null,
-    h('section', { class: 'stack' }, h('h2', null, `Mon réseau (${mine.length})`),
-      mine.length ? mine.map((p) => personRow(p, p.last_at ? `Dernier échange : ${fmtDateTime(p.last_at)}` : 'Écris-lui un premier message')) : [empty('Ton réseau est vide. Ouvre la fiche d\'un membre dans « Membres » pour l\'ajouter.')]),
-    others.length ? h('section', { class: 'stack' }, h('h2', null, 'Autres conversations'), others.map((p) => personRow(p, p.state === 'sent' ? 'Invitation envoyée' : p.state === 'removed' ? 'Retiré de ton réseau' : 'Pas encore dans ton réseau'))) : null);
+    convs.length > 5 ? search : null,
+    list);
 }
 
 async function chatView(ctx, otherId) {
@@ -40,28 +65,28 @@ async function chatView(ctx, otherId) {
   if (!other || otherId === state.userId) return empty('Personne trouvée.');
   await api.signedUrls([other.photo_path]);
   let meta = await api.dmMeta(otherId);
-  const head = h('div', { class: 'card row between' });
-  const noteEl = h('p', { class: 'hint' });
   const act = async (fn, okMsg) => { try { await fn(); if (okMsg) toast(okMsg); await refreshMeta(); } catch (e) { toast(e.message, true); } };
   const chat = chatPanel({
-    kind: 'dm', load: () => api.conversation(otherId), uploadPrefix: () => `dm/${pairKey(state.userId, otherId)}/`,
+    kind: 'dm', senderName: () => fullName(other), load: () => api.conversation(otherId), uploadPrefix: () => `dm/${pairKey(state.userId, otherId)}/`,
     send: async (body, att) => { await api.sendDm(otherId, body, att); await refreshMeta(); },
-    onChanged: () => ctx.refreshCounters && ctx.refreshCounters(), emptyText: 'Aucun message pour l\'instant. Dis bonjour !',
+    onChanged: () => ctx.refreshCounters && ctx.refreshCounters(), emptyText: 'Aucun message pour l\'instant. Dis bonjour 👋',
   });
-  function paintHead() {
+  const actions = h('div', { class: 'row nowrap' });
+  const scr = chatScreen({ back: '#/reseau', lead: h('a', { href: '#/membres', class: 'cs-avatar', 'aria-hidden': 'true', tabindex: '-1' }, avatar(other, 'sm')), title: fullName(other), sub: '', actions: [actions], chat: chat.node });
+  function paint() {
     const st = meta.state, btns = [];
-    if (st === 'none' || st === 'removed') btns.push(h('button', { class: 'btn sm primary', type: 'button', onclick: () => act(async () => { const r = await api.netInvite(otherId); toast(r === 'connected' ? `${fullName(other)} fait désormais partie de ton réseau` : 'Invitation envoyée'); }) }, icon('plus'), st === 'removed' ? 'Ajouter de nouveau' : 'Ajouter à mon réseau'));
-    if (st === 'sent') btns.push(h('span', { class: 'pill' }, 'Invitation envoyée'));
-    if (st === 'incoming') btns.push(h('button', { class: 'btn sm primary', type: 'button', onclick: () => act(() => api.netRespond(otherId, true), 'Ajouté à ton réseau') }, icon('check'), 'Accepter'), h('button', { class: 'btn sm ghost', type: 'button', onclick: () => act(() => api.netRespond(otherId, false)) }, 'Refuser'));
-    if (st === 'network') btns.push(h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
+    if (st === 'none' || st === 'removed') btns.push(h('button', { class: 'btn xs primary', type: 'button', onclick: () => act(async () => { const r = await api.netInvite(otherId); toast(r === 'connected' ? `${fullName(other)} fait désormais partie de ton réseau` : 'Invitation envoyée'); }) }, icon('plus'), 'Ajouter'));
+    if (st === 'incoming') btns.push(h('button', { class: 'btn xs primary', type: 'button', onclick: () => act(() => api.netRespond(otherId, true), 'Ajouté à ton réseau') }, icon('check'), 'Accepter'));
+    if (st === 'network') btns.push(h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Retirer du réseau', title: 'Retirer du réseau', onclick: async () => {
       if (await confirmBox(`Retirer ${fullName(other)} de ton réseau ? Elle ou il ne sera pas prévenu(e), mais vous ne pourrez plus échanger tant que tu ne l'auras pas ajouté(e) de nouveau.`, 'Retirer')) act(() => api.netRemove(otherId), 'Retiré de ton réseau');
-    } }, 'Retirer du réseau'));
-    head.replaceChildren(h('div', { class: 'row grow' }, h('a', { class: 'icon-btn', href: '#/reseau', 'aria-label': 'Retour au réseau' }, icon('up')), avatar(other), h('strong', null, fullName(other))), h('div', { class: 'row' }, btns));
-    noteEl.textContent = st === 'network' ? '' : st === 'removed' ? '' : `Avant d'être dans ton réseau, vous pouvez échanger 10 messages chacun. Il t'en reste ${meta.remaining}. Ajoute cette personne pour continuer sans limite.`;
+    } }, icon('dots')));
+    actions.replaceChildren(...btns);
+    scr.setSub(st === 'network' ? 'Dans ton réseau · discussion privée' : st === 'sent' ? 'Invitation envoyée' : st === 'incoming' ? 'T\'a invité(e) dans son réseau' : 'Pas encore dans ton réseau');
+    scr.setNotice(st === 'network' || st === 'removed' ? '' : `Avant d'être dans ton réseau, vous pouvez échanger 10 messages chacun. Il t'en reste ${meta.remaining}.`);
     chat.setLocked(st === 'removed' ? 'Tu as retiré cette personne de ton réseau. Ajoute-la de nouveau pour reprendre les échanges.' : (st !== 'network' && meta.remaining <= 0) ? 'Limite de 10 messages atteinte. Ajoute cette personne à ton réseau pour continuer.' : null);
   }
-  async function refreshMeta() { meta = await api.dmMeta(otherId); paintHead(); }
-  paintHead(); await chat.reload(true);
+  async function refreshMeta() { meta = await api.dmMeta(otherId); paint(); }
+  paint(); await chat.reload(true);
   api.markDmRead(otherId).then(() => ctx.refreshCounters && ctx.refreshCounters());
-  return h('div', { class: 'stack' }, head, noteEl, chat.node);
+  return scr.node;
 }

@@ -61,7 +61,7 @@ export async function adminView(ctx) {
   await api.signedUrls(profiles.map((x) => x.photo_path));
   const pending = profiles.filter((x) => x.status === 'pending');
   const panel = h('div', { class: 'stack' });
-  const tabs = h('div', { class: 'tabs scroll', role: 'tablist' });
+  const tabs = h('div', { class: 'tabs wrap', role: 'tablist' });
   const refresh = () => ctx.rerender();
 
   const decide = async (x, status) => {

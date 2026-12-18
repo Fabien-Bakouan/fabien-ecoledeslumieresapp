@@ -3,6 +3,7 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { TYPE_LABEL, MEETING_TYPES } from '../data.js';
 import { pageHead, pinButton, isPinned } from '../ui.js';
+import { kindOf } from '../attach.js';
 
 const endOf = (m) => new Date(m.starts_at).getTime() + (m.duration_minutes || 180) * 60000;
 const isUpcoming = (m) => endOf(m) > Date.now();
@@ -14,9 +15,9 @@ export function weeklyCard() {
   const link = safeUrl(state.settings.weekly_meet_link);
   const when = w ? fmtWhen(w.start) : null;
   const hint = w ? localHint(w.start) : null;
-  return h('section', { class: 'card hero stack', 'aria-label': 'Réunion hebdomadaire' },
-    h('div', null, h('div', { class: 'eyebrow' }, 'Réunion hebdomadaire'),
-      h('h2', null, 'Chaque samedi, de 21 h à 23 h, sur Google Meet')),
+  return h('section', { class: 'weekly' + (w && w.live ? ' live-now' : ''), 'aria-label': 'Réunion hebdomadaire' },
+    h('div', { class: 'weekly-top' }, h('span', { class: 'weekly-ico' }, icon('video')), h('div', null, h('div', { class: 'eyebrow' }, w && w.live ? 'En direct maintenant' : 'Notre rendez-vous de la semaine'),
+      h('h2', null, 'Chaque samedi, 21 h – 23 h, sur Google Meet'))),
     w ? h('p', null, w.live ? h('span', { class: 'live' }, 'En cours · ') : 'Prochaine : ', h('strong', null, `${when.date} à ${when.time}`),
         hint ? h('span', { class: 'muted' }, ` (chez toi : ${hint})`) : null) : null,
     h('div', { class: 'row' },
@@ -123,29 +124,83 @@ export function announcementForm(a, onDone) {
 }
 const sortAnn = (list) => [...list].sort((x, y) => (isPinned('announcement', y.id) - isPinned('announcement', x.id)) || (y.pinned - x.pinned) || (new Date(y.created_at) - new Date(x.created_at)));
 
-export function whatsappCard() {
+export function whatsappCard({ big = false, onChange } = {}) {
   const link = safeUrl(state.settings.whatsapp_link, 'https://chat.whatsapp.com/');
-  return h('section', { class: 'card wa-card' },
-    h('div', null, h('h3', null, 'Groupe WhatsApp de l\'École'), h('p', { class: 'muted small' }, 'Échanges, rappels et partages entre frères et sœurs.')),
-    link ? h('a', { class: 'btn wa', href: link, target: '_blank', rel: 'noopener noreferrer' }, icon('chat'), 'Rejoindre le groupe')
-         : h('span', { class: 'pill' }, can('settings') ? 'Ajoute le lien dans Administration › Réglages' : 'Lien bientôt disponible'));
+  const admin = can('settings');
+  return h('section', { class: 'wa-card' + (big ? ' big' : '') },
+    h('span', { class: 'wa-ico' }, icon('whatsapp')),
+    h('div', { class: 'grow' }, h('h3', null, 'Groupe WhatsApp de l\'École'), h('p', { class: 'small' }, link ? 'Rappels, partages et encouragements entre frères et sœurs.' : admin ? 'Le lien n\'est pas encore enregistré. Ajoute-le ici, en un clic.' : 'Le lien sera bientôt disponible.')),
+    h('div', { class: 'wa-actions' },
+      link ? h('a', { class: 'btn wa', href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Rejoindre le groupe') : null,
+      admin ? h('button', { class: 'btn sm ghost light', type: 'button', onclick: () => whatsappForm(onChange) }, icon('edit'), link ? 'Modifier le lien' : 'Ajouter le lien') : null));
 }
+/** Formulaire direct (sans passer par Administration) pour le lien du groupe WhatsApp. */
+export function whatsappForm(onDone) {
+  const inp = h('input', { type: 'url', id: 'wa-l', value: state.settings.whatsapp_link || '', placeholder: 'https://chat.whatsapp.com/…' });
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary', type: 'submit' }, 'Enregistrer');
+  const f = h('form', { class: 'form', novalidate: true },
+    h('div', { class: 'field' }, h('label', { for: 'wa-l' }, 'Lien d\'invitation du groupe'), inp,
+      h('span', { class: 'hint' }, 'Dans WhatsApp : ouvre le groupe › touche son nom › « Inviter via un lien » › « Copier le lien », puis colle-le ici.')),
+    err, h('div', { class: 'row end' }, save));
+  const close = openModal('Lien du groupe WhatsApp', f);
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); err.textContent = '';
+    const v = inp.value.trim();
+    if (v && !safeUrl(v, 'https://chat.whatsapp.com/')) { err.textContent = 'Le lien doit commencer par https://chat.whatsapp.com/'; return; }
+    try { await busy(save, () => api.saveSetting('whatsapp_link', v)); state.settings = { ...state.settings, whatsapp_link: v }; toast('Lien enregistré : tous les membres le voient'); close(); onDone && onDone(); }
+    catch (x) { err.textContent = x.message; }
+  });
+}
+
+const VERSES = [
+  ['Que votre lumière brille ainsi devant les hommes, afin qu\'ils voient vos bonnes œuvres, et qu\'ils glorifient votre Père qui est dans les cieux.', 'Matthieu 5:16'],
+  ['Ta parole est une lampe à mes pieds, et une lumière sur mon sentier.', 'Psaume 119:105'],
+  ['L\'Éternel est ma lumière et mon salut : de qui aurais-je crainte ?', 'Psaume 27:1'],
+  ['Je suis la lumière du monde ; celui qui me suit ne marchera pas dans les ténèbres, mais il aura la lumière de la vie.', 'Jean 8:12'],
+  ['Voici, qu\'il est agréable, qu\'il est doux pour des frères de demeurer ensemble !', 'Psaume 133:1'],
+  ['Portez les fardeaux les uns des autres, et vous accomplirez ainsi la loi de Christ.', 'Galates 6:2'],
+  ['Le sentier des justes est comme la lumière resplendissante, dont l\'éclat va croissant jusqu\'au milieu du jour.', 'Proverbes 4:18'],
+  ['Lève-toi, sois éclairée, car ta lumière arrive, et la gloire de l\'Éternel se lève sur toi.', 'Ésaïe 60:1'],
+  ['Car tu es ma lumière, ô Éternel ! L\'Éternel éclaire mes ténèbres.', '2 Samuel 22:29'],
+  ['Marchez comme des enfants de lumière ! Car le fruit de la lumière consiste en toute sorte de bonté, de justice et de vérité.', 'Éphésiens 5:8-9'],
+  ['Approchons-nous donc avec assurance du trône de la grâce.', 'Hébreux 4:16'],
+  ['Je puis tout par celui qui me fortifie.', 'Philippiens 4:13'],
+];
+export const verseOfDay = () => VERSES[Math.floor(Date.now() / 864e5) % VERSES.length];
+const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir'; };
 
 /* ---------------- vues ---------------- */
 export async function homeView(ctx) {
-  const root = h('div', { class: 'stack lg' });
-  const [meetings, anns] = await Promise.all([api.listMeetings(), api.listAnnouncements()]);
-  const reload = ctx.rerender;
-  const upcoming = meetings.filter(isUpcoming).sort((a, b) => (isPinned('meeting', b.id) - isPinned('meeting', a.id)) || (new Date(a.starts_at) - new Date(b.starts_at))).slice(0, 3);
-  const who = state.me.prenoms || 'bien-aimé(e)';
-  root.append(pageHead(`Bonjour ${who}`, 'Que votre lumière brille ainsi devant les hommes. (Matthieu 5:16)'),
+  const [meetings, anns, lib] = await Promise.all([api.listMeetings(), api.listAnnouncements(), api.listLibrary().catch(() => [])]);
+  const upcoming = meetings.filter(isUpcoming).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  const lastAnn = sortAnn(anns)[0];
+  const posts = lib.filter((i) => i.kind === 'file' || i.kind === 'link');
+  const who = state.me.prenoms ? state.me.prenoms.split(' ')[0] : 'bien-aimé(e)';
+  const [vt, vr] = verseOfDay();
+  const w = nextWeekly();
+  const nextM = upcoming[0];
+  const nextTxt = nextM ? (() => { const d = new Date(nextM.starts_at), p = dayParts(d); return `${p.day} ${p.mon} · ${fmtWhen(d).time}`; })() : w ? `Samedi · ${fmtWhen(w.start).time}` : 'Rien de prévu';
+
+  const thumb = h('span', { class: 'tile-thumb', 'aria-hidden': 'true' });
+  const img = posts.find((p) => p.kind === 'file' && kindOf(p.mime) === 'image');
+  if (img) api.fileUrl('library', img.storage_path).then((u) => thumb.append(h('img', { src: u, alt: '' }))).catch(() => {});
+
+  const tile = (href, tone, ic, label, big, small, extra) => h('a', { class: `tile ${tone}`, href },
+    h('span', { class: 'tile-ico' }, icon(ic)), extra || null,
+    h('span', { class: 'tile-label' }, label), h('span', { class: 'tile-big' }, big), h('span', { class: 'tile-small' }, small));
+
+  return h('div', { class: 'stack lg home' },
+    h('section', { class: 'hello' },
+      h('div', { class: 'hello-txt' }, h('p', { class: 'eyebrow' }, `${greet()} ${who}`), h('h1', null, 'Que ta lumière brille aujourd\'hui'),
+        h('blockquote', { class: 'verse-card' }, h('p', null, `« ${vt} »`), h('cite', null, vr))),
+      h('span', { class: 'hello-sun', 'aria-hidden': 'true' })),
+    h('nav', { class: 'tiles', 'aria-label': 'L\'essentiel' },
+      tile('#/reunions', 't-blue', 'calendar', 'Réunions', upcoming.length ? `${upcoming.length} prévue${upcoming.length > 1 ? 's' : ''}` : 'Samedi soir', nextTxt),
+      tile('#/annonces', 't-coral', 'megaphone', 'Dernière annonce', lastAnn ? lastAnn.title : 'Aucune', lastAnn ? fmtShort(lastAnn.created_at) : 'Pour l\'instant'),
+      tile('#/posts', 't-green', 'image', 'Posts', posts.length ? `${posts.length} publication${posts.length > 1 ? 's' : ''}` : 'Bientôt', 'Photos, vidéos, documents', img ? thumb : null)),
     weeklyCard(),
-    h('section', null, h('div', { class: 'section-title' }, h('h2', null, 'Réunions programmées'), h('a', { href: '#/reunions' }, 'Tout voir')),
-      upcoming.length ? h('div', { class: 'stack' }, upcoming.map((m) => meetingCard(m, reload))) : empty('Aucune réunion spéciale programmée pour le moment.')),
-    h('section', null, h('div', { class: 'section-title' }, h('h2', null, 'Dernières annonces'), h('a', { href: '#/annonces' }, 'Tout voir')),
-      anns.length ? h('div', { class: 'stack' }, sortAnn(anns).slice(0, 2).map((a) => announcementCard(a, reload))) : empty('Aucune annonce pour le moment.')),
-    whatsappCard());
-  return root;
+    whatsappCard({ onChange: ctx.rerender }));
 }
 
 export async function meetingsView(ctx) {
@@ -153,7 +208,7 @@ export async function meetingsView(ctx) {
   const meetings = await api.listMeetings();
   const up = meetings.filter(isUpcoming).sort((a, b) => (isPinned('meeting', b.id) - isPinned('meeting', a.id)) || (new Date(a.starts_at) - new Date(b.starts_at))), past = meetings.filter((m) => !isUpcoming(m)).reverse();
   const refresh = () => ctx.rerender();
-  root.append(pageHead('Réunions programmées', `Heures affichées : ${tzLabel()}.`,
+  root.append(pageHead('Réunions programmées', `Se rassembler pour prier, apprendre et louer. Heures : ${tzLabel()}.`,
     can('meetings') ? h('button', { class: 'btn primary', type: 'button', onclick: () => meetingForm(null, refresh) }, icon('plus'), 'Programmer') : null),
     weeklyCard(),
     h('section', null, h('h2', { class: 'section-title' }, 'À venir'),
@@ -169,7 +224,7 @@ export async function meetingsView(ctx) {
 export async function announcementsView(ctx) {
   const anns = sortAnn(await api.listAnnouncements());
   return h('div', { class: 'stack lg' },
-    pageHead('Annonces', 'Informations de l\'École.', can('announcements') ? h('button', { class: 'btn primary', type: 'button', onclick: () => announcementForm(null, ctx.rerender) }, icon('plus'), 'Nouvelle annonce') : null),
+    pageHead('Annonces', 'Les nouvelles de la famille, à ne pas manquer.', can('announcements') ? h('button', { class: 'btn primary', type: 'button', onclick: () => announcementForm(null, ctx.rerender) }, icon('plus'), 'Nouvelle annonce') : null),
     anns.length ? h('div', { class: 'stack' }, anns.map((a) => announcementCard(a, ctx.rerender))) : empty('Aucune annonce pour le moment.'),
-    whatsappCard());
+    whatsappCard({ onChange: ctx.rerender }));
 }

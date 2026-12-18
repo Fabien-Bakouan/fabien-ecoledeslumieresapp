@@ -4,7 +4,7 @@ import { state } from './state.js';
 import { toast } from './util.js';
 
 export function avatar(p, size = '') {
-  const a = h('div', { class: 'avatar ' + size, 'aria-hidden': 'true' }, initials(p));
+  const a = h('div', { class: `avatar ${size} ${toneFor((p.prenoms || '') + (p.nom || ''))}`, 'aria-hidden': 'true' }, initials(p));
   if (p.photo_path) signedUrl(p.photo_path).then((u) => { if (u) { clear(a); a.append(h('img', { src: u, alt: '', loading: 'lazy' })); } }).catch(() => {});
   return a;
 }
@@ -35,4 +35,30 @@ export function joinContactCard() {
     h('div', { class: 'stack' },
       h('div', null, 'WhatsApp : ', ...CONTACT_WHATSAPP.flatMap((n, i) => (i ? [' · ', wa(n)] : [wa(n)]))),
       h('div', null, 'E-mail : ', h('a', { href: 'mailto:' + CONTACT_EMAIL }, CONTACT_EMAIL))));
+}
+
+/** Revenir à la page précédente (Favoris, Réseau…), sinon à la page indiquée. */
+export function goBack(fallback) {
+  if (state.navStack.length) history.back(); else location.hash = fallback;
+}
+export function backButton(fallback, label = 'Retour') {
+  return h('button', { type: 'button', class: 'icon-btn back', 'aria-label': label, title: label, onclick: () => goBack(fallback) }, icon('back'));
+}
+
+/** Écran de discussion plein écran (comme WhatsApp) : en-tête fixe + fil + zone d'écriture. */
+export function chatScreen({ back, lead, title, sub, actions = [], notice = null, chat, tone = '' }) {
+  const subEl = h('div', { class: 'cs-sub' }, sub || '');
+  const noticeEl = h('div', { class: 'cs-notice', hidden: !notice }, notice || '');
+  const node = h('section', { class: 'chat-screen ' + tone },
+    h('header', { class: 'cs-head' }, backButton(back), lead, h('div', { class: 'cs-title grow' }, h('div', { class: 'cs-name ell' }, title), subEl), h('div', { class: 'cs-actions' }, actions)),
+    noticeEl, chat);
+  return { node, setSub: (t) => { subEl.textContent = t || ''; }, setNotice: (t) => { noticeEl.textContent = t || ''; noticeEl.hidden = !t; } };
+}
+
+/** Pastille ronde colorée avec initiales (pour les groupes). */
+const TONES = ['t-blue', 't-green', 't-coral', 't-violet', 't-gold', 't-teal', 't-rose'];
+export function toneFor(str) { let x = 0; for (const c of String(str || '')) x = (x * 31 + c.charCodeAt(0)) >>> 0; return TONES[x % TONES.length]; }
+export function groupAvatar(name, size = '') {
+  const ini = String(name || '?').split(/\s+/).filter((w) => w.length > 2 || /^[A-ZÉ]/.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  return h('div', { class: `avatar ${size} ${toneFor(name)}`, 'aria-hidden': 'true' }, ini);
 }

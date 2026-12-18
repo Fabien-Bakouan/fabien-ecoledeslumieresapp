@@ -65,6 +65,6 @@ export async function directoryView(ctx) {
   search.addEventListener('input', debounce(() => { q = search.value; draw(); }, 150));
   sel.addEventListener('change', () => { sort = sel.value; draw(); });
   draw();
-  return h('div', { class: 'stack lg' }, pageHead('Membres', 'Les frères et sœurs de l\'École.'),
+  return h('div', { class: 'stack lg' }, pageHead('Membres', 'Une seule famille, beaucoup de visages. Retrouve tes frères et sœurs.'),
     h('div', { class: 'toolbar' }, search, sel), count, list);
 }
