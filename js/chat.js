@@ -57,7 +57,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     bubble.replaceChildren(ta, h('div', { class: 'row end' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: stop }, 'Annuler'), ok)); ta.focus();
   }
   let openMenu = null;
-  const closeMenu = () => { if (openMenu) { openMenu.remove(); openMenu = null; } };
+  const closeMenu = () => { if (openMenu) { const r = openMenu.closest('.msg'); r && r.classList.remove('menu-open'); openMenu.remove(); openMenu = null; } };
   document.addEventListener('click', (e) => { if (openMenu && !e.target.closest('.msg-menu, .msg-more')) closeMenu(); });
   function menu(m, anchor, bubble) {
     closeMenu();
@@ -70,7 +70,11 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     if (own(m) && m.body) items.push(it('Modifier', 'edit', () => startEdit(m, bubble)));
     items.push(it('Supprimer', 'trash', () => del(m), 'danger'));
     const pop = h('div', { class: 'msg-menu', role: 'menu' }, items);
-    anchor.closest('.msg').append(pop); openMenu = pop;
+    const row = anchor.closest('.msg'); row.classList.add('menu-open'); row.append(pop); openMenu = pop;
+    // Près du bas de l'écran : le menu s'ouvre vers le haut pour rester visible.
+    const lr = list.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+    if (pr.bottom > lr.bottom - 8) pop.classList.add('up');
+    requestAnimationFrame(() => { const q = pop.getBoundingClientRect(); if (q.top < lr.top) { pop.classList.remove('up'); pop.scrollIntoView({ block: 'nearest' }); } });
     pop.firstChild && pop.firstChild.focus();
   }
   const bubbleOf = (m) => {
