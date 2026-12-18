@@ -1,0 +1,17 @@
+// ⚙️  Seul fichier à modifier dans le code.
+// Ces deux valeurs sont publiques par conception (la sécurité est assurée par la base de données).
+// Tu les trouves dans Supabase > Project Settings > API.
+export const SUPABASE_URL = 'https://goccsmugyxyygcpqhfhq.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_LqyqlQ0KKHohv3qNmgNRvA_lyUnMhAQ';
+
+// Fuseau horaire de référence pour les réunions (nom IANA).
+// Les heures saisies par l'administrateur et affichées à tous sont dans ce fuseau.
+export const TIMEZONE = 'Africa/Ouagadougou';
+export const TIMEZONE_LABEL = 'heure de Ouagadougou (GMT)';
+
+// Réunion hebdomadaire habituelle : samedi (6) de 21h à 23h.
+export const WEEKLY = { weekday: 6, start: '21:00', end: '23:00' };
+
+// Pour les personnes qui veulent intégrer l'École : elles peuvent signaler leur inscription (gratuite) ici.
+export const CONTACT_WHATSAPP = ['+226 54 96 20 72', '+226 62 19 02 70'];
+export const CONTACT_EMAIL = 'ecoledeslumieresm516@gmail.com';

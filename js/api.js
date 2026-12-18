@@ -1,0 +1,166 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+export const configured = !/VOTRE/.test(SUPABASE_URL) && !/VOTRE/.test(SUPABASE_ANON_KEY);
+export const sb = configured
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  : null;
+
+export function frError(e) {
+  const m = (e && e.message) || String(e || '');
+  if (/Invalid login credentials/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+  if (/already registered|already been registered/i.test(m)) return 'Un compte existe déjà avec cet e-mail. Connecte-toi plutôt.';
+  if (/rate limit|too many/i.test(m)) return 'Trop de tentatives. Réessaie dans quelques minutes.';
+  if (/at least \d+ characters/i.test(m)) return 'Le mot de passe est trop court (8 caractères minimum).';
+  if (/valid email|invalid email/i.test(m)) return 'Adresse e-mail invalide.';
+  if (/Email not confirmed/i.test(m)) return 'Confirme d\'abord ton e-mail (lien reçu par courrier).';
+  if (/row-level security|permission denied/i.test(m)) return 'Action non autorisée.';
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Connexion impossible. Vérifie ton réseau.';
+  return m;
+}
+const ok = (res) => { if (res.error) throw new Error(frError(res.error)); return res.data; };
+
+/* ---- profils ---- */
+export const getProfile = async (id) => ok(await sb.from('profiles').select('*').eq('id', id).maybeSingle());
+export const updateProfile = async (id, patch) => ok(await sb.from('profiles').update(patch).eq('id', id).select().single());
+export const listProfiles = async () => ok(await sb.from('profiles').select('*').order('nom'));
+export const directory = async () => ok(await sb.rpc('get_directory')) || [];
+
+/* ---- photos ---- */
+const urlCache = new Map();
+export async function signedUrls(paths) {
+  const todo = [...new Set(paths.filter((p) => p && !urlCache.has(p)))];
+  if (todo.length) {
+    const { data } = await sb.storage.from('avatars').createSignedUrls(todo, 3600);
+    (data || []).forEach((d) => { if (d.signedUrl && d.path) urlCache.set(d.path, d.signedUrl); });
+  }
+  return paths.map((p) => urlCache.get(p) || null);
+}
+export async function signedUrl(path) { return path ? (await signedUrls([path]))[0] : null; }
+export async function uploadPhoto(userId, blob, oldPath) {
+  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const r = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600' });
+  if (r.error) throw new Error(frError(r.error));
+  await updateProfile(userId, { photo_path: path });
+  if (oldPath) { urlCache.delete(oldPath); await sb.storage.from('avatars').remove([oldPath]); }
+  return path;
+}
+export async function removePhoto(userId, oldPath) {
+  await updateProfile(userId, { photo_path: null });
+  if (oldPath) { urlCache.delete(oldPath); await sb.storage.from('avatars').remove([oldPath]); }
+}
+
+/* ---- réglages ---- */
+export async function loadSettings() {
+  const rows = ok(await sb.from('settings').select('*')) || [];
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
+export const saveSetting = async (key, value) => ok(await sb.from('settings').upsert({ key, value }));
+
+/* ---- réunions & annonces ---- */
+export const listMeetings = async () => ok(await sb.from('meetings').select('*').order('starts_at', { ascending: true })) || [];
+export async function saveMeeting(m) {
+  return m.id ? ok(await sb.from('meetings').update(m).eq('id', m.id)) : ok(await sb.from('meetings').insert(m));
+}
+export const deleteMeeting = async (id) => ok(await sb.from('meetings').delete().eq('id', id));
+export const listAnnouncements = async () => ok(await sb.from('announcements').select('*').order('created_at', { ascending: false })) || [];
+export async function saveAnnouncement(a) {
+  return a.id ? ok(await sb.from('announcements').update(a).eq('id', a.id)) : ok(await sb.from('announcements').insert(a));
+}
+export const deleteAnnouncement = async (id) => ok(await sb.from('announcements').delete().eq('id', id));
+
+/* ---- prière ---- */
+export const listPrayers = async () => ok(await sb.rpc('get_prayer_requests')) || [];
+export const addPrayer = async (author_id, content, anonymous) => ok(await sb.from('prayer_requests').insert({ author_id, content, anonymous }));
+export const setPrayerStatus = async (rid, s) => ok(await sb.rpc('set_prayer_status', { rid, new_status: s }));
+export const deletePrayer = async (id) => ok(await sb.from('prayer_requests').delete().eq('id', id));
+
+/* ---- commissions ---- */
+export const listCommissions = async () => ok(await sb.from('commissions').select('*').order('position')) || [];
+export const myMemberships = async (uid) => ok(await sb.from('commission_members').select('*').eq('user_id', uid)) || [];
+export const requestJoin = async (cid, uid) => ok(await sb.from('commission_members').insert({ commission_id: cid, user_id: uid, status: 'pending' }));
+export const leaveCommission = async (cid, uid) => ok(await sb.from('commission_members').delete().eq('commission_id', cid).eq('user_id', uid));
+export const commissionMembers = async (cid) => ok(await sb.rpc('get_commission_members', { cid })) || [];
+export const adminCommissionRows = async () =>
+  ok(await sb.from('commission_members').select('commission_id,user_id,status,created_at,profiles(nom,prenoms)').order('created_at')) || [];
+export const setMembership = async (cid, uid, status) =>
+  ok(await sb.from('commission_members').update({ status }).eq('commission_id', cid).eq('user_id', uid));
+
+export const setMemberStatus = async (uid, s) => ok(await sb.rpc('set_member_status', { uid, new_status: s }));
+export const commissionRequests = async () => ok(await sb.rpc('get_commission_requests')) || [];
+
+/* ---- fichiers ---- */
+export async function uploadTo(bucket, path, file) {
+  const r = await sb.storage.from(bucket).upload(path, file, { contentType: file.type || 'application/octet-stream', cacheControl: '3600' });
+  if (r.error) throw new Error(frError(r.error));
+  return path;
+}
+export async function fileUrl(bucket, path, { download } = {}) {
+  const r = await sb.storage.from(bucket).createSignedUrl(path, 600, download ? { download: download === true ? '' : download } : undefined);
+  if (r.error) throw new Error(frError(r.error));
+  return r.data.signedUrl;
+}
+export const removeFiles = async (bucket, paths) => { if (paths.length) await sb.storage.from(bucket).remove(paths); };
+
+/* ---- À propos, documents, dons ---- */
+export const getAbout = async () => ok(await sb.from('site_pages').select('*').eq('key', 'about').maybeSingle());
+export const saveAbout = async (body, uid) => ok(await sb.from('site_pages').update({ body, updated_by: uid, updated_at: new Date().toISOString() }).eq('key', 'about'));
+export const listLibrary = async () => ok(await sb.from('library_items').select('*').order('created_at', { ascending: false })) || [];
+export const addLibraryItem = async (row) => ok(await sb.from('library_items').insert(row));
+export const deleteLibraryItem = async (id) => ok(await sb.from('library_items').delete().eq('id', id));
+export const getDonation = async () => ok(await sb.from('donation_info').select('*').eq('id', 1).maybeSingle());
+export const saveDonation = async (patch) => ok(await sb.from('donation_info').update(patch).eq('id', 1).select().single());
+export const donationAudit = async () => ok(await sb.from('donation_audit').select('*').order('changed_at', { ascending: false }).limit(20)) || [];
+
+/* ---- export ---- */
+export const membersExport = async () => ok(await sb.rpc('get_members_export')) || [];
+export const logExport = async (nb, fields) => ok(await sb.rpc('log_export', { nb, fields }));
+export const exportAudit = async () => ok(await sb.from('export_audit').select('*').order('exported_at', { ascending: false }).limit(20)) || [];
+
+/* ---- assistance ---- */
+export const openTicket = async (subject, body) => ok(await sb.rpc('open_ticket', { subject, body }));
+export const memberReply = async (tid, body, attachments = []) => ok(await sb.rpc('member_reply', { tid, body, attachments }));
+export const staffReply = async (tid, body, attachments = []) => ok(await sb.rpc('staff_reply', { tid, body, attachments }));
+export const myTickets = async () => ok(await sb.rpc('get_my_tickets')) || [];
+export const ticketMessages = async (tid) => ok(await sb.rpc('get_ticket_messages', { tid })) || [];
+export const markTicketRead = async (tid) => ok(await sb.rpc('mark_ticket_read', { tid }));
+export const staffTickets = async () => ok(await sb.rpc('get_staff_tickets')) || [];
+export const staffMessages = async (tid) => ok(await sb.rpc('get_staff_messages', { tid })) || [];
+export const takeTicket = async (tid) => ok(await sb.rpc('take_ticket', { tid }));
+export const releaseTicket = async (tid) => ok(await sb.rpc('release_ticket', { tid }));
+export const setTicketStatus = async (tid, st) => ok(await sb.rpc('set_ticket_status', { tid, st }));
+export const adminStartThread = async (recipients, subject, body) => ok(await sb.rpc('admin_start_thread', { recipients, subject, body }));
+export const setAssistanceAccess = async (uid, allow) => ok(await sb.rpc('set_assistance_access', { uid, allow }));
+
+/* ---- réseau et messages privés ---- */
+export const getNetwork = async () => ok(await sb.rpc('get_network')) || [];
+export const dmMeta = async (other) => ok(await sb.rpc('get_dm_meta', { other }));
+export const conversation = async (other) => ok(await sb.rpc('get_conversation', { other })) || [];
+export const sendDm = async (recipient, body, attachments = []) => ok(await sb.rpc('send_dm', { recipient, body, attachments }));
+export const markDmRead = async (other) => ok(await sb.rpc('mark_dm_read', { other }));
+export const netInvite = async (target) => ok(await sb.rpc('net_invite', { target }));
+export const netRespond = async (from_user, accept) => ok(await sb.rpc('net_respond', { from_user, accept }));
+export const netRemove = async (other) => ok(await sb.rpc('net_remove', { other }));
+export const netState = async (other) => ok(await sb.rpc('net_state', { other }));
+export const counters = async () => (ok(await sb.rpc('get_counters')) || {});
+export const myNotifications = async () => ok(await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30)) || [];
+export const markNotificationsRead = async () => ok(await sb.rpc('mark_notifications_read'));
+export const assistanceAdmins = async () => ok(await sb.rpc('get_assistance_admins')) || [];
+
+/* ---- modifier, supprimer, épingler ---- */
+export const editMessage = async (kind, mid, new_body) => ok(await sb.rpc('edit_message', { kind, mid, new_body }));
+export const deleteMessage = async (kind, mid, for_all) => ok(await sb.rpc('delete_message', { kind, mid, for_all }));
+export const setMark = async (kind, ref, pin = null, star = null) => ok(await sb.rpc('set_mark', { kind, ref, pin, star }));
+export const myMarks = async () => ok(await sb.from('user_marks').select('*')) || [];
+export const markedMessages = async () => ok(await sb.rpc('get_marked_messages')) || [];
+export const acceptPrivacy = async () => ok(await sb.rpc('accept_privacy'));
+export const updateLibraryItem = async (id, patch) => ok(await sb.from('library_items').update(patch).eq('id', id));
+/* ---- commissions : groupes ---- */
+export const commissionMeta = async () => ok(await sb.rpc('get_commission_meta')) || [];
+export const groupMessages = async (cid) => ok(await sb.rpc('get_group_messages', { cid })) || [];
+export const sendGroupMessage = async (cid, body, attachments = []) => ok(await sb.rpc('send_group_message', { cid, body, attachments }));
+export const pinGroupMessage = async (mid, pin) => ok(await sb.rpc('pin_group_message', { mid, pin }));
+export const decideRequest = async (cid, uid, approve) => ok(await sb.rpc('decide_commission_request', { cid, uid, approve }));
+export const removeCommissionMember = async (cid, uid) => ok(await sb.rpc('remove_commission_member', { cid, uid }));
+export const setCommissionLeader = async (cid, uid) => ok(await sb.rpc('set_commission_leader', { cid, uid }));
+export const setAnnounceOnly = async (cid, v) => ok(await sb.rpc('set_commission_announce_only', { cid, v }));
