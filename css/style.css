@@ -1155,3 +1155,9 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .msg.flash .bubble2 { animation: msgFlash 1.6s ease; }
 @keyframes msgFlash { 0%, 60% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 45%, transparent); } 100% { box-shadow: 0 1px 1px rgba(0,0,0,.07); } }
 .msg-quote { width: calc(100% - 1.1rem); }
+
+/* Bouton « descendre » et nombre de nouveaux messages */
+.chat { position: relative; }
+.chat-down { position: absolute; right: 14px; bottom: calc(var(--composer-h, 70px) + 14px); z-index: 15; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); box-shadow: 0 4px 14px rgba(0,0,0,.18); display: grid; place-items: center; cursor: pointer; animation: fadeUp .2s ease both; }
+.chat-down .ico { width: 22px; height: 22px; transform: rotate(90deg); }
+.chat-down-n { position: absolute; top: -7px; right: -4px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 99px; background: var(--green, #25a35a); color: #fff; font-size: .72rem; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--surface); }

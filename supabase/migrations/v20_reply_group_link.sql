@@ -1,0 +1,1 @@
+-- v20 : set_message_reply ajoute 'gid' (groupe d'origine) pour revenir au message cité.

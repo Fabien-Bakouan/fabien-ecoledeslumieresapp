@@ -187,7 +187,9 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   }
   function quoteOf(m) {
     const q = m.reply; if (!q) return null;
-    const jump = () => { const el = q.kind === kind && list.querySelector(`#msg-${CSS.escape(q.id)}`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } };
+    const jump = () => {
+      if (q.kind !== kind && q.gid) { state.focusMsg = q.id; location.hash = q.kind === 'mgroup' ? `#/groupes/${q.gid}` : `#/commissions/${q.gid}`; return; }
+      const el = q.kind === kind && list.querySelector(`#msg-${CSS.escape(q.id)}`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } };
     const who = q.sender && q.sender === state.userId ? 'Toi' : q.who;
     return h('button', { type: 'button', class: 'msg-quote', onclick: (e) => { e.stopPropagation(); jump(); } },
       h('strong', null, q.place ? `${who} · ${q.place}` : who), h('span', { class: 'ell' }, quoteText(q)));
@@ -259,7 +261,9 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   }
   async function reload(force) {
     if (editing && !force) return;
+    const known = new Set(msgs.map((m) => m.id));
     msgs = await load();
+    const fresh = known.size ? msgs.filter((m) => !known.has(m.id) && !m.mine).length : 0;
     if (RX_KINDS.includes(kind)) {
       const rx = await api.messageReactions(kind, msgs.filter((m) => !m.deleted).map((m) => m.id)).catch(() => ({}));
       msgs.forEach((m) => { m.rx = rx[m.id] || null; });
@@ -270,6 +274,8 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     lastSig = sig; draw();
     if (first) { initial = state.focusMsg || 'bottom'; state.focusMsg = null; applyInitial(); return; }
     if (atBottom) list.scrollTop = list.scrollHeight;
+    else if (fresh) unseen += fresh;
+    paintDown && paintDown();
   }
   /* Le fil n'a pas encore de taille tant qu'il n'est pas affiché : on attend qu'il en ait une. */
   let initial = null;
@@ -280,8 +286,19 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   };
   if (window.ResizeObserver) new ResizeObserver(applyInitial).observe(list);
   /* Les photos et vidéos arrivent après coup : on reste collé en bas si on y était. */
-  let stick = true;
-  list.addEventListener('scroll', () => { stick = list.scrollHeight - list.scrollTop - list.clientHeight < 120; }, { passive: true });
+  let stick = true, unseen = 0;
+  const downBadge = h('span', { class: 'chat-down-n', hidden: true });
+  const downBtn = h('button', { type: 'button', class: 'chat-down', hidden: true, 'aria-label': 'Aller aux derniers messages', onclick: () => { list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' }); } }, icon('chevron'), downBadge);
+  node.append(downBtn);
+  const paintDown = () => {
+    const far = list.scrollHeight - list.scrollTop - list.clientHeight;
+    if (far < 80) unseen = 0;
+    downBtn.hidden = far < 250 && !unseen;
+    downBadge.hidden = !unseen; downBadge.textContent = unseen > 99 ? '99+' : String(unseen);
+    downBtn.setAttribute('aria-label', unseen ? `${unseen} nouveau${unseen > 1 ? 'x' : ''} message${unseen > 1 ? 's' : ''} : aller en bas` : 'Aller aux derniers messages');
+  };
+  list.addEventListener('scroll', () => { stick = list.scrollHeight - list.scrollTop - list.clientHeight < 120; paintDown(); }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(() => node.style.setProperty('--composer-h', composer.offsetHeight + 'px')).observe(composer);
   const restick = () => { if (stick && !initial) list.scrollTop = list.scrollHeight; };
   list.addEventListener('load', restick, true); list.addEventListener('loadedmetadata', restick, true);
 

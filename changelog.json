@@ -1,5 +1,20 @@
 [
   {
+    "v": "20261219150542",
+    "date": "2026-12-19",
+    "title": "Discussions plus pratiques",
+    "items": [
+      [
+        "chevron",
+        "Quand tu remontes dans une discussion, une flèche en bas à droite te ramène aux derniers messages, avec le nombre de nouveaux messages arrivés."
+      ],
+      [
+        "reply",
+        "Une réponse privée envoyée depuis un groupe : touche le message cité pour revenir à sa place dans le groupe."
+      ]
+    ]
+  },
+  {
     "v": "20261219144917",
     "date": "2026-12-19",
     "title": "Répondre à un message",
