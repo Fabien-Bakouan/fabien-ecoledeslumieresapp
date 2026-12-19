@@ -11,6 +11,7 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^(.+) · verset de la semaine$/, (m) => `${m[1]} · verse of the week`],
   [/^(Photo|Vidéo|Fichier) (\d+) sur (\d+)(.*)$/, (m) => `${({ Photo: 'Photo', Vidéo: 'Video', Fichier: 'File' })[m[1]]} ${m[2]} of ${m[3]}${m[4].replace(' · sans le son', ' · no sound')}`],
   [/^De (\d+:\d\d) à (\d+:\d\d)$/, (m) => `From ${m[1]} to ${m[2]}`],
   [/^Vidéo de (\d+:\d\d) : choisis le passage à envoyer \((\d+:\d\d) au maximum\)\.$/, (m) => `${m[1]} video: choose the part to send (${m[2]} max).`],

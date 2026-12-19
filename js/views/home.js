@@ -274,7 +274,7 @@ const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne n
 
 /* Bandeau « installe l'application », tant que ce n'est pas fait (et qu'on ne l'a pas fermé). */
 /* Bandeau d'installation : il reste tant que l'application n'est pas installée (demande de Fabien). */
-function installBanner() {
+function installBanner(compact = false) {
   const standalone = isStandalone();
   if (standalone && (permission() === 'granted' || !pushSupported())) return null;
   const KEY = 'edl-push-hide';
@@ -298,6 +298,9 @@ function installBanner() {
     if (canPromptInstall()) { const r = await promptInstall(); if (r === true) { toast('Application installée 🙏'); return; } }
     openGuide();
   } }, icon('download'), canPromptInstall() ? 'Installer maintenant' : 'Voir les étapes');
+  if (compact) return h('section', { class: 'install-banner ib-compact' },
+    h('div', { class: 'ib-head' }, h('span', { class: 'ib-ico' }, icon('download')),
+      h('div', { class: 'grow' }, h('strong', null, `Installe l'application ${label}`), h('span', null, 'Icône sur l\'écran d\'accueil et notifications.')), go));
   return h('section', { class: 'install-banner' },
     h('div', { class: 'ib-head' }, h('span', { class: 'ib-ico' }, icon('download')),
       h('div', { class: 'grow' }, h('strong', null, `Installe l'application ${label}`), h('span', null, 'Une icône sur ton écran d\'accueil, et les notifications des messages et des réunions.'))),
@@ -322,40 +325,63 @@ export async function homeView(ctx) {
   const nextM = upcoming[0];
   const nextTxt = nextM ? (() => { const d = new Date(nextM.starts_at), p = dayParts(d); return `${p.day} ${p.mon} · ${fmtWhen(d).time}`; })() : w ? `Samedi · ${fmtWhen(w.start).time}` : 'Rien de prévu';
 
-  const thumb = h('span', { class: 'tile-thumb', 'aria-hidden': 'true' });
-  const img = posts.find((p) => p.kind === 'file' && kindOf(p.mime) === 'image');
-  if (img) api.fileUrl('library', img.storage_path).then((u) => thumb.append(h('img', { src: u, alt: '' }))).catch(() => {});
+  // Prochain rendez-vous : la prochaine réunion programmée, ou le rendez-vous du samedi.
+  const wLink = w ? ((upcoming.find((m) => safeUrl(m.link) && Math.abs(new Date(m.starts_at) - w.start) < 4 * 3600e3) || {}).link || state.settings.weekly_meet_link) : null;
+  const nextItem = nextM && (!w || new Date(nextM.starts_at) <= w.start)
+    ? { d: new Date(nextM.starts_at), title: nextM.title || 'Réunion', link: safeUrl(nextM.link), live: new Date(nextM.starts_at) <= new Date() }
+    : w ? { d: w.start, title: 'Rendez-vous du samedi sur Meet', link: safeUrl(wLink), live: !!w.live } : null;
+  const nextCard = nextItem ? (() => {
+    const p = dayParts(nextItem.d), t = fmtWhen(nextItem.d);
+    return h('section', { class: 'hm-next' + (nextItem.live ? ' live' : ''), 'aria-label': 'Prochain rendez-vous' },
+      h('div', { class: 'datebox', 'aria-hidden': 'true' }, h('b', null, p.day), h('span', null, p.mon)),
+      h('a', { class: 'grow hm-next-txt', href: '#/reunions' },
+        h('span', { class: 'hm-eyebrow' }, nextItem.live ? 'En cours maintenant' : 'Prochain rendez-vous'),
+        h('strong', null, nextItem.title), h('span', { class: 'muted small' }, `${p.day} ${p.mon} · ${t.time}`)),
+      nextItem.link ? h('a', { class: 'btn primary sm', href: nextItem.link, target: '_blank', rel: 'noopener noreferrer' }, icon('video'), 'Rejoindre') : null);
+  })() : null;
 
-  const tile = (href, tone, ic, label, big, small, extra) => h('a', { class: `tile ${tone}`, href },
-    h('span', { class: 'tile-ico' }, icon(ic)), extra || null,
-    h('span', { class: 'tile-label' }, label), h('span', { class: 'tile-big' }, big), h('span', { class: 'tile-small' }, small));
+  // Raccourcis : une seule rangée d'icônes au lieu de grandes cartes.
+  const wa = safeUrl(state.settings.whatsapp_link);
+  const sc = (href, tone, ic, label, badge, ext) => h('a', { class: `hm-sc ${tone}`, href, ...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {}) },
+    h('span', { class: 'hm-sc-ico' }, icon(ic), badge ? h('span', { class: 'hm-sc-dot', 'aria-hidden': 'true' }) : null), h('span', { class: 'hm-sc-lbl' }, label));
+  const annFresh = lastAnn && Date.now() - new Date(lastAnn.created_at) < 3 * 864e5;
+  const shortcuts = h('nav', { class: 'hm-shortcuts', 'aria-label': 'Raccourcis' },
+    sc('#/reunions', 't-blue', 'calendar', 'Réunions', upcoming.length > 0),
+    sc('#/annonces', 't-coral', 'megaphone', 'Annonces', annFresh),
+    sc('#/posts', 't-green', 'image', 'Posts'),
+    sc('#/bible', 't-violet', 'book', 'Bible'),
+    sc('#/meditations', 't-gold', 'feather', 'Méditations'),
+    wa ? sc(wa, 't-wa', 'whatsapp', 'WhatsApp', false, true) : null);
 
-  return h('div', { class: 'stack lg home' },
-    h('section', { class: `hello pal-${dayPalette()}` }, ...heroLights(),
-      h('div', { class: 'hello-txt' }, h('p', { class: 'eyebrow' }, `${greet()} ${who}`), h('h1', null, 'Que ta lumière brille aujourd\'hui'),
-        (() => {
-          const openImg = () => openVerseImage({ text: vt, ref: vr, label: vw ? 'Verset de la semaine' : 'Verset du jour', download: vw ? vw.allow_download !== false : true });
-          return h('blockquote', { class: 'verse-card' + (vw ? ' is-week' : '') },
-            h('div', { class: 'vc-open', role: 'button', tabindex: '0', 'aria-label': 'Afficher le verset en image', onclick: openImg, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openImg(); } } },
-              vw ? h('span', { class: 'vc-label' }, icon('book'), ' Verset de la semaine') : null,
-              h('p', null, LANG === 'en' ? `“${vt}”` : `« ${vt} »`), h('cite', null, vr, h('span', { class: 'vc-hint' }, icon('image'), ' Voir en image'))),
-            verseWeekTools(vw, ctx.rerender));
-        })()),
-      h('span', { class: 'hello-sun', 'aria-hidden': 'true' })),
-    meditationDayCard(daily.meditation_day, ctx.rerender),
-    installBanner(),
-    h('nav', { class: 'tiles', 'aria-label': 'L\'essentiel' },
-      tile('#/reunions', 't-blue', 'calendar', 'Réunions', upcoming.length ? `${upcoming.length} prévue${upcoming.length > 1 ? 's' : ''}` : 'Samedi soir', nextTxt),
-      tile('#/annonces', 't-coral', 'megaphone', 'Dernière annonce', lastAnn ? lastAnn.title : 'Aucune', lastAnn ? fmtShort(lastAnn.created_at) : 'Pour l\'instant'),
-      tile('#/posts', 't-green', 'image', 'Posts', posts.length ? `${posts.length} publication${posts.length > 1 ? 's' : ''}` : 'Bientôt', 'Photos, vidéos, documents', img ? thumb : null)),
-    h('div', { class: 'quick-row' },
-      h('a', { class: 'quick t-blue', href: '#/bible' }, h('span', { class: 'quick-ico' }, icon('book')), h('span', null, h('strong', null, 'La Bible'), h('small', null, 'Segond, Darby, Martin, King James'))),
-      h('a', { class: 'quick t-green', href: '#/meditations' }, h('span', { class: 'quick-ico' }, icon('feather')), h('span', null, h('strong', null, 'Mes méditations'), h('small', null, 'Écrire, partager, exporter')))),
+  const annLine = annFresh ? h('a', { class: 'hm-ann', href: '#/annonces' }, h('span', { class: 'hm-ann-ico' }, icon('megaphone')),
+    h('span', { class: 'grow' }, h('span', { class: 'hm-eyebrow' }, 'Nouvelle annonce'), h('strong', { class: 'ell' }, lastAnn.title)), icon('chevron')) : null;
+
+  const md = daily.meditation_day;
+  const mdLine = md && md.body ? h('a', { class: 'hm-md', href: '#/meditation-du-jour' }, h('span', { class: 'hm-md-ico' }, icon('feather')),
+    h('span', { class: 'grow' }, h('span', { class: 'hm-eyebrow' }, 'Méditation du jour'), h('strong', { class: 'ell' }, md.title || 'Méditation')), h('span', { class: 'hm-md-cta' }, 'Lire')) : meditationDayCard(md, ctx.rerender);
+
+  const tools = verseWeekTools(vw, ctx.rerender);
+  const toolsWrap = tools ? h('div', { class: 'vc-more', hidden: true }, tools) : null;
+  const openImg = () => openVerseImage({ text: vt, ref: vr, label: vw ? 'Verset de la semaine' : 'Verset du jour', download: vw ? vw.allow_download !== false : true });
+
+  return h('div', { class: 'stack home hm2' },
+    h('section', { class: `hello hm-hello pal-${dayPalette()}` }, ...heroLights().slice(0, 4),
+      h('div', { class: 'hello-txt' }, h('p', { class: 'eyebrow' }, `${greet()} ${who}`),
+        h('blockquote', { class: 'verse-card hm-verse' + (vw ? ' is-week' : '') },
+          h('div', { class: 'vc-open', role: 'button', tabindex: '0', 'aria-label': 'Afficher le verset en image', onclick: openImg, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openImg(); } } },
+            h('p', null, LANG === 'en' ? `“${vt}”` : `« ${vt} »`)),
+          h('div', { class: 'hm-verse-foot' }, h('cite', null, vw ? `${vr} · verset de la semaine` : vr),
+            h('button', { type: 'button', class: 'hm-vbtn', 'aria-label': 'Voir en image', title: 'Voir en image', onclick: openImg }, icon('image')),
+            toolsWrap ? h('button', { type: 'button', class: 'hm-vbtn', 'aria-label': 'Plus d\'options', title: 'Plus d\'options', onclick: () => { toolsWrap.hidden = !toolsWrap.hidden; } }, icon('dots')) : null),
+          toolsWrap))),
+    installBanner(true),
+    shortcuts,
+    nextCard,
+    mdLine,
+    annLine,
     pods.length ? h('section', { class: 'stack home-pods' },
       h('div', { class: 'row between' }, h('h2', { class: 'section-label' }, 'Podcasts'), h('a', { href: '#/podcasts' }, 'Tout voir')),
-      podcastShelf(pods.slice(0, 8))) : null,
-    weeklyCard(upcoming),
-    whatsappCard({ onChange: ctx.rerender }));
+      podcastShelf(pods.slice(0, 8))) : null);
 }
 
 export async function meetingsView(ctx) {
