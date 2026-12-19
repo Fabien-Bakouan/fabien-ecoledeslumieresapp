@@ -5,7 +5,20 @@ import { state } from './state.js';
 import { avatar } from './ui.js';
 import { attachPicker, uploadAll, attachmentsView, attachmentChip, kindOf, mediaView, startVoiceRecorder } from './attach.js';
 
-const EMOJIS = '🙏 ❤️ 🙌 ✝️ 🕊️ 📖 🔥 ✨ 🌟 💛 😀 😁 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😎 🤗 🤔 😮 😢 😭 😅 😌 🥹 😴 👍 👏 💪 🤝 👋 🙋 🎉 🎶 🎵 🎤 🎸 🥁 ⛪ 🕯️ 💡 🌅 🌿 🌹 ☀️ 🌈 💐 🍞 🍷 ✅ ❌ ⭐ 💯 ❓ ❗ 📌 📎 📅 ⏰ 📞 💬 🏠 🌍 🇧🇫 🇲🇦 🇫🇷'.split(' ');
+/* Emojis classés par thème ; les derniers utilisés apparaissent en premier. */
+const EMOJI_CATS = [
+  ['🙏', 'Foi', '🙏 ✝️ ⛪ 🕊️ 📖 🕯️ 🙌 🛐 ✨ 🌟 🔥 💡 👑 🕎 📿 🌅 🌄 🙇 🙇‍♀️ 🧎 🧎‍♀️ 💒 🍞 🍇 🍷 🐑 🦁 🌾 ⚓ 🗝️ 🛡️ ⚔️ 🎺 🪔'],
+  ['😀', 'Visages', '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 🥲 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 😮‍💨 😌 😔 😪 😴 😷 🤒 🤕 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠'],
+  ['👍', 'Gestes', '👍 👎 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💪 🦾 👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🫶 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 🫵 ✊ 👊 🤛 🤜 🙋 🙋‍♂️ 🙆 🙆‍♂️ 🙅 💁 🤷 🤦 🧑‍🤝‍🧑 👨‍👩‍👧‍👦 👪 👶 👧 👦 👩 👨 👵 👴'],
+  ['❤️', 'Cœurs', '❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💖 💗 💓 💞 💕 💘 💝 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 💌 💐 🌹 🥀 🌷 🌸 💮'],
+  ['🎉', 'Fête', '🎉 🎊 🥳 🎂 🍰 🎁 🎈 🎶 🎵 🎤 🎧 🎸 🎹 🥁 🎷 🎺 🎻 🪘 💃 🕺 🏆 🥇 🎖️ 🏅 ⭐ 🌟 💯 ✅ ✔️ ☑️ 🆗'],
+  ['🌿', 'Nature', '☀️ 🌤️ ⛅ 🌧️ ⛈️ 🌈 🌙 ⭐ 🌍 🌎 🌏 🌊 💧 🌱 🌿 🍀 🌳 🌴 🌵 🌻 🌼 🍁 🍂 🐦 🕊️ 🐑 🦋 🐝 🐟 🦁 🐘 🐶 🐱 🍎 🍌 🍊 🥭 🍉 🥥 🍚 🍲 🥘 ☕ 🍵 🥤'],
+  ['📌', 'Objets', '📌 📎 📅 📆 ⏰ ⏳ ⌛ 📞 📱 💻 🖥️ 📷 🎥 📺 📻 🔔 📢 📣 💬 💭 🗨️ ✉️ 📩 📝 ✏️ 📚 📖 📕 🎓 🏫 🏠 🏡 🚗 🚌 ✈️ 🧳 💰 💵 🎁 🔑 🔒 ❓ ❗ ‼️ ⁉️ ⚠️ ❌ ⭕ 🚫 ➡️ ⬅️ ⬆️ ⬇️ 🔁 🆕'],
+  ['🇧🇫', 'Drapeaux', '🇧🇫 🇨🇮 🇲🇱 🇳🇪 🇸🇳 🇹🇬 🇧🇯 🇬🇭 🇳🇬 🇨🇲 🇬🇦 🇨🇬 🇨🇩 🇹🇩 🇨🇫 🇬🇳 🇲🇦 🇩🇿 🇹🇳 🇲🇷 🇷🇼 🇧🇮 🇰🇪 🇺🇬 🇪🇹 🇿🇦 🇲🇬 🇭🇹 🇫🇷 🇧🇪 🇨🇭 🇨🇦 🇺🇸 🇬🇧 🇩🇪 🇮🇹 🇪🇸 🇮🇱'],
+].map(([tab, name, list]) => [tab, name, [...new Set(list.split(' ').filter(Boolean))]]);
+const RECENT_KEY = 'edl-emoji-recent';
+const recentEmojis = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').slice(0, 24); } catch { return []; } };
+const pushRecent = (e) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([e, ...recentEmojis().filter((x) => x !== e)].slice(0, 24))); } catch { /* */ } };
 const dayLabel = (d) => { const x = new Date(d), t = new Date(), y = new Date(Date.now() - 864e5);
   return x.toDateString() === t.toDateString() ? 'Aujourd\'hui' : x.toDateString() === y.toDateString() ? 'Hier' : x.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }); };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -41,6 +54,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     const canAll = own(m) || canModerate;
     const close = openModal('Supprimer ce message ?', h('div', { class: 'stack' },
       h('p', null, canAll ? 'Choisis qui ne verra plus ce message.' : 'Ce message disparaîtra seulement de ton côté.'),
+      canAll ? h('p', { class: 'muted small' }, '« Pour tous » : les autres verront « Ce message a été supprimé » à sa place.') : null,
       h('div', { class: 'stack' },
         h('button', { class: 'btn', type: 'button', onclick: () => { close(); note(() => api.deleteMessage(kind, m.id, false), 'Supprimé pour toi'); } }, 'Supprimer pour moi'),
         canAll ? h('button', { class: 'btn danger', type: 'button', onclick: () => { close(); note(() => api.deleteMessage(kind, m.id, true), 'Supprimé pour tous'); } }, 'Supprimer pour tous') : null,
@@ -74,6 +88,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     const items = [];
     if (m.body) items.push(it('Copier le texte', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('Copié'); } catch { toast('Copie impossible ici', true); } }));
     items.push(it(m.pinned ? 'Retirer mon épingle' : 'Épingler (pour moi)', 'pin', () => mark(m, { pin: !m.pinned })));
+    if (kind === 'dm' && !m.deleted) items.push(it(m.group_pinned ? 'Désépingler pour nous deux' : 'Épingler pour nous deux', 'pin', () => note(() => api.pinDmMessage(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour vous deux' : 'Épinglé pour vous deux')));
     if ((kind === 'group' || kind === 'mgroup') && canGroupPin) items.push(it(m.group_pinned ? 'Désépingler pour tous' : 'Épingler pour tous', 'pin', () => note(() => (kind === 'mgroup' ? api.pinMgroupMessage : api.pinGroupMessage)(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour tous' : 'Épinglé pour tous')));
     items.push(it(m.starred ? 'Retirer des favoris' : 'Ajouter aux favoris', 'star', () => mark(m, { star: !m.starred })));
     if (own(m) && m.body) items.push(it('Modifier', 'edit', () => startEdit(m, bubble)));
@@ -161,8 +176,19 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   /* ---- zone d'écriture ---- */
   let rec = null;
   const emojiBtn = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Emojis', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; emojiBtn.setAttribute('aria-expanded', String(!pop.hidden)); } }, icon('smile'));
-  const pop = h('div', { class: 'emoji-pop', hidden: true, role: 'listbox', 'aria-label': 'Choisir un emoji' }, EMOJIS.map((e) => h('button', { type: 'button', role: 'option', 'aria-label': e, onclick: () => {
-    const s = text.selectionStart ?? text.value.length; text.setRangeText(e, s, text.selectionEnd ?? s, 'end'); text.focus(); paintSendMic(); } }, e)));
+  const insertEmoji = (e) => { const s = text.selectionStart ?? text.value.length; text.setRangeText(e, s, text.selectionEnd ?? s, 'end'); pushRecent(e); text.focus(); paintSendMic(); };
+  const emoGrid = h('div', { class: 'emoji-grid', role: 'listbox', 'aria-label': 'Choisir un emoji' });
+  const emoTabs = h('div', { class: 'emoji-tabs', role: 'tablist' });
+  const showCat = (i) => {
+    const list = i < 0 ? recentEmojis() : EMOJI_CATS[i][2];
+    emoGrid.replaceChildren(...(list.length ? list.map((e) => h('button', { type: 'button', role: 'option', 'aria-label': e, onclick: () => insertEmoji(e) }, e)) : [h('p', { class: 'muted small emoji-empty' }, 'Tes emojis récents apparaîtront ici.')]));
+    emoGrid.scrollTop = 0;
+    [...emoTabs.children].forEach((b, k) => b.setAttribute('aria-selected', String(k - 1 === i)));
+  };
+  emoTabs.append(h('button', { type: 'button', role: 'tab', 'aria-label': 'Récents', title: 'Récents', onclick: (ev) => { ev.stopPropagation(); showCat(-1); } }, '🕘'),
+    ...EMOJI_CATS.map(([tab, name], i) => h('button', { type: 'button', role: 'tab', 'aria-label': name, title: name, onclick: (ev) => { ev.stopPropagation(); showCat(i); } }, tab)));
+  const pop = h('div', { class: 'emoji-pop', hidden: true }, emoTabs, emoGrid);
+  showCat(recentEmojis().length ? -1 : 0);
   document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('.emoji-pop') && !e.target.closest('[aria-label=Emojis]')) pop.hidden = true; });
   const fileIn = h('input', { type: 'file', multiple: true, class: 'sr', onchange: () => { for (const f of fileIn.files) { if (!picker.add(f)) break; } fileIn.value = ''; paintSendMic(); } });
   const clip = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Joindre une photo, une vidéo ou un document', onclick: () => fileIn.click() }, icon('paperclip'));

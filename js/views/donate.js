@@ -1,10 +1,12 @@
-import { h, icon, toast, busy, openModal, linkify, slug, fmtDateTime } from '../util.js';
+import { h, icon, toast, busy, openModal, linkify, slug, fmtDateTime, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { pageHead } from '../ui.js';
+import { pageHead, avatar } from '../ui.js';
+import { attachPicker, uploadAll, attachmentsView } from '../attach.js';
 
 export async function donateView(ctx) {
-  const d = (await api.getDonation()) || { message: '', methods: [], poster_path: null };
+  const [d0, gifts] = await Promise.all([api.getDonation(), api.getGiftReports().catch(() => [])]);
+  const d = d0 || { message: '', methods: [], poster_path: null };
   const methods = Array.isArray(d.methods) ? d.methods : [];
   const poster = h('div');
   if (d.poster_path) api.fileUrl('site', d.poster_path).then((u) => poster.replaceChildren(h('img', { class: 'poster', src: u, alt: 'Affiche des modalités pour soutenir l\'œuvre' }))).catch(() => {});
@@ -63,5 +65,90 @@ export async function donateView(ctx) {
       h('button', { class: 'btn sm', type: 'button', onclick: () => copy(m.value) }, icon('copy'), 'Copier')))) : null,
     poster,
     !d.message && !methods.length && !d.poster_path ? h('p', { class: 'muted' }, 'Les modalités de don seront bientôt publiées.') : null,
-    h('p', { class: 'hint' }, 'Vérifie toujours le numéro ici même, dans l\'application, avant d\'envoyer un don : personne ne te demandera de le faire par message privé.'));
+    h('p', { class: 'hint' }, 'Vérifie toujours le numéro ici même, dans l\'application, avant d\'envoyer un don : personne ne te demandera de le faire par message privé.'),
+    giftSection(ctx, methods, gifts));
+}
+
+/* ------------------------------------------------------------------ dons signalés */
+const KIND_LABEL = { money: 'Don en argent', other: 'Don d\'une autre nature' };
+
+function giftSection(ctx, methods, gifts) {
+  const mine = gifts.filter((g) => g.mine);
+  const others = can('gifts') ? gifts.filter((g) => !g.mine || state.me.is_super) : [];
+  const fresh = others.filter((g) => g.status === 'new');
+  return h('div', { class: 'stack lg' },
+    h('section', { class: 'card stack gift-cta' },
+      h('div', { class: 'row' }, h('span', { class: 'act-ico t-gold' }, icon('gift')),
+        h('div', { class: 'grow' }, h('h3', null, 'Tu as fait un don ?'),
+          h('p', { class: 'muted small' }, 'Préviens l\'École : quelques mots, une photo, une capture d\'écran du transfert ou un document. Cela aide l\'administration à vérifier et à te confirmer la réception. C\'est facultatif.'))),
+      h('div', null, h('button', { class: 'btn primary', type: 'button', onclick: () => giftForm(ctx, methods) }, icon('send'), 'Prévenir l\'École de mon don'))),
+    mine.length ? h('section', { class: 'stack sm' }, h('h2', { class: 'section-title' }, 'Mes dons signalés'), h('div', { class: 'stack' }, mine.map((g) => giftCard(ctx, g, false)))) : null,
+    others.length ? h('section', { class: 'stack sm' }, h('h2', { class: 'section-title' }, fresh.length ? `Dons signalés par les membres (${fresh.length} à vérifier)` : 'Dons signalés par les membres'),
+      h('div', { class: 'stack' }, others.map((g) => giftCard(ctx, g, true)))) : null);
+}
+
+function giftCard(ctx, g, staff) {
+  const who = `${g.prenoms || ''} ${g.nom || ''}`.trim();
+  const facts = [g.amount ? h('span', { class: 'pill gold xs' }, g.amount) : null, g.method ? h('span', { class: 'pill xs' }, g.method) : null, staff ? h('span', { class: 'pill xs' }, KIND_LABEL[g.kind] || '') : null].filter(Boolean);
+  return h('article', { class: 'card stack sm gift' + (g.status === 'new' ? ' new' : '') },
+    h('div', { class: 'row' }, staff ? avatar({ id: g.user_id, nom: g.nom, prenoms: g.prenoms, photo_path: g.photo_path }, 'sm') : null,
+      h('div', { class: 'grow' }, h('strong', null, staff ? who : KIND_LABEL[g.kind]), h('div', { class: 'muted small' }, fmtDateTime(g.created_at))),
+      g.status === 'new' ? h('span', { class: 'pill xs warn' }, 'À vérifier') : h('span', { class: 'pill ok xs' }, icon('check'), ' Reçu')),
+    h('div', { class: 'row wrap' }, ...facts),
+    g.note ? h('p', { class: 'gift-note' }, g.note) : null,
+    attachmentsView(g.attachments, 'chat', { download: true }),
+    g.status === 'confirmed' ? h('div', { class: 'gift-reply' }, icon('heart'), h('div', null, h('div', null, g.reply), h('div', { class: 'muted small' }, `${g.confirmed_by_name || 'L\'École'} · ${fmtDateTime(g.confirmed_at)}`))) : null,
+    h('div', { class: 'row end wrap' },
+      staff && g.status === 'new' ? h('button', { class: 'btn sm primary', type: 'button', onclick: () => thankForm(ctx, g, who) }, icon('heart'), 'Confirmer et remercier') : null,
+      staff || g.status === 'new' ? h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
+        if (!(await confirmBox('Supprimer ce don signalé ?', 'Supprimer'))) return;
+        try { await api.deleteGiftReport(g.id); toast('Supprimé'); ctx.rerender(); ctx.refreshCounters && ctx.refreshCounters(); } catch (e) { toast(e.message, true); }
+      } }, icon('trash'), 'Supprimer') : null));
+}
+
+function giftForm(ctx, methods) {
+  let kind = 'money';
+  const seg = h('div', { class: 'tabs' });
+  const amount = h('input', { id: 'gf-amount', maxlength: 80, placeholder: 'Ex. 10 000 FCFA' });
+  const amountLbl = h('label', { for: 'gf-amount' }, 'Montant (facultatif)');
+  const method = h('input', { id: 'gf-method', maxlength: 120, list: 'gf-methods', placeholder: 'Ex. Orange Money' });
+  const dl = h('datalist', { id: 'gf-methods' }, methods.map((m) => h('option', { value: m.label })));
+  const note = h('textarea', { id: 'gf-note', rows: 4, maxlength: 3000, placeholder: 'Quelques mots : date, nom de l\'expéditeur, référence du transfert, nature du don…' });
+  const picker = attachPicker({ big: true });
+  const err = h('p', { class: 'err', role: 'alert' });
+  const paintSeg = () => {
+    seg.replaceChildren(...Object.entries(KIND_LABEL).map(([k, l]) => h('button', { type: 'button', 'aria-selected': String(k === kind), onclick: () => { kind = k; paintSeg(); } }, l)));
+    amountLbl.textContent = kind === 'money' ? 'Montant (facultatif)' : 'Ce que tu as donné (facultatif)';
+    amount.placeholder = kind === 'money' ? 'Ex. 10 000 FCFA' : 'Ex. 2 sacs de riz, une sono…';
+  };
+  paintSeg();
+  const send = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(send, async () => {
+    err.textContent = '';
+    try {
+      const files = picker.files();
+      if (!note.value.trim() && !amount.value.trim() && !files.length) { err.textContent = 'Écris quelques mots ou joins une preuve (photo, capture, document).'; return; }
+      const att = files.length ? await uploadAll(`gift/${state.userId}/`, files) : [];
+      await api.reportGift({ kind, amount: amount.value.trim(), method: method.value.trim(), note: note.value.trim(), attachments: att });
+      close(); toast('Merci ! L\'École a été prévenue 🙏'); ctx.rerender();
+    } catch (e) { err.textContent = e.message; }
+  }) }, icon('send'), 'Envoyer');
+  const close = openModal('Prévenir l\'École de mon don', h('div', { class: 'stack' }, seg,
+    h('div', { class: 'field' }, amountLbl, amount),
+    h('div', { class: 'field' }, h('label', { for: 'gf-method' }, 'Moyen utilisé (facultatif)'), method, dl),
+    h('div', { class: 'field' }, h('label', { for: 'gf-note' }, 'Message'), note),
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Preuve : photo, capture d\'écran, PDF… (facultatif)'), picker.node),
+    h('p', { class: 'hint' }, 'Seuls le Fondateur et les administrateurs chargés des dons verront ce message.'),
+    err, h('div', { class: 'row end' }, send)), { wide: true });
+}
+
+function thankForm(ctx, g, who) {
+  const first = (g.prenoms || '').split(' ')[0];
+  const msg = h('textarea', { id: 'th-msg', rows: 4, maxlength: 2000 }, `Bien-aimé(e) ${first}, nous avons bien reçu ton don. Merci de tout cœur pour ta générosité envers l'œuvre ! Que le Seigneur te bénisse abondamment 🙏`);
+  const err = h('p', { class: 'err', role: 'alert' });
+  const ok = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(ok, async () => {
+    try { await api.confirmGift(g.id, msg.value.trim()); close(); toast(`Remerciement envoyé à ${who}`); ctx.rerender(); ctx.refreshCounters && ctx.refreshCounters(); } catch (e) { err.textContent = e.message; }
+  }) }, icon('heart'), 'Confirmer la réception et envoyer');
+  const close = openModal('Confirmer et remercier', h('div', { class: 'stack' },
+    h('p', { class: 'muted' }, `${who} recevra ce message dans ses notifications (et sur son téléphone si elle ou il les a activées).`),
+    h('div', { class: 'field' }, h('label', { for: 'th-msg' }, 'Message de remerciement'), msg), err, h('div', { class: 'row end' }, ok)), { wide: true });
 }

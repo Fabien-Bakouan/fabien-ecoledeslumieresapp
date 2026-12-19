@@ -73,5 +73,6 @@ PERMS.push(
   ['broadcast', 'Envoyer des notifications aux membres (texte, audio, vidéo, document…)'],
   ['moderation', 'Recevoir et traiter les signalements de contenus inappropriés'],
   ['teachings', 'Publier les enseignements et prédications'],
+  ['gifts', 'Voir les dons signalés par les membres et les remercier'],
   ['worship', 'Publier les chants de louange et d\'adoration'],
 );

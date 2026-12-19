@@ -232,3 +232,10 @@ export const groupMembers = async (gid) => ok(await sb.rpc('get_mgroup_members',
 export const mgroupMessages = async (gid) => ok(await sb.rpc('get_mgroup_messages', { gid })) || [];
 export const sendMgroupMessage = async (gid, body, attachments = []) => ok(await sb.rpc('send_mgroup_message', { gid, body, attachments }));
 export const pinMgroupMessage = async (mid, pin) => ok(await sb.rpc('pin_mgroup_message', { mid, pin }));
+export const pinDmMessage = async (mid, pin) => ok(await sb.rpc('pin_dm_message', { mid, pin }));
+
+/* Dons signalés par les membres */
+export const reportGift = async (g) => ok(await sb.rpc('report_gift', { p_kind: g.kind, p_amount: g.amount, p_method: g.method, p_note: g.note, p_attachments: g.attachments }));
+export const getGiftReports = async () => ok(await sb.rpc('get_gift_reports')) || [];
+export const confirmGift = async (id, reply) => ok(await sb.rpc('confirm_gift', { p_id: id, p_reply: reply }));
+export const deleteGiftReport = async (id) => ok(await sb.rpc('delete_gift_report', { p_id: id }));

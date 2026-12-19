@@ -55,7 +55,7 @@ const ROUTES = [
   { id: 'favoris', label: 'Favoris', icon: 'star', view: favoritesView, group: 'Ressources' },
   { id: 'ecole', label: 'L\'École', icon: 'info', view: aboutView, group: 'Ressources' },
   { id: 'guide', label: 'Découvrir la plateforme', icon: 'sun', view: guideView, group: 'Ressources' },
-  { id: 'dons', label: 'Soutenir l\'œuvre', icon: 'gift', view: donateView, group: 'Ressources' },
+  { id: 'dons', label: 'Soutenir l\'œuvre', icon: 'gift', view: donateView, group: 'Ressources', badge: (c) => c.gifts_new || 0 },
   { id: 'profil', label: 'Mon profil', icon: 'user', view: profileView, group: 'Moi' },
   { id: 'installer', label: 'Application et notifications', icon: 'download', view: installView, group: 'Moi' },
   { id: 'admin', label: 'Administration', icon: 'shield', view: adminView, admin: true, group: 'Moi' },

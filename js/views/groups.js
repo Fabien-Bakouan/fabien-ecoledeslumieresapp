@@ -1,5 +1,5 @@
 import { h, icon, toast, confirmBox, empty, fullName, openModal, busy, norm, debounce } from '../util.js';
-import { state } from '../state.js';
+import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { avatar, pageHead, chatScreen, groupAvatar } from '../ui.js';
 import { chatPanel, messagePreview } from '../chat.js';
@@ -71,7 +71,7 @@ async function groupChat(ctx, gid) {
   if (!g) return h('div', { class: 'stack lg' }, empty('Ce groupe n\'existe plus, ou tu n\'en fais pas partie.'), h('a', { class: 'btn', href: '#/groupes' }, icon('back'), 'Mes groupes'));
   const admin = g.role === 'admin';
   const chat = chatPanel({
-    kind: 'mgroup', showSender: true, canModerate: admin, canGroupPin: admin, uploadPrefix: () => `mg/${gid}/`,
+    kind: 'mgroup', showSender: true, canModerate: admin || state.me.is_super || can('moderation'), canGroupPin: admin || state.me.is_super || can('moderation'), uploadPrefix: () => `mg/${gid}/`,
     load: async () => { const ms = await api.mgroupMessages(gid); await api.signedUrls(ms.map((m) => m.sender && m.sender.photo_path)); return ms; },
     send: (body, att) => api.sendMgroupMessage(gid, body, att), onChanged: () => ctx.refreshCounters && ctx.refreshCounters(),
     emptyText: 'Le groupe est prêt. Écris le premier message, envoie une note vocale, une vidéo ou un fichier !',
