@@ -17,6 +17,9 @@ function pushHint() {
 }
 
 /** Notifications : messages de l'administration (sans réponse possible) et avis du site. */
+const NOTIF_LINK = { meditation: '#/meditations', mgroup: '#/groupes', admin: '#/admin', moderation: '#/admin', admin_com: '#/commissions', admin_gift: '#/dons' };
+const NOTIF_ICON = { moderation: 'shield', meditation: 'feather', mgroup: 'users', admin: 'shield', admin_com: 'users', admin_gift: 'heart' };
+
 export async function noticesView(ctx) {
   const [list, reads, sys, acts, seenAt] = await Promise.all([api.listBroadcasts(), api.myBroadcastReads(), api.myNotifications().catch(() => []),
     api.listActivity().catch(() => []), api.activitySeenAt().catch(() => null)]);
@@ -53,7 +56,7 @@ export async function noticesView(ctx) {
   return h('div', { class: 'stack lg' },
     pageHead('Notifications', 'Les messages de l\'École pour toi : paroles, nouvelles, documents.',
       sender ? h('button', { class: 'btn primary', type: 'button', onclick: () => composeBroadcast(ctx) }, icon('send'), 'Envoyer une notification') : null),
-    sysUnread.length ? h('div', { class: 'notif-stack' }, sysUnread.map((n) => h(n.kind === 'meditation' || n.kind === 'mgroup' ? 'a' : 'div', { class: 'notif', href: n.kind === 'meditation' ? '#/meditations' : n.kind === 'mgroup' ? '#/groupes' : null }, h('span', { class: 'notif-ico' }, icon(n.kind === 'moderation' ? 'shield' : n.kind === 'meditation' ? 'feather' : n.kind === 'mgroup' ? 'users' : 'bell')), h('span', null, n.body)))) : null,
+    sysUnread.length ? h('div', { class: 'notif-stack' }, sysUnread.map((n) => { const href = NOTIF_LINK[n.kind] || null; return h(href ? 'a' : 'div', { class: 'notif' + ((n.kind || '').startsWith('admin') ? ' notif-admin' : ''), href }, h('span', { class: 'notif-ico' }, icon(NOTIF_ICON[n.kind] || 'bell')), h('span', null, n.body)); })) : null,
     pushHint(),
     acts.length ? h('section', { class: 'stack sm' }, h('h2', { class: 'section-title' }, 'Nouveautés'),
       h('div', { class: 'act-list' }, acts.slice(0, 25).map((a) => {
