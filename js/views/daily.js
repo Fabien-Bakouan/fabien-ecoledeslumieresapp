@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n.js';
 import { h, icon, toast, busy, openModal, fmtShort, empty } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -75,15 +76,30 @@ function verseForm(v, onDone) {
 }
 
 /* ------------------------- méditation du jour ------------------------- */
+const MD_SEEN = 'edl-md-seen';
+const mdKey = (m) => `${m.id || ''}:${m.updated_at || ''}`;
+const mdSeen = (m) => { try { return localStorage.getItem(MD_SEEN) === mdKey(m); } catch { return false; } };
+const mdMarkSeen = (m) => { try { localStorage.setItem(MD_SEEN, mdKey(m)); } catch {} };
+const readMinutes = (txt) => Math.max(1, Math.round(txt.split(/\s+/).filter(Boolean).length / 200));
+const longDate = (d) => new Date(d).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+
 export function meditationDayCard(m, onChange) {
   const admin = can('daily');
   if (!m || !m.body) return admin ? h('a', { class: 'md-card empty-vw', href: '#/meditation-du-jour' }, h('div', { class: 'grow' }, h('div', { class: 'eyebrow' }, 'Méditation du jour'), h('p', { class: 'muted' }, 'Pas encore publiée. Touche ici pour l\'écrire.')), icon('chevron')) : null;
   const txt = richToText(m.body);
-  return h('a', { class: 'md-card', href: '#/meditation-du-jour' },
-    h('span', { class: 'md-ico' }, icon('feather')),
-    h('div', { class: 'grow' }, h('div', { class: 'eyebrow' }, 'Méditation du jour'), h('h3', null, m.title || 'Méditation'),
-      h('p', { class: 'md-excerpt' }, txt.slice(0, 160) + (txt.length > 160 ? '…' : ''))),
-    icon('chevron'));
+  const fresh = !mdSeen(m);
+  return h('a', { class: 'md-hero' + (fresh ? ' fresh' : ''), href: '#/meditation-du-jour', 'aria-label': `Méditation du jour : ${m.title || 'Méditation'}. Lire la méditation.` },
+    h('span', { class: 'md-glow', 'aria-hidden': 'true' }), h('span', { class: 'md-rays', 'aria-hidden': 'true' }),
+    h('div', { class: 'md-top' },
+      h('span', { class: 'md-pill' }, icon('feather'), 'Méditation du jour'),
+      fresh ? h('span', { class: 'md-new' }, 'Nouveau') : h('span', { class: 'md-read' }, icon('check'), 'Lue')),
+    h('div', { class: 'md-date' }, longDate(m.updated_at || Date.now())),
+    h('h3', { class: 'md-title' }, m.title || 'Méditation'),
+    m.reference ? h('div', { class: 'md-ref' }, icon('book'), m.reference) : null,
+    h('p', { class: 'md-excerpt' }, txt.slice(0, 220) + (txt.length > 220 ? '…' : '')),
+    h('div', { class: 'md-foot' },
+      h('span', { class: 'md-cta' }, fresh ? 'Lire la méditation' : 'Relire la méditation', icon('chevron')),
+      h('span', { class: 'md-time' }, icon('clock'), `${readMinutes(txt)} min de lecture`)));
 }
 
 export async function meditationDayView(ctx) {
@@ -93,10 +109,16 @@ export async function meditationDayView(ctx) {
     return h('div', { class: 'stack lg' }, h('div', { class: 'row' }, backButton('#/accueil'), h('h1', null, 'Méditation du jour')),
       admin ? meditationEditor(null, ctx) : empty('La méditation du jour n\'est pas encore publiée. Reviens bientôt.'));
   }
+  mdMarkSeen(m);
   const doc = { title: m.title || 'Méditation du jour', sub: [m.reference, `Publiée le ${fmtShort(m.updated_at)}`].filter(Boolean).join(' · '), html: m.body };
-  const view = h('article', { class: 'reading' },
-    h('div', { class: 'eyebrow' }, 'Méditation du jour'), h('h1', null, doc.title),
-    h('p', { class: 'muted small' }, doc.sub), renderRich(m.body),
+  const view = h('article', { class: 'reading md-reading' },
+    h('header', { class: 'md-read-head' }, h('span', { class: 'md-rays', 'aria-hidden': 'true' }),
+      h('span', { class: 'md-pill' }, icon('feather'), 'Méditation du jour'),
+      h('div', { class: 'md-date' }, longDate(m.updated_at || Date.now())),
+      h('h1', null, doc.title),
+      m.reference ? h('div', { class: 'md-ref' }, icon('book'), m.reference) : null,
+      h('div', { class: 'md-time' }, icon('clock'), `${readMinutes(richToText(m.body))} min de lecture`)),
+    h('div', { class: 'md-body' }, renderRich(m.body)),
     attachmentsView(m.attachments, 'content', { large: true, download: m.allow_download !== false }),
     h('div', { class: 'reading-foot' }, exportButtons(doc, m.allow_download !== false)));
   const wrap = h('div', { class: 'stack lg' });

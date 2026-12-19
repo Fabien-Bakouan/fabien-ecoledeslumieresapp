@@ -12,6 +12,7 @@ const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
   [/^Alerte activée à (\d+) %$/, (m) => `Alert set at ${m[1]}%`],
+  [/^(\d+) min de lecture$/, (m) => `${m[1]} min read`],
   [/^Réactions \((\d+)\)$/, (m) => `Reactions (${m[1]})`],
   [/^il y a (\d+) min$/, (m) => `${m[1]} min ago`],
   [/^il y a (\d+) h$/, (m) => `${m[1]} h ago`],
