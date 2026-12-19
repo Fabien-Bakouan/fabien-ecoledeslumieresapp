@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219173649",
+    "date": "2026-12-19",
+    "title": "Favoris, médias et liens",
+    "items": [
+      [
+        "star",
+        "Bouton ★ en haut de chaque discussion, groupe et commission : favoris, photos et vidéos, fichiers et liens partagés"
+      ]
+    ]
+  },
+  {
     "v": "20261219173345",
     "date": "2026-12-19",
     "title": "Menu des messages plus sûr",

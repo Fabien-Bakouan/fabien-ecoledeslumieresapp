@@ -1231,3 +1231,17 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 
 .msg-menu .menu-item + .menu-item, .conv-menu .menu-item + .menu-item { margin-top: 2px; }
 .msg-menu, .conv-menu { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Favoris, médias et liens d'une discussion */
+.ci-tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
+.ci-tabs button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: .4rem .8rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.ci-tabs button[aria-selected="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.ci-panel { display: grid; gap: .6rem; }
+.ci-item { display: grid; gap: .4rem; padding: .7rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.ci-head { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.ci-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.ci-media { display: grid; gap: .3rem; align-content: start; }
+.ci-media .media { margin: 0; }
+.ci-cap { display: grid; gap: .2rem; }
+.ci-url { word-break: break-all; font-weight: 600; }
+.ci-empty { text-align: center; padding: 1.2rem .5rem; }
+.cs-actions { display: flex; align-items: center; gap: .1rem; }

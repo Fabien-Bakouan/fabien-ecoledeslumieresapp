@@ -1,5 +1,5 @@
 import { LOCALE } from './i18n.js';
-import { h, icon, toast, confirmBox, openModal, fmtDateTime, linkify, fullName } from './util.js';
+import { h, icon, toast, confirmBox, openModal, fmtDateTime, linkify, fullName, safeUrl } from './util.js';
 import * as api from './api.js';
 import { state } from './state.js';
 import { avatar } from './ui.js';
@@ -406,10 +406,37 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   }
   paintComposer();
   const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); if (rec) { try { rec.r.cancel(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
+  /* Favoris, médias, fichiers et liens de cette discussion */
+  function openInfo(startTab = 'star') {
+    const live = msgs.filter((m) => !m.deleted);
+    const whoOf = (m) => (m.mine ? 'Toi' : m.sender ? fullName(m.sender) : senderName ? senderName(m) : '');
+    const goBtn = (m, close) => h('button', { type: 'button', class: 'btn xs ghost', onclick: () => { close(); focus(m.id); } }, icon('chat'), 'Voir dans la discussion');
+    const head = (m) => h('div', { class: 'ci-head' }, h('strong', null, whoOf(m)), h('span', { class: 'muted small' }, fmtDateTime(m.created_at)));
+    const atts = (want) => live.flatMap((m) => (m.attachments || []).filter((a) => a.path && !a.expired && want(kindOf(a.mime, a.name))).map((a) => ({ m, a }))).reverse();
+    const links = live.flatMap((m) => (String(m.body || '').match(/https:\/\/[^\s<>"']+/g) || []).map((u) => ({ m, u: u.replace(/[).,;!?]+$/, '') }))).reverse();
+    const stars = live.filter((m) => m.starred).reverse();
+    const media = atts((k) => k === 'image' || k === 'video'), files = atts((k) => k !== 'image' && k !== 'video');
+    const tabs = [['star', `Favoris (${stars.length})`], ['media', `Médias (${media.length})`], ['files', `Fichiers (${files.length})`], ['links', `Liens (${links.length})`]];
+    const bar = h('div', { class: 'ci-tabs', role: 'tablist' });
+    const panel = h('div', { class: 'ci-panel' });
+    let close = () => {};
+    const none = (t) => h('p', { class: 'muted ci-empty' }, t);
+    const paint = (tab) => {
+      bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === tab)));
+      if (tab === 'star') panel.replaceChildren(...(stars.length ? stars.map((m) => h('div', { class: 'ci-item' }, head(m), bubbleOf(m), h('div', { class: 'row end' }, goBtn(m, close)))) : [none('Aucun favori. Appuie longuement sur un message, puis « Ajouter aux favoris ».')]));
+      else if (tab === 'media') panel.replaceChildren(media.length ? h('div', { class: 'ci-grid' }, media.map(({ m, a }) => h('div', { class: 'ci-media' }, mediaView('chat', a), h('div', { class: 'ci-cap' }, h('span', { class: 'muted small ell' }, `${whoOf(m)} · ${fmtDateTime(m.created_at)}`), goBtn(m, close))))) : none('Aucune photo ni vidéo partagée.'));
+      else if (tab === 'files') panel.replaceChildren(...(files.length ? files.map(({ m, a }) => h('div', { class: 'ci-item' }, head(m), mediaView('chat', a), h('div', { class: 'row end' }, goBtn(m, close)))) : [none('Aucun fichier ni note vocale.')]));
+      else panel.replaceChildren(...(links.length ? links.map(({ m, u }) => { const url = safeUrl(u); return h('div', { class: 'ci-item ci-link' }, head(m),
+          url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', class: 'ci-url' }, icon('link'), ' ', u) : h('span', null, u), h('div', { class: 'row end' }, goBtn(m, close))); }) : [none('Aucun lien partagé.')]));
+    };
+    tabs.forEach(([k, l]) => bar.append(h('button', { type: 'button', role: 'tab', dataset: { k }, onclick: () => paint(k) }, l)));
+    paint(startTab);
+    close = openModal('Favoris, médias et liens', h('div', { class: 'stack' }, bar, panel, live.length >= 300 ? h('p', { class: 'muted small' }, 'Parmi les 300 derniers messages.') : null), { wide: true });
+  }
   /* photo de fond (personnelle ou du groupe) */
   const setBackground = (url) => {
     if (url) { node.style.setProperty('--chat-photo', `url("${url.replace(/"/g, '%22')}")`); node.classList.add('has-photo'); }
     else { node.style.removeProperty('--chat-photo'); node.classList.remove('has-photo'); }
   };
-  return { node, reload, setBackground, setLocked: (msg) => { locked = msg || null; paintComposer(); }, setReply: (q) => { replyTo = q; paintReply(); text.focus(); } };
+  return { node, reload, setBackground, openInfo, setLocked: (msg) => { locked = msg || null; paintComposer(); }, setReply: (q) => { replyTo = q; paintReply(); text.focus(); } };
 }

@@ -11,6 +11,10 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^Favoris \((\d+)\)$/, (m) => `Favourites (${m[1]})`],
+  [/^Médias \((\d+)\)$/, (m) => `Media (${m[1]})`],
+  [/^Fichiers \((\d+)\)$/, (m) => `Files (${m[1]})`],
+  [/^Liens \((\d+)\)$/, (m) => `Links (${m[1]})`],
   [/^(\d+) choisis?$/, (m) => `${m[1]} selected`],
   [/^Transférer (\d+) messages$/, (m) => `Forward ${m[1]} messages`],
   [/^(\d+) messages transférés$/, (m) => `${m[1]} messages forwarded`],

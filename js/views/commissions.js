@@ -102,7 +102,7 @@ async function groupView(ctx, cid) {
   const scr = chatScreen({ back: '#/commissions', lead: groupAvatar(c.name, 'sm'), title: c.name, chat: chat.node,
     sub: [mt.leader ? `Responsable : ${mt.leader}` : null, 'Touche ⚙ pour voir les membres'].filter(Boolean).join(' · '),
     notice: announce ? 'Mode annonces : seuls les responsables écrivent pour le moment.' : null,
-    actions: [backgroundButton({ kind: 'group', target: cid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': mt.can_manage ? 'Paramètres du groupe' : 'Membres du groupe', title: mt.can_manage ? 'Paramètres' : 'Membres', onclick: settings }, icon(mt.can_manage ? 'gear' : 'users'))] });
+    actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Favoris, médias et liens', title: 'Favoris, médias et liens', onclick: () => chat.openInfo() }, icon('star')), backgroundButton({ kind: 'group', target: cid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': mt.can_manage ? 'Paramètres du groupe' : 'Membres du groupe', title: mt.can_manage ? 'Paramètres' : 'Membres', onclick: settings }, icon(mt.can_manage ? 'gear' : 'users'))] });
   commissionMembersCount(cid).then((n) => n && scr.setSub([`${n} membre${n > 1 ? 's' : ''}`, mt.leader ? `Responsable : ${mt.leader}` : null].filter(Boolean).join(' · ')));
   return scr.node;
 }

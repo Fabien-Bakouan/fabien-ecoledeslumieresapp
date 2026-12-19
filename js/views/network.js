@@ -130,7 +130,7 @@ async function chatView(ctx, otherId) {
     onChanged: () => ctx.refreshCounters && ctx.refreshCounters(), emptyText: 'Aucun message pour l\'instant. Dis bonjour 👋',
   });
   const actions = h('div', { class: 'row nowrap' });
-  const scr = chatScreen({ back: '#/reseau', lead: h('a', { href: '#/membres', class: 'cs-avatar', 'aria-hidden': 'true', tabindex: '-1' }, avatar(other, 'sm')), title: fullName(other), sub: '', actions: [backgroundButton({ kind: 'dm', target: otherId, apply: chat.setBackground }), actions], chat: chat.node });
+  const scr = chatScreen({ back: '#/reseau', lead: h('a', { href: '#/membres', class: 'cs-avatar', 'aria-hidden': 'true', tabindex: '-1' }, avatar(other, 'sm')), title: fullName(other), sub: '', actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Favoris, médias et liens', title: 'Favoris, médias et liens', onclick: () => chat.openInfo() }, icon('star')), backgroundButton({ kind: 'dm', target: otherId, apply: chat.setBackground }), actions], chat: chat.node });
   function paint() {
     const st = meta.state, btns = [];
     if (st === 'none' || st === 'removed') btns.push(h('button', { class: 'btn xs primary', type: 'button', onclick: () => act(async () => { const r = await api.netInvite(otherId); toast(r === 'connected' ? `${fullName(other)} fait désormais partie de ton réseau` : 'Invitation envoyée'); }) }, icon('plus'), 'Ajouter'));
