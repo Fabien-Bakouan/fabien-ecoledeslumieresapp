@@ -959,3 +959,11 @@ progress.gauge.mid::-moz-progress-bar { background: #e0a200; }
 progress.gauge.bad::-webkit-progress-value { background: var(--danger); }
 progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
 .notice-warn { padding: .7rem .8rem; border-radius: 12px; background: color-mix(in srgb, #e0a200 14%, var(--surface)); line-height: 1.5; margin: 0; }
+/* Inscription : vérifier sa boîte mail, puis attendre la validation */
+.wait-card { text-align: center; }
+.wait-card .btn { justify-self: center; }
+.wait-ico { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); }
+.wait-ico.ok { background: color-mix(in srgb, var(--ok, #1f9d55) 15%, var(--surface)); color: var(--ok, #1f9d55); }
+.wait-ico .ico { width: 30px; height: 30px; }
+.wait-steps { text-align: left; margin: 0 auto; padding-left: 1.2rem; display: grid; gap: .35rem; max-width: 32rem; }
+.wait-card .hint .ico { width: 14px; height: 14px; vertical-align: -2px; }

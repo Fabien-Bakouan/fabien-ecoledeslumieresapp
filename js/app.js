@@ -29,7 +29,7 @@ import { LANG, setLang, startI18n } from './i18n.js';
 setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
 import { installView } from './views/install.js';
-import { registerSW, syncPush, forgetPushOnSignOut } from './push.js';
+import { registerSW, syncPush, forgetPushOnSignOut, enablePush, permission as pushPermission } from './push.js';
 
 const root = document.getElementById('root');
 const LOGO = 'assets/logo.png';
@@ -132,7 +132,7 @@ function renderAuth(message, startTab = 'in') {
       await busy(go, async () => {
         const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { emailRedirectTo: location.origin + location.pathname, data: { nom: nom.value.trim(), prenoms: pre.value.trim() } } });
         if (error) { msg.textContent = frError(error); return; }
-        if (!data.session) { info.textContent = 'Compte créé. Confirme ton adresse e-mail grâce au lien reçu, puis connecte-toi.'; setTab('in'); info.textContent = 'Compte créé. Confirme ton adresse e-mail grâce au lien reçu, puis connecte-toi.'; }
+        if (!data.session) renderCheckMail(email.value.trim());
       });
     });
     return f;
@@ -154,16 +154,64 @@ function renderRecovery() {
   gate(h('div', { class: 'panel stack' }, h('h2', null, 'Nouveau mot de passe'), f));
 }
 
+/* Juste après l'inscription : on demande d'abord d'aller confirmer l'adresse e-mail. */
+function renderCheckMail(addr) {
+  const msg = h('p', { class: 'muted small', role: 'status' });
+  const resend = h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
+    await busy(resend, async () => {
+      const { error } = await sb.auth.resend({ type: 'signup', email: addr, options: { emailRedirectTo: location.origin + location.pathname } });
+      msg.textContent = error ? frError(error) : 'Nouvel e-mail envoyé. Regarde aussi dans les Spams.';
+    });
+  } }, icon('send'), 'Renvoyer l\'e-mail');
+  gate(h('div', { class: 'panel stack wait-card' },
+    h('div', { class: 'wait-ico' }, icon('mail')),
+    h('h2', null, 'Vérifie ta boîte mail'),
+    h('p', null, 'Ton compte est créé. Nous venons d\'envoyer un lien de confirmation à ', h('b', null, addr), '.'),
+    h('ol', { class: 'wait-steps' },
+      h('li', null, 'Ouvre cet e-mail (regarde aussi dans les Spams ou Courrier indésirable).'),
+      h('li', null, 'Appuie sur le lien pour confirmer ton adresse.'),
+      h('li', null, 'Un administrateur de l\'École validera ensuite ton compte.')),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => renderAuth('', 'in') }, 'J\'ai confirmé, me connecter'),
+    resend, msg));
+}
+
+let waitTimer = null;
 function renderWaiting(me) {
   const rejected = me.status === 'rejected';
-  gate(h('div', { class: 'panel stack' },
-    h('h2', null, rejected ? 'Accès non accordé' : 'Inscription reçue'),
+  clearInterval(waitTimer);
+  const status = h('p', { class: 'muted small', role: 'status' });
+  const check = async (btn) => {
+    const run = async () => {
+      const fresh = await getProfile(state.userId).catch(() => null);
+      if (fresh && fresh.status === 'approved') { clearInterval(waitTimer); toast('Ton compte est validé. Bienvenue !'); await loadFor(state.session); return; }
+      const d = new Date(), t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      status.textContent = `Vérifié à ${t} : ton compte n'est pas encore validé. Cette page revérifie toute seule.`;
+    };
+    if (btn) await busy(btn, run); else await run();
+  };
+  const checkBtn = h('button', { class: 'btn primary', type: 'button', onclick: (e) => check(e.currentTarget) }, icon('refresh'), 'Vérifier si mon compte est accepté');
+  const pushBox = h('div');
+  const paintPush = () => {
+    if (rejected || pushPermission() === 'granted') { pushBox.replaceChildren(rejected ? '' : h('p', { class: 'hint' }, icon('check'), ' Tu recevras une notification dès que ton compte sera validé.')); return; }
+    const b = h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
+      try { await busy(b, enablePush); toast('Notifications activées'); paintPush(); } catch (e) { toast(e.message, true); }
+    } }, icon('bell'), 'Me prévenir par notification');
+    pushBox.replaceChildren(b);
+  };
+  paintPush();
+  gate(h('div', { class: 'panel stack wait-card' },
+    rejected ? null : h('div', { class: 'wait-ico ok' }, icon('check')),
+    h('h2', null, rejected ? 'Accès non accordé' : 'Adresse e-mail confirmée'),
     h('p', null, rejected ? 'Ta demande n\'a pas été acceptée. Contacte un administrateur de l\'École si tu penses qu\'il s\'agit d\'une erreur.'
-      : `Merci ${me.prenoms || ''} ! Un administrateur de l'École doit valider ton compte. Reviens un peu plus tard.`),
-    h('div', { class: 'row' },
-      rejected ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => loadFor(state.session) }, 'Vérifier maintenant'),
-      h('button', { class: 'btn ghost', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter'))), rejected ? null : joinContactCard());
+      : `Merci ${me.prenoms || ''} ! Ton inscription est bien reçue. Un administrateur de l'École va valider ton compte. Dès que c'est fait, tu entres directement dans le site.`),
+    rejected ? null : checkBtn, rejected ? null : status, pushBox,
+    h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { clearInterval(waitTimer); signOutHere(); } }, icon('logout'), 'Se déconnecter')), rejected ? null : joinContactCard());
+  if (!rejected) {
+    syncPush();
+    waitTimer = setInterval(() => { if (!document.hidden && state.me && state.me.status !== 'approved' && document.querySelector('.wait-card')) check(); else if (!document.querySelector('.wait-card')) clearInterval(waitTimer); }, 20000);
+  }
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.me && state.me.status === 'pending' && document.querySelector('.wait-card')) loadFor(state.session); });
 
 /* ------------------------------ coque de l'application ------------------------------ */
 function renderShell() {

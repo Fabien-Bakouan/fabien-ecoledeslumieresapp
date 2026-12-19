@@ -11,6 +11,8 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^Merci (.*) ! Ton inscription est bien reçue\. Un administrateur de l'École va valider ton compte\. Dès que c'est fait, tu entres directement dans le site\.$/, (m) => `Thank you ${m[1]}! Your registration has been received. A School administrator will approve your account. As soon as it's done, you'll go straight into the site.`],
+  [/^Vérifié à (\d\d:\d\d) : ton compte n'est pas encore validé\. Cette page revérifie toute seule\.$/, (m) => `Checked at ${m[1]}: your account is not approved yet. This page checks again by itself.`],
   [/^Merci (.*) ! Un administrateur de l'École doit valider ton compte\. Reviens un peu plus tard\.$/, (m) => `Thank you ${m[1]}! A School administrator must approve your account. Please come back a little later.`],
   [/^(.+) · École des Lumières$/, (m) => `${tr(m[1])} · École des Lumières`],
   [/^Note vocale · (\S+)$/, (m) => `Voice note · ${m[1]}`],
