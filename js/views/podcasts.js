@@ -97,7 +97,7 @@ export async function podcastsView(ctx) {
   hostSel.onchange = () => { hostFilter = hostSel.value; paint(); };
   paint();
   return h('div', { class: 'stack lg' },
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Podcasts'), h('p', null, 'Regarde et écoute les podcasts de l\'École, réagis et commente.')),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Podcasts'), h('p', null, 'Cet espace accueille les podcasts des prédicateurs et enseignants de l\'École des Lumières : des enseignements courts ou de durée moyenne, mis à la disposition des appelés de Dieu pour affermir leur foi et éclairer certaines réalités de leur marche avec le Seigneur.')),
       editor ? h('button', { class: 'btn primary', type: 'button', onclick: () => podcastForm(null, ctx) }, icon('plus'), 'Publier un podcast') : null),
     all.length > 3 ? h('div', { class: 'filters' }, h('div', { class: 'search-box' }, icon('search'), q), hosts.length ? h('div', { class: 'filter-sel' }, hostSel) : null) : null,
     feed);
