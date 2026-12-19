@@ -1273,3 +1273,23 @@ html, body { overflow-x: clip; }
 .person { min-width: 0; max-width: 100%; }
 .person .pills { flex-shrink: 0; }
 .person > .pills { flex-direction: column; align-items: flex-end; gap: .3rem; }
+
+/* Réunions : qui la voit, alerte « en cours » */
+.aud { border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem .9rem; }
+.aud legend { padding: 0 .3rem; }
+.aud-opt { align-items: flex-start; min-height: 44px; }
+.aud-pane { margin-top: .5rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.aud-pane .checklist { max-height: 220px; overflow: auto; }
+.aud-pill { display: inline-flex; align-items: center; gap: .3rem; margin-top: .35rem; }
+.aud-pill .ico { width: 14px; height: 14px; }
+.ins-rems { margin-left: 1.9rem; padding-left: .8rem; border-left: 2px solid var(--line); }
+.live-banner { position: fixed; z-index: 60; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: calc(64px + env(safe-area-inset-top, 0px));
+  max-width: 620px; margin-inline: auto; display: flex; align-items: center; gap: .65rem; padding: .6rem .6rem .6rem .85rem; border-radius: 14px;
+  background: var(--surface); border: 1px solid color-mix(in srgb, #e5484d 35%, var(--line)); box-shadow: 0 10px 30px rgba(40, 20, 10, .16); animation: liveIn .3s ease-out; }
+.live-banner .small { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-banner .grow { min-width: 0; }
+.live-dot { width: 11px; height: 11px; border-radius: 50%; background: #e5484d; flex: none; box-shadow: 0 0 0 0 rgba(229, 72, 77, .5); animation: livePulse 1.6s infinite; }
+@keyframes livePulse { 70% { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); } }
+@keyframes liveIn { from { transform: translateY(-10px); opacity: 0; } }
+@media (min-width: 960px) { .live-banner { top: 16px; left: 300px; } }
+.chat-mode .live-banner { top: calc(70px + env(safe-area-inset-top, 0px)); }

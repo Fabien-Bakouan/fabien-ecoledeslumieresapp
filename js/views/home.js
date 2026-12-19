@@ -9,6 +9,7 @@ import { isStandalone, permission, device, canPromptInstall, promptInstall, enab
 import { iphoneGuide, androidGuide, computerGuide } from './install.js';
 import { loadDaily, verseWeekTools, meditationDayCard } from './daily.js';
 import { kindOf, attachPicker, uploadContent, attachmentsView } from '../attach.js';
+import { peoplePicker } from './groups.js';
 
 const endOf = (m) => new Date(m.starts_at).getTime() + (m.duration_minutes || 180) * 60000;
 const isUpcoming = (m) => endOf(m) > Date.now();
@@ -45,6 +46,7 @@ export function meetingCard(m, onChange) {
     h('div', { class: 'grow' },
       h('h3', null, m.title || (types.length ? types.join(' · ') : 'Réunion')),
       h('div', { class: 'muted' }, when.date, live ? h('span', { class: 'live' }, ' · En cours') : null),
+      m.audience === 'custom' ? h('span', { class: 'pill aud-pill' }, icon('users'), can('meetings') ? 'Réservée aux personnes choisies' : 'Tu fais partie des invités') : null,
       h('dl', { class: 'facts' },
         fact('Heure', h('span', null, when.time, hint ? h('span', { class: 'muted' }, ` (chez toi : ${hint})`) : null)),
         fact('Durée prévue', h('span', null, fmtDuration(m.duration_minutes), h('span', { class: 'muted' }, ' · à la conduite du Saint-Esprit'))),
@@ -61,6 +63,38 @@ export function meetingCard(m, onChange) {
         } }, icon('trash'), 'Supprimer')] : null));
 }
 
+/* Qui voit la réunion : tous les membres, ou des personnes, commissions et groupes choisis. */
+function audienceField(m) {
+  let mode = m && m.audience === 'custom' ? 'custom' : 'all';
+  let picker = null; const groupSel = new Set();
+  const pane = h('div', { class: 'stack sm aud-pane', hidden: mode !== 'custom' });
+  const loadPane = async () => {
+    if (pane.dataset.ready) return; pane.dataset.ready = '1';
+    pane.replaceChildren(loading());
+    const [dir, groups, cur] = await Promise.all([api.directory().catch(() => []), api.listAudienceGroups().catch(() => []), m ? api.getMeetingAudience(m.id).catch(() => null) : null]);
+    (cur?.groups || []).forEach((g) => groupSel.add(`${g.kind}:${g.ref}`));
+    picker = peoplePicker(dir, new Set(), cur?.users || []);
+    const gbox = (kind, title) => {
+      const list = groups.filter((g) => g.kind === kind);
+      if (!list.length) return null;
+      return h('div', { class: 'stack sm' }, h('strong', null, title), h('div', { class: 'checklist' }, list.map((g) => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: groupSel.has(`${g.kind}:${g.ref}`), onchange: (ev) => { const k = `${g.kind}:${g.ref}`; ev.target.checked ? groupSel.add(k) : groupSel.delete(k); } }),
+        h('span', null, g.name, h('span', { class: 'muted small' }, ` · ${g.members} membre${g.members > 1 ? 's' : ''}`))))));
+    };
+    pane.replaceChildren(gbox('commission', 'Commissions'), gbox('mgroup', 'Groupes'), h('strong', null, 'Membres'), picker.node);
+  };
+  const radio = (v, label, hint) => h('label', { class: 'check aud-opt' }, h('input', { type: 'radio', name: 'mt-aud', value: v, checked: mode === v, onchange: () => { mode = v; pane.hidden = v !== 'custom'; if (v === 'custom') loadPane(); } }),
+    h('span', null, h('strong', null, label), h('div', { class: 'muted small' }, hint)));
+  if (mode === 'custom') loadPane();
+  return {
+    node: h('fieldset', { class: 'field aud' }, h('legend', { class: 'lbl' }, 'Qui peut voir cette réunion ?'),
+      radio('all', 'Tous les membres de l\'École des Lumières', 'Tout le monde la voit et reçoit les rappels.'),
+      radio('custom', 'Seulement certaines personnes', 'Choisis des membres, des commissions ou des groupes. Les autres ne la verront pas.'), pane),
+    value: () => ({ audience: mode, users: mode === 'custom' && picker ? picker.selected() : [],
+      groups: mode === 'custom' ? [...groupSel].map((k) => { const i = k.indexOf(':'); return { kind: k.slice(0, i), ref: k.slice(i + 1) }; }) : [] }),
+  };
+}
+
 export function meetingForm(m, onDone) {
   const e = !!m;
   const f = {
@@ -72,6 +106,7 @@ export function meetingForm(m, onDone) {
     notes: h('textarea', { id: 'mt-notes', maxlength: 600 }, m?.notes || ''),
   };
   const checks = MEETING_TYPES.map(([k, label]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: k, checked: (m?.types || []).includes(k) }), label));
+  const aud = audienceField(m);
   const err = h('p', { class: 'err', role: 'alert' });
   const save = h('button', { class: 'btn primary', type: 'submit' }, 'Enregistrer');
   const form = h('form', { class: 'form', novalidate: true },
@@ -83,6 +118,7 @@ export function meetingForm(m, onDone) {
     h('div', { class: 'field' }, h('label', { for: 'mt-sp' }, 'Intervenant'), f.speaker),
     h('div', { class: 'field' }, h('label', { for: 'mt-link' }, 'Lien de la réunion'), f.link),
     h('div', { class: 'field' }, h('label', { for: 'mt-notes' }, 'Précisions'), f.notes),
+    aud.node,
     err, h('div', { class: 'row end' }, save));
   const close = openModal(e ? 'Modifier la réunion' : 'Programmer une réunion', form, { wide: true });
   form.addEventListener('submit', async (ev) => {
@@ -97,8 +133,18 @@ export function meetingForm(m, onDone) {
       types: checks.map((c) => c.querySelector('input')).filter((i) => i.checked).map((i) => i.value),
       speaker: f.speaker.value.trim() || null, link: link || null, notes: f.notes.value.trim() || null };
     if (e) row.id = m.id;
-    if (!(await confirmBox(e ? 'Enregistrer les modifications de cette réunion ?' : 'Programmer cette réunion ? Tous les membres la verront.', e ? 'Enregistrer' : 'Programmer'))) return;
-    try { await busy(save, () => api.saveMeeting(row)); toast('Réunion enregistrée'); close(); onDone(); } catch (x) { err.textContent = x.message; }
+    const a = aud.value();
+    if (a.audience === 'custom' && !a.users.length && !a.groups.length) { err.textContent = 'Choisis au moins une personne ou un groupe, ou bien « Tous les membres ».'; return; }
+    row.audience = a.audience;
+    const who = a.audience === 'all' ? 'Tous les membres la verront.' : 'Seules les personnes choisies la verront.';
+    if (!(await confirmBox(e ? `Enregistrer les modifications de cette réunion ? ${who}` : `Programmer cette réunion ? ${who}`, e ? 'Enregistrer' : 'Programmer'))) return;
+    try {
+      await busy(save, async () => {
+        const saved = await api.saveMeeting(row);
+        await api.setMeetingAudience(saved.id, a.audience, a.users, a.groups, !e);
+      });
+      toast('Réunion enregistrée'); close(); onDone();
+    } catch (x) { err.textContent = x.message; }
   });
 }
 

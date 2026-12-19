@@ -11,6 +11,8 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^(Enregistrer les modifications de cette réunion|Programmer cette réunion) \? (Tous les membres la verront\.|Seules les personnes choisies la verront\.)$/, (m) => `${m[1].startsWith('Enregistrer') ? 'Save the changes to this meeting' : 'Schedule this meeting'}? ${m[2].startsWith('Tous') ? 'All members will see it.' : 'Only the chosen people will see it.'}`],
+  [/^(.+) · (\d+) membres?$/, (m) => `${m[1]} · ${m[2]} ${plural(m[2], 'member', 'members')}`],
   [/^Envoyer cette notification à (\d+) personnes? \?$/, (m) => `Send this notification to ${m[1]} ${plural(m[1], 'person', 'people')}?`],
   [/^Partager cette méditation avec (\d+) personnes? \?$/, (m) => `Share this meditation with ${m[1]} ${plural(m[1], 'person', 'people')}?`],
   [/^Intégré\(e\) le (.+)$/, (m) => `Joined on ${m[1]}`],

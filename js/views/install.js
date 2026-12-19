@@ -120,12 +120,16 @@ async function notifCard() {
 async function prefsBox() {
   const p = await api.getPushPrefs().catch(() => ({}));
   const items = [['dm', 'Messages privés, invitations et assistance'], ['groups', 'Commissions et groupes'], ['meetings', 'Réunions programmées et rappels avant la réunion'], ['news', 'Annonces, posts, notifications de l\'École, verset et méditation']];
-  const state = { dm: p.dm !== false, groups: p.groups !== false, meetings: p.meetings !== false, news: p.news !== false };
+  const state = { dm: p.dm !== false, groups: p.groups !== false, meetings: p.meetings !== false, news: p.news !== false,
+    rem_30: p.rem_30 !== false, rem_15: p.rem_15 !== false, rem_5: p.rem_5 !== false, rem_start: p.rem_start !== false };
+  const box = (k, label) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state[k], onchange: async (e) => {
+    state[k] = e.target.checked; if (k === 'meetings') rems.hidden = !state.meetings;
+    try { await api.setPushPrefs(state); toast('Préférence enregistrée'); } catch (x) { toast(x.message, true); e.target.checked = !e.target.checked; state[k] = e.target.checked; }
+  } }), label);
+  const rems = h('div', { class: 'stack sm ins-rems', hidden: !state.meetings }, h('span', { class: 'muted small' }, 'Rappels avant chaque réunion :'),
+    box('rem_30', '30 minutes avant'), box('rem_15', '15 minutes avant'), box('rem_5', '5 minutes avant'), box('rem_start', 'Au début de la réunion'));
   return h('fieldset', { class: 'stack sm ins-prefs' }, h('legend', { class: 'lbl' }, 'Je veux être prévenu(e) pour :'),
-    ...items.map(([k, label]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state[k], onchange: async (e) => {
-      state[k] = e.target.checked;
-      try { await api.setPushPrefs(state); toast('Préférence enregistrée'); } catch (x) { toast(x.message, true); e.target.checked = !e.target.checked; state[k] = e.target.checked; }
-    } }), label)));
+    ...items.map(([k, label]) => k === 'meetings' ? [box(k, label), rems] : box(k, label)));
 }
 
 export async function installView() {

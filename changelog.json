@@ -1,5 +1,24 @@
 [
   {
+    "v": "20261219195012",
+    "date": "2026-12-19",
+    "title": "Réunions ciblées et rappels",
+    "items": [
+      [
+        "calendar",
+        "Réunions : on peut choisir qui la voit (tous les membres, ou des membres, commissions et groupes choisis). Les autres ne la voient pas."
+      ],
+      [
+        "bell",
+        "Rappels 30, 15 et 5 minutes avant chaque réunion, puis au début. Chacun peut couper ceux qu’il ne veut pas dans Application et notifications."
+      ],
+      [
+        "video",
+        "Quand une réunion commence, une alerte « Une réunion est en cours » apparaît pour les personnes connectées."
+      ]
+    ]
+  },
+  {
     "v": "20261219194522",
     "date": "2026-12-19",
     "title": "Barre du bas fixe",

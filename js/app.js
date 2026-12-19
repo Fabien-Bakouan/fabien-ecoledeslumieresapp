@@ -15,6 +15,7 @@ import { donateView } from './views/donate.js';
 import { networkView } from './views/network.js';
 import { supportView } from './views/support.js';
 import { counters, myMarks, markDmReceived } from './api.js';
+import { startLiveMeetingWatch, stopLiveMeetingWatch } from './live-meeting.js';
 import { guideView, privacyGate, openPolicy } from './views/guide.js';
 import { favoritesView } from './views/favorites.js';
 import { postsView } from './views/posts.js';
@@ -374,7 +375,7 @@ function identityGate(me, session) {
 
 /* ------------------------------ session ------------------------------ */
 async function loadFor(session) {
-  if (!session) { state.userId = null; state.me = null; state.session = null; SHELL.viewEl = null; renderAuth(); return; }
+  if (!session) { stopLiveMeetingWatch(); state.userId = null; state.me = null; state.session = null; SHELL.viewEl = null; renderAuth(); return; }
   state.session = session; state.userId = session.user.id;
   let me = null;
   try { for (let i = 0; i < 4 && !me; i++) { me = await getProfile(state.userId); if (!me) await new Promise((r) => setTimeout(r, 500)); } }
@@ -393,7 +394,7 @@ async function loadFor(session) {
   } catch (e) { console.error(e); }
   state.counters = {};
   try { state.marks = Object.fromEntries((await myMarks()).map((m) => [`${m.kind}:${m.ref_id}`, { pinned: m.pinned, starred: m.starred }])); } catch (e) { state.marks = {}; }
-  renderShell(); route(); refreshCounters(); syncPush();
+  renderShell(); route(); refreshCounters(); syncPush(); startLiveMeetingWatch();
   setTimeout(() => whatsNew().catch(() => {}), 1500);
 }
 

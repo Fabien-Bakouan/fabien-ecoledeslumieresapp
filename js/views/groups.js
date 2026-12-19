@@ -88,15 +88,16 @@ async function requestForm(ctx) {
 }
 
 /* Sélection de membres avec recherche */
-function peoplePicker(dir, exclude = new Set()) {
+export function peoplePicker(dir, exclude = new Set(), preselected = []) {
   const people = dir.filter((p) => p.id !== state.userId && !exclude.has(p.id));
-  const sel = new Set();
+  const sel = new Set(preselected);
   const q = h('input', { type: 'search', placeholder: 'Rechercher un frère ou une sœur…', 'aria-label': 'Rechercher' });
   const box = h('div', { class: 'checklist' });
   const count = h('span', { class: 'muted small' }, 'Personne de choisi');
   const draw = () => { const n = norm(q.value); box.replaceChildren(...(people.length ? people.filter((p) => !n || norm(fullName(p)).includes(n)).map((p) => h('label', { class: 'check person-check' },
     h('input', { type: 'checkbox', checked: sel.has(p.id), onchange: (e) => { e.target.checked ? sel.add(p.id) : sel.delete(p.id); count.textContent = sel.size ? `${sel.size} choisi${sel.size > 1 ? 's' : ''}` : 'Personne de choisi'; } }), avatar(p, 'xs'), fullName(p))) : [h('p', { class: 'muted small' }, 'Tout le monde fait déjà partie du groupe.')])); };
   q.addEventListener('input', debounce(draw, 120)); draw();
+  if (sel.size) count.textContent = `${sel.size} choisi${sel.size > 1 ? 's' : ''}`;
   return { node: h('div', { class: 'stack sm' }, q, box, count), selected: () => [...sel] };
 }
 

@@ -62,8 +62,11 @@ export const saveSetting = async (key, value) => ok(await sb.from('settings').up
 /* ---- réunions & annonces ---- */
 export const listMeetings = async () => ok(await sb.from('meetings').select('*').order('starts_at', { ascending: true })) || [];
 export async function saveMeeting(m) {
-  return m.id ? ok(await sb.from('meetings').update(m).eq('id', m.id)) : ok(await sb.from('meetings').insert(m));
+  return m.id ? ok(await sb.from('meetings').update(m).eq('id', m.id).select().single()) : ok(await sb.from('meetings').insert(m).select().single());
 }
+export const setMeetingAudience = async (mid, audience, users, groups, notify) => ok(await sb.rpc('set_meeting_audience', { mid, p_audience: audience, p_users: users, p_groups: groups, p_notify: !!notify }));
+export const getMeetingAudience = async (mid) => ok(await sb.rpc('get_meeting_audience', { mid }));
+export const listAudienceGroups = async () => ok(await sb.rpc('list_audience_groups')) || [];
 export const deleteMeeting = async (id) => ok(await sb.from('meetings').delete().eq('id', id));
 export const listAnnouncements = async () => ok(await sb.from('announcements').select('*').order('created_at', { ascending: false })) || [];
 export async function saveAnnouncement(a) {
