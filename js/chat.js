@@ -34,7 +34,15 @@ export function messagePreview(m, max = 120) {
  * Discussion façon messagerie, partagée par les messages privés, l'assistance et les groupes.
  * kind : 'dm' | 'support' | 'group'
  */
-export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, senderName, canModerate = false, canGroupPin = false, onChanged, emptyText = 'Aucun message pour l\'instant.' }) {
+/** Coches d'un message envoyé : ✓ envoyé, ✓✓ gris reçu (personne connectée), ✓✓ bleu lu ; micro bleu = note vocale écoutée. */
+export function tickOf(status, played) {
+  const st = status || 'sent';
+  const lab = st === 'read' ? 'Lu' : st === 'received' ? 'Reçu' : 'Envoyé';
+  return h('span', { class: `tick t-${st}`, title: played ? 'Écoutée' : lab, 'aria-label': played ? 'Note vocale écoutée' : lab },
+    played ? h('span', { class: 'tick-mic' }, icon('mic')) : null, icon(st === 'sent' ? 'check' : 'check2'));
+}
+
+export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, senderName, canModerate = false, canGroupPin = false, onChanged, onPlayed, emptyText = 'Aucun message pour l\'instant.' }) {
   let msgs = [], lastSig = '', editing = null, locked = null;
   const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' });
   const pinbar = h('div', { class: 'chat-pinbar', hidden: true });
@@ -105,7 +113,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   const bubbleOf = (m) => {
     const b = h('div', { class: 'bubble-body' });
     if (m.deleted) { b.append(h('em', { class: 'muted' }, icon('lock'), ' Ce message a été supprimé')); return b; }
-    const at = attachmentsView(m.attachments); if (at) b.append(at);
+    const at = attachmentsView(m.attachments, 'chat', { onPlay: !m.mine && onPlayed ? () => onPlayed(m) : null }); if (at) b.append(at);
     if (m.body) b.append(h('div', { class: 'msg-text' }, ...linkify(m.body)));
     return b;
   };
@@ -119,7 +127,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
       const body = bubbleOf(m);
       const more = h('button', { type: 'button', class: 'msg-more', 'aria-label': 'Options du message', 'aria-haspopup': 'menu', onclick: (e) => { e.stopPropagation(); menu(m, more, body); } }, icon('dots'));
       const who = cont ? null : !m.mine && showSender && m.sender ? h('div', { class: 'who' }, fullName(m.sender), m.sender.is_super ? h('span', { class: 'who-role' }, 'Fondateur') : m.sender.role === 'admin' ? h('span', { class: 'who-role' }, 'Admin') : null) : (!m.mine && senderName ? h('div', { class: 'who' }, senderName(m)) : null);
-      const meta = h('div', { class: 'meta' }, m.pinned || m.group_pinned ? icon('pin') : null, m.starred ? icon('star') : null, m.edited_at && !m.deleted ? h('span', null, 'modifié') : null, h('time', null, hhmm(m.created_at)), m.mine ? h('span', { class: 'tick' }, icon('check')) : null);
+      const meta = h('div', { class: 'meta' }, m.pinned || m.group_pinned ? icon('pin') : null, m.starred ? icon('star') : null, m.edited_at && !m.deleted ? h('span', null, 'modifié') : null, h('time', null, hhmm(m.created_at)), m.mine ? tickOf(m.status, m.played) : null);
       const media = (m.attachments || []).length && !m.body ? ' media-only' : '';
       const row = h('div', { class: 'msg' + (m.mine ? ' mine' : '') + (cont ? ' cont' : ''), id: 'msg-' + m.id, dataset: { id: m.id } },
         showSender && !m.mine ? (cont ? h('span', { class: 'avatar-gap' }) : m.sender ? avatar(m.sender, 'sm') : null) : null,

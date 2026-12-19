@@ -3,7 +3,7 @@ import { h, icon, toast, empty, confirmBox, fullName, norm, debounce } from '../
 import { state } from '../state.js';
 import * as api from '../api.js';
 import { avatar, pageHead, chatScreen } from '../ui.js';
-import { chatPanel } from '../chat.js';
+import { chatPanel, tickOf } from '../chat.js';
 import { attachmentChip } from '../attach.js';
 
 const pairKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
@@ -32,7 +32,7 @@ export async function networkView(ctx) {
     try { await api.netRespond(p.id, accept); toast(accept ? `${fullName(p)} fait désormais partie de ton réseau` : 'Invitation écartée'); ctx.rerender(); } catch (e) { toast(e.message, true); }
   };
   const statusLine = (p) => {
-    if (p.last_body || p.last_att) return h('span', { class: 'conv-last' }, p.last_mine ? h('span', { class: 'tick' }, icon('check')) : null, p.last_att ? attachmentChip(p.last_att) : null, p.last_body ? ' ' + p.last_body : '');
+    if (p.last_body || p.last_att) return h('span', { class: 'conv-last' }, p.last_mine ? tickOf(p.last_status) : null, p.last_att ? attachmentChip(p.last_att) : null, p.last_body ? ' ' + p.last_body : '');
     if (p.state === 'sent') return 'Invitation envoyée · en attente';
     if (p.state === 'removed') return 'Retiré de ton réseau';
     if (p.state !== 'network') return 'Pas encore dans ton réseau';
@@ -57,7 +57,24 @@ export async function networkView(ctx) {
       h('div', { class: 'row' }, h('button', { class: 'btn primary sm', type: 'button', onclick: () => respond(p, true) }, icon('check'), 'Accepter'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => respond(p, false) }, 'Refuser'))))) : null,
     convs.length > 5 ? search : null,
-    list);
+    list,
+    receiptsToggle());
+}
+
+/** Réglage « Confirmations de lecture » (comme WhatsApp : si on le coupe, on ne voit plus non plus celles des autres). */
+function receiptsToggle() {
+  const on = !state.me || state.me.read_receipts !== false;
+  const box = h('input', { type: 'checkbox', role: 'switch', checked: on });
+  box.addEventListener('change', async () => {
+    const v = box.checked; box.disabled = true;
+    try { await api.setReadReceipts(v); if (state.me) state.me.read_receipts = v; toast(v ? 'Confirmations de lecture activées' : 'Confirmations de lecture désactivées'); }
+    catch (e) { box.checked = !v; toast(e.message, true); }
+    box.disabled = false;
+  });
+  return h('section', { class: 'card receipts' },
+    h('label', { class: 'switch-row' }, h('span', { class: 'grow' }, h('strong', null, 'Confirmations de lecture'),
+      h('span', { class: 'muted small block' }, 'Montre aux autres que tu as lu leurs messages et écouté leurs notes vocales. Si tu désactives, tu ne verras plus non plus quand ils lisent les tiens.')), box),
+    h('div', { class: 'tick-legend muted small' }, tickOf('sent'), ' Envoyé ', tickOf('received'), ' Reçu ', tickOf('read'), ' Lu ', tickOf('read', true), ' Écoutée'));
 }
 
 async function chatView(ctx, otherId) {
@@ -68,7 +85,8 @@ async function chatView(ctx, otherId) {
   let meta = await api.dmMeta(otherId);
   const act = async (fn, okMsg) => { try { await fn(); if (okMsg) toast(okMsg); await refreshMeta(); } catch (e) { toast(e.message, true); } };
   const chat = chatPanel({
-    kind: 'dm', senderName: () => fullName(other), load: () => api.conversation(otherId), uploadPrefix: () => `dm/${pairKey(state.userId, otherId)}/`,
+    kind: 'dm', senderName: () => fullName(other), load: async () => { const r = await api.conversation(otherId); if (!document.hidden && document.body.contains(scr.node)) api.markDmRead(otherId).catch(() => {}); return r; },
+    onPlayed: (m) => api.markDmPlayed(m.id).catch(() => {}), uploadPrefix: () => `dm/${pairKey(state.userId, otherId)}/`,
     send: async (body, att) => { await api.sendDm(otherId, body, att); await refreshMeta(); },
     onChanged: () => ctx.refreshCounters && ctx.refreshCounters(), emptyText: 'Aucun message pour l\'instant. Dis bonjour 👋',
   });

@@ -14,7 +14,7 @@ import { libraryView } from './views/library.js';
 import { donateView } from './views/donate.js';
 import { networkView } from './views/network.js';
 import { supportView } from './views/support.js';
-import { counters, myMarks } from './api.js';
+import { counters, myMarks, markDmReceived } from './api.js';
 import { guideView, privacyGate, openPolicy } from './views/guide.js';
 import { favoritesView } from './views/favorites.js';
 import { postsView } from './views/posts.js';
@@ -292,6 +292,7 @@ function badgeFor(r) {
 const parseHash = () => { const [id, ...rest] = location.hash.replace(/^#\//, '').split('/'); return { id, param: rest.join('/') || null }; };
 const currentRoute = () => ROUTES.find((r) => r.id === parseHash().id) || ROUTES[0];
 async function refreshCounters() {
+  markDmReceived().catch(() => {});
   try { state.counters = await counters(); if (SHELL.navEl) { paintNav(); SHELL.menuDot.hidden = !otherBadges(); } } catch (e) { /* silencieux */ }
 }
 setInterval(() => { if (state.me && state.me.status === 'approved' && !document.hidden) refreshCounters(); }, 30000);

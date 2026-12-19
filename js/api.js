@@ -143,6 +143,9 @@ export const dmMeta = async (other) => ok(await sb.rpc('get_dm_meta', { other })
 export const conversation = async (other) => ok(await sb.rpc('get_conversation', { other })) || [];
 export const sendDm = async (recipient, body, attachments = []) => ok(await sb.rpc('send_dm', { recipient, body, attachments }));
 export const markDmRead = async (other) => ok(await sb.rpc('mark_dm_read', { other }));
+export const markDmReceived = async () => ok(await sb.rpc('mark_dm_received'));
+export const markDmPlayed = async (mid) => ok(await sb.rpc('mark_dm_played', { mid }));
+export const setReadReceipts = async (on) => ok(await sb.rpc('set_read_receipts', { p_on: !!on }));
 export const netInvite = async (target) => ok(await sb.rpc('net_invite', { target }));
 export const netRespond = async (from_user, accept) => ok(await sb.rpc('net_respond', { from_user, accept }));
 export const netRemove = async (other) => ok(await sb.rpc('net_remove', { other }));

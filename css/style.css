@@ -1060,3 +1060,19 @@ progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
 .cm-empty { text-align: center; }
 .cm-input textarea { min-height: 0; height: 2.2rem; line-height: 1.35; }
 @media (max-width: 480px) { .react-opt { width: 36px; height: 36px; font-size: 1.35rem; } .react-picker { gap: 0; padding: .3rem; } }
+
+/* Coches de lecture (façon WhatsApp) */
+.tick { --tick-blue: #2b9be8; }
+.tick.t-sent .ico, .tick.t-received .ico, .bubble2 .meta .tick.t-sent .ico, .bubble2 .meta .tick.t-received .ico { color: var(--muted); }
+.tick.t-read .ico, .bubble2 .meta .tick.t-read .ico { color: var(--tick-blue); }
+.tick:not(.t-sent) > .ico:last-child, .bubble2 .meta .tick:not(.t-sent) > .ico:last-child { width: 19px; height: 15px; }
+.bubble2 .meta .tick .ico { height: 15px; width: 15px; stroke-width: 2.4; }
+.tick-mic { display: inline-flex; margin-right: 2px; }
+.tick-mic .ico { width: 12px !important; color: var(--tick-blue) !important; }
+.receipts .switch-row { display: flex; align-items: center; gap: .9rem; cursor: pointer; }
+.receipts .block { display: block; margin-top: .2rem; line-height: 1.4; }
+.receipts input[role="switch"] { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 27px; border-radius: 99px; background: var(--line, #ccc); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.receipts input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.receipts input[role="switch"]:checked { background: var(--primary); }
+.receipts input[role="switch"]:checked::after { transform: translateX(19px); }
+.tick-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .7rem; }

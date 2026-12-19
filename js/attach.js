@@ -69,7 +69,8 @@ export async function uploadContent(prefix, files) {
 /* ------------------------------------------------------------------ */
 /* Lecteur de note vocale, façon WhatsApp.                              */
 /* ------------------------------------------------------------------ */
-export function voicePlayer(bucket, a) {
+export function voicePlayer(bucket, a, opts = {}) {
+  let told = false;
   const audio = new Audio(); audio.preload = 'metadata';
   const btn = h('button', { type: 'button', class: 'vp-btn', 'aria-label': 'Écouter la note vocale', disabled: true }, icon('play'));
   const bar = h('input', { type: 'range', class: 'vp-bar', min: 0, max: 1000, value: 0, 'aria-label': 'Position dans la note vocale', disabled: true });
@@ -95,7 +96,7 @@ export function voicePlayer(bucket, a) {
     if (audio.paused) {
       if (playing && playing !== audio) playing.pause();
       playing = audio;
-      try { await audio.play(); } catch (e) { toast('Lecture impossible. Vérifie le volume ou réessaie.', true); }
+      try { await audio.play(); if (!told && opts.onPlay) { told = true; opts.onPlay(); } } catch (e) { toast('Lecture impossible. Vérifie le volume ou réessaie.', true); }
     } else audio.pause();
   });
   bar.addEventListener('input', () => { const d = dur(); if (d) audio.currentTime = (bar.value / 1000) * d; paint(); });
@@ -110,9 +111,10 @@ export function voicePlayer(bucket, a) {
 /* Les liens sont de vrais liens (pas window.open) : ils marchent aussi  */
 /* sur iPhone.                                                          */
 /* ------------------------------------------------------------------ */
-export function mediaView(bucket, a, { large = false, download = true } = {}) {
+export function mediaView(bucket, a, opts = {}) {
+  const { large = false, download = true } = opts;
   const k = kindOf(a.mime, a.name);
-  if (k === 'audio') return voicePlayer(bucket, a);
+  if (k === 'audio') return voicePlayer(bucket, a, { onPlay: opts.onPlay });
   const openA = h('a', { class: 'btn xs ghost', target: '_blank', rel: 'noopener noreferrer', 'aria-disabled': 'true' }, icon('external'), 'Ouvrir');
   const dlA = h('a', { class: 'btn xs ghost', rel: 'noopener', 'aria-disabled': 'true' }, icon('download'), 'Télécharger');
   const actions = download ? h('div', { class: 'media-actions' }, openA, dlA) : h('div', { class: 'media-actions' }, h('span', { class: 'muted small no-dl' }, icon('lock'), 'Téléchargement désactivé'));
