@@ -2,6 +2,7 @@ import { loading, errorBox, h, icon, toast, busy, empty, fullName, norm, fmtShor
 import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { PERMS } from '../data.js';
+import { reportsPanel } from './reports.js';
 import { avatar, pageHead } from '../ui.js';
 import { profileForm } from './profile.js';
 import { staffPanel } from './staff.js';
@@ -135,6 +136,7 @@ export async function adminView(ctx) {
   if (sup) defs.push(['admins', 'Administrateurs', admins]);
   if (can('settings')) defs.push(['settings', 'Réglages', settingsPanel]);
   if (sup || can('assistance') || can('messages') || can('assistance_manage')) defs.push(['assist', `Assistance${state.counters.staff_waiting ? ` (${state.counters.staff_waiting})` : ''}`, null, staffPanel]);
+  if (can('moderation')) defs.push(['reports', `Signalements${state.counters.reports ? ` (${state.counters.reports})` : ''}`, null, reportsPanel]);
   if (can('export')) defs.push(['export', 'Export', null, exportPanel]);
   if (sup) defs.push(['audit', 'Journal des exports', null, exportAuditPanel]);
   let tab = (defs.find((d) => d[0] === 'req' && pending.length) || defs[0] || [])[0];

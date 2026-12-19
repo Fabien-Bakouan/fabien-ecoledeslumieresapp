@@ -18,6 +18,8 @@ import { guideView, privacyGate, openPolicy } from './views/guide.js';
 import { favoritesView } from './views/favorites.js';
 import { postsView } from './views/posts.js';
 import { whatsappView } from './views/whatsapp.js';
+import { meditationDayView } from './views/daily.js';
+import { noticesView } from './views/notices.js';
 
 const root = document.getElementById('root');
 const LOGO = 'assets/logo.png';
@@ -26,10 +28,12 @@ const ROUTES = [
   { id: 'reunions', label: 'Réunions', icon: 'calendar', view: meetingsView, group: 'École' },
   { id: 'annonces', label: 'Annonces', icon: 'megaphone', view: announcementsView, group: 'École' },
   { id: 'posts', label: 'Posts', icon: 'image', view: postsView, group: 'École' },
+  { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'feather', view: meditationDayView, group: 'École' },
   { id: 'priere', label: 'Sujets de prière', icon: 'heart', view: prayerView, group: 'École' },
-  { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) + (c.notifs || 0) },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) },
+  { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },
   { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView, group: 'Échanger' },
-  { id: 'membres', label: 'Membres', icon: 'users', view: directoryView, group: 'Échanger' },
+  { id: 'membres', label: 'Mes frères et sœurs en Christ', icon: 'users', view: directoryView, group: 'Échanger' },
   { id: 'whatsapp', label: 'Groupe WhatsApp', icon: 'whatsapp', view: whatsappView, group: 'Échanger' },
   { id: 'assistance', label: 'Assistance', icon: 'lifebuoy', view: supportView, group: 'Échanger', badge: (c) => c.support_unread || 0 },
   { id: 'documents', label: 'Documents', icon: 'book', view: libraryView, group: 'Ressources' },
@@ -149,6 +153,7 @@ function renderShell() {
   const me = h('a', { class: 'me-card', href: '#/profil' });
   const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Raccourcis' });
   const topMe = h('a', { class: 'top-me', href: '#/profil', 'aria-label': 'Mon profil' });
+  const bell = h('a', { class: 'icon-btn top-bell', href: '#/notifications', 'aria-label': 'Notifications' }, icon('bell'), h('span', { class: 'tab-count', hidden: true }));
   const paintMe = () => {
     me.replaceChildren(avatar(state.me, 'sm'), h('div', { class: 'grow' }, h('div', { class: 'nm' }, fullName(state.me)), h('div', { class: 'hint' }, state.me.is_super ? 'Fondateur' : state.me.role === 'admin' ? 'Administrateur' : 'Membre')));
     topMe.replaceChildren(avatar(state.me, 'xs'));
@@ -162,12 +167,12 @@ function renderShell() {
   const view = h('main', { id: 'main', tabindex: '-1' });
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
-      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, topMe), view),
+      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, bell, topMe), view),
     tabs,
     h('div', { class: 'scrim', onclick: () => toggle(false), hidden: true })));
   const scrim = root.querySelector('.scrim');
   new MutationObserver(() => { scrim.hidden = !document.body.classList.contains('nav-open'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  SHELL.viewEl = view; SHELL.navEl = nav; SHELL.titleEl = title; SHELL.paintMe = paintMe; SHELL.tabsEl = tabs; SHELL.menuDot = root.querySelector('.topbar .dot');
+  SHELL.viewEl = view; SHELL.navEl = nav; SHELL.titleEl = title; SHELL.paintMe = paintMe; SHELL.tabsEl = tabs; SHELL.menuDot = root.querySelector('.topbar .dot'); SHELL.bellCount = bell.querySelector('.tab-count');
   paintMe(); paintNav();
 }
 function paintNav() {
@@ -177,6 +182,8 @@ function paintNav() {
   clear(SHELL.navEl).append(...groups.map((g) => h('div', { class: 'nav-group' }, h('div', { class: 'nav-label' }, g),
     routes.filter((r) => r.group === g).map((r) => h('a', { href: '#/' + r.id, 'aria-current': r.id === cur ? 'page' : null, class: 'nav-' + r.id },
       h('span', { class: 'nav-ico' }, icon(r.icon)), h('span', { class: 'grow' }, r.label), badgeFor(r) ? h('span', { class: 'count', 'aria-label': `${badgeFor(r)} à voir` }, badgeFor(r)) : null)))));
+  const nb = badgeFor(ROUTES.find((x) => x.id === 'notifications'));
+  if (SHELL.bellCount) { SHELL.bellCount.hidden = !nb; SHELL.bellCount.textContent = nb > 99 ? '99+' : String(nb || ''); }
   const tabBadge = (id) => { const r = ROUTES.find((x) => x.id === id); return r ? badgeFor(r) : 0; };
   clear(SHELL.tabsEl).append(...TABS.map(([id, label, ic]) => h('a', { href: '#/' + id, class: 'tab', 'aria-current': id === cur ? 'page' : null },
     h('span', { class: 'tab-ico' }, icon(ic), tabBadge(id) ? h('span', { class: 'tab-count' }, tabBadge(id)) : null), h('span', null, label))),
@@ -184,7 +191,8 @@ function paintNav() {
 }
 const otherBadges = () => ROUTES.filter((r) => !TABS.some(([id]) => id === r.id) && (!r.admin || state.me.role === 'admin')).reduce((s, r) => s + (badgeFor(r) || 0), 0);
 function badgeFor(r) {
-  if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0)) || 0;
+  if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0) + (can('moderation') ? state.counters.reports || 0 : 0)) || 0;
+  if (r.id === 'notifications') return (state.counters.broadcasts || 0) + (state.counters.notifs || 0);
   return r.badge ? r.badge(state.counters) : 0;
 }
 const parseHash = () => { const [id, ...rest] = location.hash.replace(/^#\//, '').split('/'); return { id, param: rest.join('/') || null }; };

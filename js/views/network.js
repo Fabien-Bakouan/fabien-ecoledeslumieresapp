@@ -43,7 +43,7 @@ export async function networkView(ctx) {
       h('div', { class: 'conv-bottom' }, h('span', { class: 'conv-sub ell' }, p.unread ? h('strong', { class: 'new-msg' }, p.unread > 1 ? `${p.unread} nouveaux messages` : 'Nouveau message') : statusLine(p)),
         p.unread ? h('span', { class: 'unread-badge', 'aria-label': `${p.unread} non lus` }, p.unread) : null)));
   const list = h('div', { class: 'conv-list' }, convs.length ? convs.map(row) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-green' }, icon('chat')),
-    h('strong', null, 'Aucune discussion pour l\'instant'), h('p', { class: 'muted' }, 'Ouvre la fiche d\'un membre dans « Membres » pour lui écrire ou l\'ajouter à ton réseau.'), h('a', { class: 'btn primary sm', href: '#/membres' }, icon('users'), 'Voir les membres'))]);
+    h('strong', null, 'Aucune discussion pour l\'instant'), h('p', { class: 'muted' }, 'Ouvre la fiche d\'un membre dans « Mes frères et sœurs en Christ » pour lui écrire ou l\'ajouter à ton réseau.'), h('a', { class: 'btn primary sm', href: '#/membres' }, icon('users'), 'Mes frères et sœurs'))]);
   const search = h('input', { type: 'search', class: 'search', placeholder: 'Rechercher une discussion', 'aria-label': 'Rechercher une discussion' });
   search.addEventListener('input', debounce(() => { const q = norm(search.value); list.querySelectorAll('.conv').forEach((r) => { r.hidden = !!q && !r.dataset.q.includes(q); }); }, 100));
 

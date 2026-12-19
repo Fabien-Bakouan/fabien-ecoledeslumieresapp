@@ -169,3 +169,17 @@ export const decideRequest = async (cid, uid, approve) => ok(await sb.rpc('decid
 export const removeCommissionMember = async (cid, uid) => ok(await sb.rpc('remove_commission_member', { cid, uid }));
 export const setCommissionLeader = async (cid, uid) => ok(await sb.rpc('set_commission_leader', { cid, uid }));
 export const setAnnounceOnly = async (cid, v) => ok(await sb.rpc('set_commission_announce_only', { cid, v }));
+
+/* ---- verset de la semaine, méditation du jour ---- */
+export const listDaily = async () => ok(await sb.from('daily_items').select('*')) || [];
+export const saveDaily = async (row) => ok(await sb.from('daily_items').upsert(row));
+/* ---- notifications de l'administration ---- */
+export const listBroadcasts = async () => ok(await sb.from('broadcasts').select('*').order('created_at', { ascending: false }).limit(60)) || [];
+export const myBroadcastReads = async () => ok(await sb.from('broadcast_reads').select('broadcast_id')) || [];
+export const markBroadcastsRead = async (ids, uid) => { if (ids.length) ok(await sb.from('broadcast_reads').upsert(ids.map((id) => ({ broadcast_id: id, user_id: uid })), { ignoreDuplicates: true })); };
+export const sendBroadcast = async (row) => ok(await sb.from('broadcasts').insert(row));
+export const deleteBroadcast = async (id) => ok(await sb.from('broadcasts').delete().eq('id', id));
+/* ---- signalements ---- */
+export const reportContent = async (kind, ref, reason) => ok(await sb.rpc('report_content', { kind, ref, reason }));
+export const listReports = async () => ok(await sb.from('reports').select('*').order('created_at', { ascending: false }).limit(100)) || [];
+export const setReportStatus = async (id, status) => ok(await sb.from('reports').update({ status }).eq('id', id));

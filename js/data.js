@@ -68,3 +68,8 @@ export const PERMS = [
   ['assistance', 'Traiter les demandes d\'assistance des membres'],
   ['assistance_manage', 'Décider quels administrateurs ont accès à l\'assistance'],
 ];
+PERMS.push(
+  ['daily', 'Publier le verset de la semaine et la méditation du jour'],
+  ['broadcast', 'Envoyer des notifications aux membres (texte, audio, vidéo, document…)'],
+  ['moderation', 'Recevoir et traiter les signalements de contenus inappropriés'],
+);

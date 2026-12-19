@@ -45,6 +45,14 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
         canAll ? h('button', { class: 'btn danger', type: 'button', onclick: () => { close(); note(() => api.deleteMessage(kind, m.id, true), 'Supprimé pour tous'); } }, 'Supprimer pour tous') : null,
         h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'Annuler'))));
   };
+  function report(m) {
+    const reason = h('textarea', { id: 'rp-r', rows: 3, maxlength: 500, placeholder: 'Pourquoi ce message te gêne-t-il ? (facultatif)' });
+    const close = openModal('Signaler ce message', h('div', { class: 'stack' },
+      h('p', null, 'Ce message sera transmis, avec ton nom, aux responsables chargés de veiller au respect des valeurs de l\'École. La personne ne sera pas prévenue.'),
+      h('div', { class: 'field' }, h('label', { for: 'rp-r' }, 'Motif'), reason),
+      h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'Annuler'),
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => { try { await api.reportContent(kind, m.id, reason.value.trim()); close(); toast('Merci. Les responsables ont été prévenus 🙏'); } catch (e) { toast(e.message, true); } } }, icon('shield'), 'Signaler'))));
+  }
   function startEdit(m, bubble) {
     editing = m.id;
     const ta = h('textarea', { rows: 3, maxlength: 5000, class: 'chat-input', 'aria-label': 'Modifier le message' }, m.body);
@@ -68,6 +76,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     if (kind === 'group' && canGroupPin) items.push(it(m.group_pinned ? 'Désépingler pour tous' : 'Épingler pour tous', 'pin', () => note(() => api.pinGroupMessage(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour tous' : 'Épinglé pour tous')));
     items.push(it(m.starred ? 'Retirer des favoris' : 'Ajouter aux favoris', 'star', () => mark(m, { star: !m.starred })));
     if (own(m) && m.body) items.push(it('Modifier', 'edit', () => startEdit(m, bubble)));
+    if (!own(m) && !m.mine) items.push(it('Signaler à l\'administration', 'shield', () => report(m), 'warn'));
     items.push(it('Supprimer', 'trash', () => del(m), 'danger'));
     const pop = h('div', { class: 'msg-menu', role: 'menu' }, items);
     const row = anchor.closest('.msg'); row.classList.add('menu-open'); row.append(pop); openMenu = pop;

@@ -48,6 +48,17 @@ export async function uploadAll(prefix, files) {
   return out;
 }
 
+/** Fichiers publiés par l'administration (annonces, notifications…) dans le stockage « content ». */
+export async function uploadContent(prefix, files) {
+  const out = [];
+  for (const f of files) {
+    const path = `${prefix}/${crypto.randomUUID()}-${slug(f.name)}`;
+    await api.uploadTo('content', path, f);
+    out.push({ path, name: f.name, mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ */
 /* Lecteur de note vocale, façon WhatsApp.                              */
 /* ------------------------------------------------------------------ */
@@ -92,35 +103,39 @@ export function voicePlayer(bucket, a) {
 /* Les liens sont de vrais liens (pas window.open) : ils marchent aussi  */
 /* sur iPhone.                                                          */
 /* ------------------------------------------------------------------ */
-export function mediaView(bucket, a, { large = false } = {}) {
+export function mediaView(bucket, a, { large = false, download = true } = {}) {
   const k = kindOf(a.mime, a.name);
   if (k === 'audio') return voicePlayer(bucket, a);
   const openA = h('a', { class: 'btn xs ghost', target: '_blank', rel: 'noopener noreferrer', 'aria-disabled': 'true' }, icon('external'), 'Ouvrir');
   const dlA = h('a', { class: 'btn xs ghost', rel: 'noopener', 'aria-disabled': 'true' }, icon('download'), 'Télécharger');
-  const actions = h('div', { class: 'media-actions' }, openA, dlA);
+  const actions = download ? h('div', { class: 'media-actions' }, openA, dlA) : h('div', { class: 'media-actions' }, h('span', { class: 'muted small no-dl' }, icon('lock'), 'Téléchargement désactivé'));
   let box;
   if (k === 'image') {
     const img = h('img', { alt: a.name || 'Photo', loading: 'lazy', class: 'media-img' });
-    const link = h('a', { class: 'media-frame', target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Voir la photo en grand` }, img);
+    const link = h(download ? 'a' : 'div', { class: 'media-frame', target: download ? '_blank' : null, rel: 'noopener noreferrer', 'aria-label': `Voir la photo en grand`, oncontextmenu: download ? null : (e) => e.preventDefault() }, img);
     box = h('figure', { class: 'media' + (large ? ' large' : '') }, link, actions);
-    api.fileUrl(bucket, a.path).then((u) => { img.src = u; link.href = u; }).catch(() => {});
+    api.fileUrl(bucket, a.path).then((u) => { img.src = u; if (download) link.href = u; }).catch(() => {});
   } else if (k === 'video') {
-    const v = h('video', { controls: true, playsinline: true, 'webkit-playsinline': true, preload: 'metadata', class: 'media-video' });
+    const v = h('video', { controls: true, playsinline: true, 'webkit-playsinline': true, preload: 'metadata', class: 'media-video', controlslist: download ? null : 'nodownload', oncontextmenu: download ? null : (e) => e.preventDefault() });
     box = h('figure', { class: 'media' + (large ? ' large' : '') }, h('div', { class: 'media-frame' }, v), actions);
     api.fileUrl(bucket, a.path).then((u) => { v.src = u + '#t=0.1'; }).catch(() => {});
   } else {
     box = h('div', { class: 'file-card' }, h('span', { class: 'file-ico ' + k }, icon(kindIcon(k))),
       h('div', { class: 'grow' }, h('div', { class: 'ell strong' }, a.name || 'Document'), h('div', { class: 'muted small' }, [kindLabel(k), fmtBytes(a.size)].filter(Boolean).join(' · '))), actions);
   }
-  Promise.all([api.fileUrl(bucket, a.path), api.fileUrl(bucket, a.path, { download: a.name || true })]).then(([u, d]) => {
+  if (!download && (k === 'pdf' || k === 'file')) {
+    actions.prepend(openA); // lecture seule : on peut lire le document, sans bouton Télécharger
+    api.fileUrl(bucket, a.path).then((u) => { openA.href = u; openA.removeAttribute('aria-disabled'); }).catch(() => {});
+  }
+  if (download) Promise.all([api.fileUrl(bucket, a.path), api.fileUrl(bucket, a.path, { download: a.name || true })]).then(([u, d]) => {
     openA.href = u; dlA.href = d; openA.removeAttribute('aria-disabled'); dlA.removeAttribute('aria-disabled');
   }).catch(() => { actions.replaceChildren(h('span', { class: 'muted small' }, 'Fichier indisponible')); });
   return box;
 }
 
-export function attachmentsView(list, bucket = 'chat') {
+export function attachmentsView(list, bucket = 'chat', opts = {}) {
   if (!list || !list.length) return null;
-  return h('div', { class: 'att-list' }, list.map((a) => mediaView(bucket, a)));
+  return h('div', { class: 'att-list' }, list.map((a) => mediaView(bucket, a, opts)));
 }
 
 /** Petite étiquette « 📷 Photo », « 🎤 Note vocale 0:12 »… pour les aperçus. */

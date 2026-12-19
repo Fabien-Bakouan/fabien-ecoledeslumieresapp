@@ -1,9 +1,10 @@
-import { h, icon, openModal, toast, confirmBox, loading, empty, errorBox, busy, fmtWhen, fmtDuration, fmtShort, dayParts, localHint, tzLabel, nextWeekly, safeUrl, zonedToDate, dateToZonedLocal } from '../util.js';
+import { linkify, h, icon, openModal, toast, confirmBox, loading, empty, errorBox, busy, fmtWhen, fmtDuration, fmtShort, dayParts, localHint, tzLabel, nextWeekly, safeUrl, zonedToDate, dateToZonedLocal } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { TYPE_LABEL, MEETING_TYPES } from '../data.js';
 import { pageHead, pinButton, isPinned } from '../ui.js';
-import { kindOf } from '../attach.js';
+import { loadDaily, verseWeekCard, meditationDayCard } from './daily.js';
+import { kindOf, attachPicker, uploadContent, attachmentsView } from '../attach.js';
 
 const endOf = (m) => new Date(m.starts_at).getTime() + (m.duration_minutes || 180) * 60000;
 const isUpcoming = (m) => endOf(m) > Date.now();
@@ -101,25 +102,42 @@ export function announcementCard(a, onChange) {
         h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Supprimer', onclick: async () => {
           if (await confirmBox('Supprimer cette annonce ?', 'Supprimer')) { try { await api.deleteAnnouncement(a.id); toast('Annonce supprimée'); onChange(); } catch (e) { toast(e.message, true); } }
         } }, icon('trash'))) : null)),
-    h('h3', null, a.title), a.body ? h('div', { class: 'body' }, a.body) : null);
+    h('h3', null, a.title), a.body ? h('div', { class: 'body' }, ...linkify(a.body)) : null,
+    attachmentsView(a.attachments, 'content', { large: true, download: a.allow_download !== false }));
 }
 
 export function announcementForm(a, onDone) {
   const t = h('input', { type: 'text', id: 'an-t', maxlength: 160, required: true, value: a?.title || '' });
-  const b = h('textarea', { id: 'an-b', maxlength: 5000, rows: 7 }, a?.body || '');
+  const b = h('textarea', { id: 'an-b', maxlength: 5000, rows: 6 }, a?.body || '');
   const pin = h('input', { type: 'checkbox', id: 'an-p', checked: !!a?.pinned });
+  const dl = h('input', { type: 'checkbox', id: 'an-dl', checked: a ? a.allow_download !== false : true });
+  const keep = [...(a?.attachments || [])];
+  const keepBox = h('div', { class: 'att-chips' });
+  const paintKeep = () => keepBox.replaceChildren(...keep.map((x, i) => h('span', { class: 'att-chip' }, icon('paperclip'), h('span', { class: 'grow ell' }, x.name),
+    h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${x.name}`, onclick: () => { keep.splice(i, 1); paintKeep(); } }, icon('x')))));
+  paintKeep();
+  const picker = attachPicker({ big: true });
   const err = h('p', { class: 'err', role: 'alert' });
   const save = h('button', { class: 'btn primary', type: 'submit' }, 'Publier');
   const form = h('form', { class: 'form', novalidate: true },
     h('div', { class: 'field' }, h('label', { for: 'an-t' }, 'Titre *'), t),
     h('div', { class: 'field' }, h('label', { for: 'an-b' }, 'Message'), b),
-    h('label', { class: 'check' }, pin, 'Épingler en haut de la liste'), err, h('div', { class: 'row end' }, save));
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Photo, PDF ou Word (facultatif)'), keepBox, picker.node),
+    h('label', { class: 'check' }, pin, 'Épingler en haut de la liste'),
+    h('label', { class: 'check' }, dl, 'Les membres peuvent télécharger les fichiers'), err, h('div', { class: 'row end' }, save));
   const close = openModal(a ? 'Modifier l\'annonce' : 'Nouvelle annonce', form, { wide: true });
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault(); err.textContent = '';
     if (!t.value.trim()) { err.textContent = 'Le titre est obligatoire.'; return; }
-    const row = { title: t.value.trim(), body: b.value.trim(), pinned: pin.checked }; if (a) row.id = a.id;
-    try { await busy(save, () => api.saveAnnouncement(row)); toast('Annonce publiée'); close(); onDone(); } catch (x) { err.textContent = x.message; }
+    if (keep.length + picker.files().length > 3) { err.textContent = '3 fichiers au maximum.'; return; }
+    try {
+      await busy(save, async () => {
+        const added = picker.files().length ? await uploadContent('ann', picker.files()) : [];
+        const row = { title: t.value.trim(), body: b.value.trim(), pinned: pin.checked, attachments: [...keep, ...added], allow_download: dl.checked }; if (a) row.id = a.id;
+        await api.saveAnnouncement(row);
+      });
+      toast('Annonce publiée'); close(); onDone();
+    } catch (x) { err.textContent = x.message; }
   });
 }
 const sortAnn = (list) => [...list].sort((x, y) => (isPinned('announcement', y.id) - isPinned('announcement', x.id)) || (y.pinned - x.pinned) || (new Date(y.created_at) - new Date(x.created_at)));
@@ -172,7 +190,7 @@ const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne n
 
 /* ---------------- vues ---------------- */
 export async function homeView(ctx) {
-  const [meetings, anns, lib] = await Promise.all([api.listMeetings(), api.listAnnouncements(), api.listLibrary().catch(() => [])]);
+  const [meetings, anns, lib, daily] = await Promise.all([api.listMeetings(), api.listAnnouncements(), api.listLibrary().catch(() => []), loadDaily()]);
   const upcoming = meetings.filter(isUpcoming).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
   const lastAnn = sortAnn(anns)[0];
   const posts = lib.filter((i) => i.kind === 'file' || i.kind === 'link');
@@ -199,6 +217,8 @@ export async function homeView(ctx) {
       tile('#/reunions', 't-blue', 'calendar', 'Réunions', upcoming.length ? `${upcoming.length} prévue${upcoming.length > 1 ? 's' : ''}` : 'Samedi soir', nextTxt),
       tile('#/annonces', 't-coral', 'megaphone', 'Dernière annonce', lastAnn ? lastAnn.title : 'Aucune', lastAnn ? fmtShort(lastAnn.created_at) : 'Pour l\'instant'),
       tile('#/posts', 't-green', 'image', 'Posts', posts.length ? `${posts.length} publication${posts.length > 1 ? 's' : ''}` : 'Bientôt', 'Photos, vidéos, documents', img ? thumb : null)),
+    meditationDayCard(daily.meditation_day, ctx.rerender),
+    verseWeekCard(daily.verse_week, ctx.rerender),
     weeklyCard(),
     whatsappCard({ onChange: ctx.rerender }));
 }
