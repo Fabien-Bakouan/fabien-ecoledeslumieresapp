@@ -1088,3 +1088,15 @@ progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
 .receipts input[role="switch"]:checked { background: var(--primary); }
 .receipts input[role="switch"]:checked::after { transform: translateX(19px); }
 .tick-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .7rem; }
+
+/* Évolution du stockage */
+.st-chart { width: 100%; height: auto; display: block; }
+.st-grid { stroke: var(--line, #ddd); stroke-width: 1; stroke-dasharray: 3 3; }
+.st-lab { font-size: 9px; fill: var(--muted); }
+.st-db, .st-f { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+circle.st-db { fill: #4f5fd6; } circle.st-f { fill: #e8803a; }
+path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
+.st-legend { display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); }
+.st-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.st-dot.db { background: #4f5fd6; } .st-dot.f { background: #e8803a; margin-left: .4rem; }
+.st-thr select { width: auto; }

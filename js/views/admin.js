@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n.js';
 import { loading, errorBox, h, icon, toast, busy, empty, fullName, norm, fmtShort, openModal, safeUrl, debounce, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -181,8 +182,66 @@ export async function adminView(ctx) {
 /* Espace utilisé : base de données et fichiers, comparés aux limites de l'offre gratuite Supabase. */
 const BUCKET_LABEL = { chat: 'Discussions, assistance, dons', content: 'Annonces, notifications, enseignements, louange', library: 'Posts et documents', avatars: 'Photos de profil', site: 'Affiche des dons' };
 const fmtBytes = (n) => !n ? '0 Mo' : n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} Go` : n >= 1048576 ? `${(n / 1048576).toFixed(n >= 104857600 ? 0 : 1)} Mo` : `${Math.max(1, Math.round(n / 1024))} Ko`;
+function historyCard(hist, LIM_DB, LIM_FILES) {
+  const first = hist[0], last = hist[hist.length - 1];
+  let trend = 'Le relevé est fait chaque heure. La courbe se remplira au fil des jours.';
+  if (hist.length >= 2) {
+    const days = Math.max(1, (new Date(last.day) - new Date(first.day)) / 864e5);
+    const perDay = (last.files - first.files) / days, perDayDb = (last.db - first.db) / days;
+    const left = (lim, used, pd) => pd > 0 ? Math.floor((lim - used) / pd) : null;
+    const lf = left(LIM_FILES, last.files, perDay), ld = left(LIM_DB, last.db, perDayDb);
+    const soon = [lf, ld].filter((v) => v !== null);
+    trend = `Depuis le ${new Date(first.day + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })} : fichiers ${perDay >= 0 ? '+' : ''}${fmtBytes(Math.abs(perDay * 30))} par mois environ.`
+      + (soon.length ? ` À ce rythme, la limite serait atteinte dans ${Math.min(...soon) > 730 ? 'plus de 2 ans' : `environ ${Math.min(...soon)} jours`}.` : ' Pas de hausse pour l\'instant.');
+  }
+  return h('div', { class: 'card stack sm' },
+    h('div', { class: 'row between' }, h('strong', null, 'Évolution sur 3 mois'),
+      h('span', { class: 'st-legend small' }, h('span', { class: 'st-dot db' }), 'Base ', h('span', { class: 'st-dot f' }), 'Fichiers')),
+    hist.length ? storageChart(hist, LIM_DB, LIM_FILES) : null,
+    h('p', { class: 'muted small' }, trend));
+}
+
+function alertCard(alert) {
+  const on = h('input', { type: 'checkbox', role: 'switch', checked: alert.enabled !== false });
+  const sel = h('select', { 'aria-label': 'Seuil d\'alerte' }, [50, 60, 70, 80, 90].map((v) => h('option', { value: v, selected: Number(alert.threshold) === v }, `${v} %`)));
+  const save = async () => { on.disabled = sel.disabled = true;
+    try { await api.setStorageAlert(on.checked, Number(sel.value)); toast(on.checked ? `Alerte activée à ${sel.value} %` : 'Alertes de stockage désactivées'); } catch (e) { toast(e.message, true); }
+    on.disabled = sel.disabled = false; sel.closest('.st-thr').hidden = !on.checked; };
+  on.addEventListener('change', save); sel.addEventListener('change', save);
+  const thr = h('label', { class: 'row st-thr' }, h('span', { class: 'grow' }, 'Me prévenir quand l\'espace atteint'), sel);
+  thr.hidden = !on.checked;
+  return h('div', { class: 'card stack sm receipts' },
+    h('label', { class: 'switch-row' }, h('span', { class: 'grow' }, h('strong', null, 'Alertes de stockage'),
+      h('span', { class: 'muted small block' }, 'Une notification sur ton téléphone quand la base ou les fichiers dépassent le seuil, puis à chaque palier de 5 %.')), on),
+    thr);
+}
+
+/* Courbe de l'évolution (en % de la limite) : base en indigo, fichiers en orange. */
+function storageChart(hist, LIM_DB, LIM_FILES) {
+  const NS = 'http://www.w3.org/2000/svg', W = 320, H = 140, P = { l: 30, r: 8, t: 10, b: 22 };
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'st-chart', role: 'img', 'aria-label': 'Évolution du stockage' });
+  const pts = hist.map((r) => ({ d: r.day, db: (r.db / LIM_DB) * 100, f: (r.files / LIM_FILES) * 100 }));
+  const max = Math.max(10, Math.ceil(Math.max(...pts.map((p) => Math.max(p.db, p.f))) / 10) * 10 + 10);
+  const x = (i) => P.l + (pts.length < 2 ? (W - P.l - P.r) / 2 : (i * (W - P.l - P.r)) / (pts.length - 1));
+  const y = (v) => H - P.b - (Math.min(v, max) / max) * (H - P.t - P.b);
+  for (let g = 0; g <= max; g += max / 2) {
+    svg.append(el('line', { x1: P.l, x2: W - P.r, y1: y(g), y2: y(g), class: 'st-grid' }));
+    const t = el('text', { x: P.l - 4, y: y(g) + 3, class: 'st-lab', 'text-anchor': 'end' }); t.textContent = `${Math.round(g)} %`; svg.append(t);
+  }
+  const line = (k, cls) => {
+    if (pts.length === 1) { svg.append(el('circle', { cx: x(0), cy: y(pts[0][k]), r: 3.5, class: cls })); return; }
+    svg.append(el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' '), class: cls }));
+  };
+  line('db', 'st-db'); line('f', 'st-f');
+  const day = (s) => new Date(s + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  [[0, 'start'], [pts.length - 1, 'end']].forEach(([i, anchor]) => { if (i < 0 || (i === 0 && pts.length === 1 && anchor === 'end')) return;
+    const t = el('text', { x: x(i), y: H - 6, class: 'st-lab', 'text-anchor': pts.length === 1 ? 'middle' : anchor }); t.textContent = day(pts[i].d); svg.append(t); });
+  return svg;
+}
+
 async function spacePanel() {
-  const u = await api.storageUsage();
+  const [u, hist, alert] = await Promise.all([api.storageUsage(), api.storageHistory(90).catch(() => []), api.storageAlert().catch(() => ({ enabled: true, threshold: 80 }))]);
   const LIM_DB = 500 * 1024 * 1024, LIM_FILES = 1024 * 1024 * 1024;
   const gauge = (label, used, lim, sub) => {
     const pct = Math.min(100, Math.round((used / lim) * 1000) / 10);
@@ -195,6 +254,8 @@ async function spacePanel() {
   return h('div', { class: 'stack' },
     gauge('Base de données (textes, messages, comptes)', u.db_bytes || 0, LIM_DB, `${u.members || 0} membres`),
     gauge('Fichiers (photos, vidéos, documents, vocaux)', u.files_bytes || 0, LIM_FILES, `${u.files_count || 0} fichiers`),
+    historyCard(hist, LIM_DB, LIM_FILES),
+    alertCard(alert),
     buckets.length ? h('div', { class: 'card stack sm' }, h('strong', null, 'Détail des fichiers'),
       ...buckets.map(([k, b]) => h('div', { class: 'row between' }, h('span', null, BUCKET_LABEL[k] || k), h('span', { class: 'muted small' }, `${fmtBytes(b.bytes)} · ${b.count} fichier${b.count > 1 ? 's' : ''}`)))) : null,
     h('p', { class: high ? 'notice-warn' : 'hint' }, high

@@ -246,6 +246,9 @@ export const getGiftReports = async () => ok(await sb.rpc('get_gift_reports')) |
 export const confirmGift = async (id, reply) => ok(await sb.rpc('confirm_gift', { p_id: id, p_reply: reply }));
 export const deleteGiftReport = async (id) => ok(await sb.rpc('delete_gift_report', { p_id: id }));
 export const storageUsage = async () => ok(await sb.rpc('get_storage_usage')) || {};
+export const storageHistory = async (days = 90) => ok(await sb.rpc('get_storage_history', { p_days: days })) || [];
+export const storageAlert = async () => ok(await sb.rpc('get_storage_alert')) || { enabled: true, threshold: 80 };
+export const setStorageAlert = async (enabled, threshold) => ok(await sb.rpc('set_storage_alert', { p_enabled: enabled, p_threshold: threshold }));
 
 /* Réactions et commentaires sous les posts */
 export const postSocial = async (ids) => (ids.length ? ok(await sb.rpc('get_post_social', { item_ids: ids })) : {}) || {};
