@@ -38,7 +38,7 @@ css/
   style.css           styles de base, composants, discussions, administration…
   theme.css           couleurs riches, mode nuit, animations, Bible
   legal.css           pages confidentialite.html et 404.html
-data/bible/{lsg,kjv}/N.json   texte biblique (Louis Segond 1910 / King James), domaine public, un fichier par livre (1 à 66)
+data/bible/{lsg,kjv}/N.json   texte biblique (Louis Segond 1910, Darby 1885, Martin 1744, King James), domaine public, un fichier par livre (1 à 66)
 js/                   code de l'application (voir §3)
 supabase/             référence de la base (voir §4)
 schema.sql, upgrade-v*.sql    anciens scripts SQL, gardés pour l'historique

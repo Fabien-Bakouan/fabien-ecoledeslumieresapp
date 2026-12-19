@@ -17,6 +17,8 @@ async function check() {
 /* Nouveautés : changelog.json = [{ v, date, title, items: [[icône, texte], …] }], le plus récent en premier.
    Chaque entrée porte le même « v » que version.json au moment de la mise en ligne. */
 const SEEN = 'edl-seen-v';
+// Lu au chargement, avant que l'appli n'écrive ses propres réglages : ce membre était-il déjà venu ?
+const CAME_BEFORE = (() => { try { return Object.keys(localStorage).some((k) => k.startsWith('edl-') || k.startsWith('sb-')); } catch { return false; } })();
 const readChangelog = () => fetch('changelog.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
 const between = (log, after, upTo) => (Array.isArray(log) ? log : []).filter((e) => e && e.v && (!after || e.v > after) && (!upTo || e.v <= upTo));
 
@@ -42,7 +44,7 @@ export async function whatsNew() {
   if (!cur) return;
   let seen = null; try { seen = localStorage.getItem(SEEN); } catch {}
   // Membre déjà venu avant que ce suivi existe : on lui montre aussi les nouveautés.
-  if (!seen) { try { if (Object.keys(localStorage).some((k) => k.startsWith('edl-'))) seen = '0'; } catch {} }
+  if (!seen && CAME_BEFORE) seen = '0';
   try { localStorage.setItem(SEEN, cur); } catch {}
   if (!seen || seen >= cur) return; // toute première visite : rien à montrer
   const entries = between(await readChangelog(), seen, cur);

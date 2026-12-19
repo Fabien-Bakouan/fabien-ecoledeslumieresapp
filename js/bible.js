@@ -3,8 +3,11 @@ import { LANG } from './i18n.js';
 
 /* Bible intégrée : Louis Segond 1910 (français) et King James (anglais), toutes deux du domaine public.
    Un fichier par livre dans data/bible/<version>/<numéro>.json : [[verset1, verset2…], …chapitres]. */
-export const VERSIONS = { lsg: 'Louis Segond 1910', kjv: 'King James (English)' };
-export const SHORT = { lsg: 'Segond (FR)', kjv: 'KJV (EN)' };
+export const VERSIONS = { lsg: 'Louis Segond 1910', darby: 'Darby 1885', martin: 'David Martin 1744', kjv: 'King James (English)' };
+export const SHORT = { lsg: 'Segond (FR)', darby: 'Darby (FR)', martin: 'Martin (FR)', kjv: 'KJV (EN)' };
+/** Langue de chaque version ; les noms de livres et les titres suivent cette langue. */
+export const isEn = (version) => version === 'kjv';
+const TAG = { kjv: ' (KJV)', darby: ' (Darby)', martin: ' (Martin)' };
 export const BOOKS = [
   ['Genèse', 'Gn', 'Genesis'], ['Exode', 'Ex', 'Exodus'], ['Lévitique', 'Lv', 'Leviticus'], ['Nombres', 'Nb', 'Numbers'], ['Deutéronome', 'Dt', 'Deuteronomy'],
   ['Josué', 'Jos', 'Joshua'], ['Juges', 'Jg', 'Judges'], ['Ruth', 'Rt', 'Ruth'], ['1 Samuel', '1S', '1 Samuel'], ['2 Samuel', '2S', '2 Samuel'],
@@ -21,7 +24,7 @@ export const BOOKS = [
   ['1 Pierre', '1P', '1 Peter'], ['2 Pierre', '2P', '2 Peter'], ['1 Jean', '1Jn', '1 John'], ['2 Jean', '2Jn', '2 John'], ['3 Jean', '3Jn', '3 John'],
   ['Jude', 'Jude', 'Jude'], ['Apocalypse', 'Ap', 'Revelation'],
 ];
-export const bookName = (b, version = 'lsg') => (BOOKS[b - 1] || [])[version === 'kjv' ? 2 : 0] || '';
+export const bookName = (b, version = 'lsg') => (BOOKS[b - 1] || [])[isEn(version) ? 2 : 0] || '';
 
 const cache = new Map();
 export function loadBook(version, b) {
@@ -38,7 +41,7 @@ export function refLabel(version, b, c, verses) {
     if (v === prev + 1) { prev = v; continue; }
     parts.push(start === prev ? `${start}` : `${start}-${prev}`); start = prev = v;
   }
-  return `${bookName(b, version)} ${c}:${parts.join(',')}${version === 'kjv' ? ' (KJV)' : ''}`;
+  return `${bookName(b, version)} ${c}:${parts.join(',')}${TAG[version] || ''}`;
 }
 
 /** Retrouve un livre à partir d'un texte saisi (« jn », « jean », « 1 co »…). */

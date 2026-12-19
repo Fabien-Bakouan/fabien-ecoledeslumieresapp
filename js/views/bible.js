@@ -2,7 +2,7 @@ import { h, icon, toast, openModal } from '../util.js';
 import { dailyVerse, heroLights } from './home.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
-import { VERSIONS, SHORT, BOOKS, bookName, loadBook, refLabel, parseRef, searchBible } from '../bible.js';
+import { VERSIONS, SHORT, isEn, BOOKS, bookName, loadBook, refLabel, parseRef, searchBible } from '../bible.js';
 import { HIGHLIGHTS } from '../rich.js';
 import { LANG } from '../i18n.js';
 
@@ -30,7 +30,11 @@ export async function bibleView(ctx) {
   const page = h('article', { class: `bible-page rt-${prefs.theme}` });
   const progress = h('div', { class: 'bible-progress', 'aria-hidden': 'true' }, h('span'));
   const navBook = h('button', { class: 'bnp-btn', type: 'button', onclick: () => pickBook() });
-  const VER_INFO = { lsg: ['Louis Segond 1910', 'Français', 'La traduction française la plus lue, en langue classique.'], kjv: ['King James Version 1769', 'English', 'La Bible anglaise de référence.'] };
+  const VER_INFO = { lsg: ['Louis Segond 1910', 'Français', 'La traduction française la plus lue, en langue classique.'],
+    darby: ['Darby 1885', 'Français', 'Très proche du texte original, appréciée pour l\'étude.'],
+    martin: ['David Martin 1744', 'Français', 'Traduction protestante ancienne, au style solennel.'],
+    kjv: ['King James Version 1769', 'English', 'La Bible anglaise de référence.'] };
+  const CREDIT = { lsg: 'Bible Louis Segond 1910, domaine public.', darby: 'Bible J.N. Darby (1885), domaine public.', martin: 'Bible David Martin (1744), domaine public.', kjv: 'King James Version (1769), domaine public.' };
   const pickVersion = () => {
     const close = openModal('Choisir une version', h('div', { class: 'ver-list', role: 'listbox', 'aria-label': 'Versions de la Bible' },
       Object.keys(VERSIONS).map((k) => { const [name, lang, desc] = VER_INFO[k] || [VERSIONS[k], '', ''];
@@ -42,20 +46,20 @@ export async function bibleView(ctx) {
   const navVer = h('button', { class: 'bnp-btn ver', type: 'button', 'aria-haspopup': 'dialog', onclick: pickVersion });
   let turn = 0;
   const credit = h('p', { class: 'muted small center' });
-  const text = h('div', { class: 'bible-text', lang: version === 'kjv' ? 'en' : 'fr' });
+  const text = h('div', { class: 'bible-text', lang: isEn(version) ? 'en' : 'fr' });
   const results = h('div', { class: 'bible-results', hidden: true });
   const bar = h('div', { class: 'bible-bar', hidden: true });
   const prev = h('button', { class: 'btn', type: 'button', onclick: () => step(-1) }, icon('back'), 'Précédent');
   const next = h('button', { class: 'btn', type: 'button', onclick: () => step(1) }, 'Suivant', icon('chevron'));
 
   const paintBooks = () => bookSel.replaceChildren(
-    h('optgroup', { label: version === 'kjv' ? 'Old Testament' : 'Ancien Testament' }, BOOKS.slice(0, 39).map((_, i) => h('option', { value: i + 1 }, bookName(i + 1, version)))),
-    h('optgroup', { label: version === 'kjv' ? 'New Testament' : 'Nouveau Testament' }, BOOKS.slice(39).map((_, i) => h('option', { value: i + 40 }, bookName(i + 40, version)))));
+    h('optgroup', { label: isEn(version) ? 'Old Testament' : 'Ancien Testament' }, BOOKS.slice(0, 39).map((_, i) => h('option', { value: i + 1 }, bookName(i + 1, version)))),
+    h('optgroup', { label: isEn(version) ? 'New Testament' : 'Nouveau Testament' }, BOOKS.slice(39).map((_, i) => h('option', { value: i + 40 }, bookName(i + 40, version)))));
 
   async function load() {
     verSel.value = version; paintBooks(); bookSel.value = String(b);
-    text.setAttribute('lang', version === 'kjv' ? 'en' : 'fr');
-    credit.textContent = version === 'kjv' ? 'King James Version (1769), domaine public.' : 'Bible Louis Segond 1910, domaine public.';
+    text.setAttribute('lang', isEn(version) ? 'en' : 'fr');
+    credit.textContent = CREDIT[version] || '';
     text.replaceChildren(h('p', { class: 'muted' }, 'Chargement…'));
     try {
       const book = await loadBook(version, b);
@@ -149,7 +153,7 @@ export async function bibleView(ctx) {
       h('div', { class: 'bp-grid' }, BOOKS.slice(from - 1, to).map((_, i) => { const n = from + i; return h('button', { type: 'button', class: `bp-book k-${CAT(n)}`, 'aria-current': String(n === b), onclick: () => chapters(n) }, bookName(n, version)); })));
     const legend = h('div', { class: 'bp-legend' }, Object.entries(CAT_LABEL).map(([k, l]) => h('span', { class: `k-${k}` }, l)));
     const close = openModal('Choisir un livre', body, { wide: true });
-    body.replaceChildren(legend, books(1, 39, version === 'kjv' ? 'Old Testament' : 'Ancien Testament'), books(40, 66, version === 'kjv' ? 'New Testament' : 'Nouveau Testament'));
+    body.replaceChildren(legend, books(1, 39, isEn(version) ? 'Old Testament' : 'Ancien Testament'), books(40, 66, isEn(version) ? 'New Testament' : 'Nouveau Testament'));
     async function chapters(n) {
       const book = await loadBook(version, n).catch(() => null); if (!book) return;
       body.replaceChildren(h('div', { class: 'row between' }, h('strong', null, bookName(n, version)), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { close(); pickBook(); } }, icon('back'), 'Livres')),
