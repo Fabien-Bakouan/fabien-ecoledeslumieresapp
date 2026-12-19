@@ -533,7 +533,14 @@ a.conv:active { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 @keyframes pulse { 50% { opacity: .35; } }
 
 /* pièces jointes */
-.att-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.att-chips { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; max-width: 100%; }
+.chat-composer { grid-template-columns: minmax(0, 1fr); }
+.chat-composer > * { min-width: 0; }
+.att-chip { min-width: 0; }
+.att-chip .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-chip > :not(.grow) { flex-shrink: 0; }
+.file-card .grow { min-width: 0; }
+.att-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .att-chips:empty { display: none; }
 .att-chip { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .25rem .3rem .25rem .7rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .82rem; box-shadow: var(--shadow-sm); }
 .att-chip .ico { color: var(--primary); width: 16px; height: 16px; }

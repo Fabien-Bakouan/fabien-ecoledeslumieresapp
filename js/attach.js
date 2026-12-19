@@ -2,6 +2,9 @@ import { shrinkImage } from './image.js';
 import { h, icon, toast, fmtBytes, slug } from './util.js';
 import * as api from './api.js';
 
+// Nom lisible : décode les %20, %CC%81… que certains téléphones laissent dans le nom.
+export const niceName = (n) => { let s = String(n || ''); try { if (/%[0-9a-f]{2}/i.test(s)) s = decodeURIComponent(s); } catch {} return s.normalize('NFC'); };
+
 export const MAX_FILES = 3, MAX_BYTES = 50 * 1024 * 1024;
 let n = 0, playing = null;
 
@@ -24,8 +27,8 @@ export function attachPicker({ big = false } = {}) {
   const id = `att${++n}`, files = [];
   const list = h('div', { class: 'att-chips' });
   const paint = () => list.replaceChildren(...files.map((f, i) => h('span', { class: 'att-chip' }, icon(kindIcon(kindOf(f.type, f.name))),
-    h('span', { class: 'grow ell' }, f.name.startsWith('note-vocale') ? `Note vocale${f.dur ? ' · ' + fmtClock(f.dur) : ''}` : f.name), h('span', { class: 'muted' }, fmtBytes(f.size)),
-    h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${f.name}`, onclick: () => { files.splice(i, 1); paint(); } }, icon('x')))));
+    h('span', { class: 'grow ell' }, f.name.startsWith('note-vocale') ? `Note vocale${f.dur ? ' · ' + fmtClock(f.dur) : ''}` : niceName(f.name)), h('span', { class: 'muted' }, fmtBytes(f.size)),
+    h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${niceName(f.name)}`, onclick: () => { files.splice(i, 1); paint(); } }, icon('x')))));
   const add = (f) => {
     if (files.length >= MAX_FILES) { toast(`${MAX_FILES} fichiers au maximum par message.`, true); return false; }
     if (f.size > MAX_BYTES) { toast(`« ${f.name} » dépasse 50 Mo. Mets la vidéo sur YouTube (en « non répertorié ») et partage le lien.`, true); return true; }
@@ -46,7 +49,7 @@ export async function uploadAll(prefix, files) {
     const f = await shrinkImage(f0);
     const path = `${prefix}${crypto.randomUUID()}-${slug(f.name)}`;
     await api.uploadTo('chat', path, f);
-    out.push({ path, name: f.name, mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
+    out.push({ path, name: niceName(f.name), mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
   }
   return out;
 }
@@ -58,7 +61,7 @@ export async function uploadContent(prefix, files) {
     const f = await shrinkImage(f0);
     const path = `${prefix}/${crypto.randomUUID()}-${slug(f.name)}`;
     await api.uploadTo('content', path, f);
-    out.push({ path, name: f.name, mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
+    out.push({ path, name: niceName(f.name), mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
   }
   return out;
 }
@@ -125,7 +128,7 @@ export function mediaView(bucket, a, { large = false, download = true } = {}) {
     api.fileUrl(bucket, a.path).then((u) => { v.src = u + '#t=0.1'; }).catch(() => {});
   } else {
     box = h('div', { class: 'file-card' }, h('span', { class: 'file-ico ' + k }, icon(kindIcon(k))),
-      h('div', { class: 'grow' }, h('div', { class: 'ell strong' }, a.name || 'Document'), h('div', { class: 'muted small' }, [kindLabel(k), fmtBytes(a.size)].filter(Boolean).join(' · '))), actions);
+      h('div', { class: 'grow' }, h('div', { class: 'ell strong' }, niceName(a.name) || 'Document'), h('div', { class: 'muted small' }, [kindLabel(k), fmtBytes(a.size)].filter(Boolean).join(' · '))), actions);
   }
   if (!download && (k === 'pdf' || k === 'file')) {
     actions.prepend(openA); // lecture seule : on peut lire le document, sans bouton Télécharger
@@ -146,7 +149,7 @@ export function attachmentsView(list, bucket = 'chat', opts = {}) {
 export function attachmentChip(a) {
   if (!a) return null;
   const k = kindOf(a.mime, a.name);
-  return h('span', { class: 'att-tag ' + k }, icon(kindIcon(k)), k === 'audio' && a.dur ? `${kindLabel(k)} · ${fmtClock(a.dur)}` : k === 'file' || k === 'pdf' ? (a.name || kindLabel(k)) : kindLabel(k));
+  return h('span', { class: 'att-tag ' + k }, icon(kindIcon(k)), k === 'audio' && a.dur ? `${kindLabel(k)} · ${fmtClock(a.dur)}` : k === 'file' || k === 'pdf' ? (niceName(a.name) || kindLabel(k)) : kindLabel(k));
 }
 
 /* ------------------------------------------------------------------ */
@@ -211,7 +214,7 @@ function encodeWav(parts, inRate, outRate) {
 export function keptFiles(existing = []) {
   const keep = [...existing];
   const box = h('div', { class: 'att-chips' });
-  const paint = () => box.replaceChildren(...keep.map((x, i) => h('span', { class: 'att-chip' }, icon(kindIcon(kindOf(x.mime, x.name))), h('span', { class: 'grow ell' }, x.name),
+  const paint = () => box.replaceChildren(...keep.map((x, i) => h('span', { class: 'att-chip' }, icon(kindIcon(kindOf(x.mime, x.name))), h('span', { class: 'grow ell' }, niceName(x.name)),
     h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${x.name}`, onclick: () => { keep.splice(i, 1); paint(); } }, icon('x')))));
   paint();
   return { node: box, list: () => keep.slice() };
