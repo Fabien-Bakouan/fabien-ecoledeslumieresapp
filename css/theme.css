@@ -285,3 +285,12 @@ h1 { letter-spacing: -.02em; }
 .ib-btn:hover { background: #24328a; }
 .ib-link { color: #2f3fa6; }
 .ib-x { color: #5a4420; }
+
+/* Choix de la version de la Bible */
+.ver-list { display: grid; gap: .55rem; }
+.ver-opt { display: flex; align-items: center; gap: .8rem; text-align: left; width: 100%; padding: .8rem .9rem; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; transition: border-color .15s, background .15s, transform .12s; }
+.ver-opt:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); transform: translateY(-1px); }
+.ver-opt.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.ver-opt .block { display: block; margin-top: .15rem; }
+.ver-opt > .ico { color: var(--primary); width: 20px; height: 20px; flex: none; }
+.ver-badge { flex: none; width: 4.6rem; padding: .35rem .5rem; border-radius: 10px; background: var(--grad-primary, var(--primary)); color: #fff; font-weight: 800; font-size: .8rem; text-align: center; }

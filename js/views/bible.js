@@ -30,7 +30,16 @@ export async function bibleView(ctx) {
   const page = h('article', { class: `bible-page rt-${prefs.theme}` });
   const progress = h('div', { class: 'bible-progress', 'aria-hidden': 'true' }, h('span'));
   const navBook = h('button', { class: 'bnp-btn', type: 'button', onclick: () => pickBook() });
-  const navVer = h('button', { class: 'bnp-btn ver', type: 'button', onclick: () => { version = version === 'lsg' ? 'kjv' : 'lsg'; load(); } });
+  const VER_INFO = { lsg: ['Louis Segond 1910', 'Français', 'La traduction française la plus lue, en langue classique.'], kjv: ['King James Version 1769', 'English', 'La Bible anglaise de référence.'] };
+  const pickVersion = () => {
+    const close = openModal('Choisir une version', h('div', { class: 'ver-list', role: 'listbox', 'aria-label': 'Versions de la Bible' },
+      Object.keys(VERSIONS).map((k) => { const [name, lang, desc] = VER_INFO[k] || [VERSIONS[k], '', ''];
+        return h('button', { type: 'button', class: 'ver-opt' + (k === version ? ' on' : ''), role: 'option', 'aria-selected': String(k === version), onclick: () => { close(); if (k !== version) { version = k; load(); toast(`Version : ${name}`); } } },
+          h('span', { class: 'ver-badge' }, SHORT[k].split(' ')[0]),
+          h('span', { class: 'grow' }, h('strong', null, name), h('span', { class: 'muted small block' }, `${lang} · ${desc}`)),
+          k === version ? icon('check') : null); })));
+  };
+  const navVer = h('button', { class: 'bnp-btn ver', type: 'button', 'aria-haspopup': 'dialog', onclick: pickVersion });
   let turn = 0;
   const credit = h('p', { class: 'muted small center' });
   const text = h('div', { class: 'bible-text', lang: version === 'kjv' ? 'en' : 'fr' });
@@ -58,7 +67,7 @@ export async function bibleView(ctx) {
       title.textContent = `${bookName(b, version)} ${c}`;
       bookLabel.textContent = CAT_LABEL[CAT(b)] + (b <= 39 ? ' · Ancien Testament' : ' · Nouveau Testament');
       navBook.replaceChildren(icon('book'), `${bookName(b, version)} ${c}`, icon('chevron'));
-      navVer.replaceChildren(icon('layers'), SHORT[version]);
+      navVer.replaceChildren(icon('layers'), SHORT[version], icon('chevron'));
       prev.disabled = b === 1 && c === 1; next.disabled = b === 66 && c === book.length;
       sel.clear(); hl = new Map();
       paint();
