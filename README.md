@@ -31,6 +31,7 @@ confidentialite.html  politique de confidentialité publique (exigée par Google
 manifest.webmanifest  appli installable (PWA) : nom, icônes, couleurs
 sw.js                 service worker : notifications push (pas de cache hors ligne)
 version.json          numéro de version, à changer à chaque mise en ligne (voir §6)
+changelog.json        nouveautés montrées aux membres après une mise à jour (voir §6)
 LOGO.md               comment changer le logo
 assets/               logo (512 px), logo-192, favicon
 css/
@@ -182,8 +183,9 @@ GitHub Pages publie automatiquement la branche **`main`** (une à deux minutes a
 
 1. Faites vos changements et vérifiez-les en local.
 2. **Changez `version.json`** (par exemple `{"v":"20261219143000"}`, date et heure). Sans cela, l'appli installée sur les téléphones ne propose pas la mise à jour.
-3. `git commit` puis `git push origin main`.
-4. Vérifiez dans l'onglet **Actions** du dépôt que le déploiement « pages build and deployment » est vert.
+3. **Ajoutez les nouveautés** en tête de `changelog.json`, avec le **même `v`** que `version.json` : `{ "v": "…", "date": "AAAA-MM-JJ", "title": "…", "items": [["icône", "texte"], …] }`. Les icônes sont les noms de `ICONS` dans `js/util.js`. Les membres voient ces nouveautés dans le bandeau « Mettre à jour », puis une fois dans « Quoi de neuf ? » après la mise à jour. Une mise à jour sans entrée dans `changelog.json` n'affiche rien.
+4. `git commit` puis `git push origin main`.
+5. Vérifiez dans l'onglet **Actions** du dépôt que le déploiement « pages build and deployment » est vert.
 
 Pour revenir en arrière : `git revert <commit>` puis `git push`.
 

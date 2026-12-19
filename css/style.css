@@ -1123,3 +1123,16 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .rx-big { font-size: 1.3rem; }
 .msg-menu { min-width: 260px; }
 @media (max-width: 380px) { .rx-opt { width: 2rem; height: 2rem; font-size: 1.25rem; } .msg-menu { min-width: 236px; } }
+
+/* Nouveautés après une mise à jour */
+.news-hero { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 14%, var(--surface)), color-mix(in srgb, var(--gold, #d4a017) 16%, var(--surface))); }
+.news-hero p { margin: 0; font-weight: 700; }
+.news-spark { font-size: 1.6rem; animation: pop .5s ease both; }
+.news-list { display: grid; gap: 1rem; }
+.news-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-bottom: .4rem; }
+.news-items { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.news-items li { display: flex; gap: .7rem; align-items: flex-start; line-height: 1.45; animation: fadeUp .35s ease both; }
+.news-items li:nth-child(2) { animation-delay: .05s; } .news-items li:nth-child(3) { animation-delay: .1s; } .news-items li:nth-child(4) { animation-delay: .15s; } .news-items li:nth-child(5) { animation-delay: .2s; } .news-items li:nth-child(n+6) { animation-delay: .25s; }
+.news-ico { flex: none; width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+.news-ico .ico { width: 17px; height: 17px; }
+.news-link { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

@@ -30,7 +30,7 @@ import { LANG, setLang, startI18n } from './i18n.js';
 setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
 import { installView } from './views/install.js';
-import { startUpdates } from './updates.js';
+import { startUpdates, whatsNew } from './updates.js';
 import { themeSwitch, themeToggle } from './theme.js';
 import { registerSW, syncPush, forgetPushOnSignOut, enablePush, permission as pushPermission } from './push.js';
 
@@ -353,6 +353,7 @@ async function loadFor(session) {
   state.counters = {};
   try { state.marks = Object.fromEntries((await myMarks()).map((m) => [`${m.kind}:${m.ref_id}`, { pinned: m.pinned, starred: m.starred }])); } catch (e) { state.marks = {}; }
   renderShell(); route(); refreshCounters(); syncPush();
+  setTimeout(() => whatsNew().catch(() => {}), 1500);
 }
 
 /* Déconnexion : cet appareil cesse d'abord de recevoir les notifications de ce compte. */

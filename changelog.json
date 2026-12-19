@@ -1,0 +1,18 @@
+[
+  {
+    "v": "20261219141353",
+    "date": "2026-12-19",
+    "title": "Une grande mise à jour",
+    "items": [
+      ["moon", "Mode nuit : touche la lune en haut de l'écran. Couleurs plus riches et petites animations partout."],
+      ["book", "Nouvelle Bible : plus belle, choix du livre en couleurs, taille du texte, fond clair, sépia ou nuit, et un vrai menu pour choisir la version."],
+      ["feather", "La méditation du jour est mise en avant en haut de l'accueil, avec un badge « Nouveau »."],
+      ["chat", "Discussions : deux coches grises quand le message est reçu, bleues quand il est lu, micro bleu quand ton vocal est écouté. Tu peux couper les confirmations de lecture."],
+      ["heart", "Appui long sur un message ou un vocal : réagis avec un emoji, comme sur WhatsApp."],
+      ["image", "Posts : réagis avec un emoji, commente, réponds et aime les commentaires."],
+      ["users", "Groupes : la création d'un groupe se fait sur demande, validée par un administrateur."],
+      ["calendar", "Réunion du samedi : « Lien communiqué » s'affiche dès que le lien Meet est prêt."],
+      ["download", "Installation de l'appli plus simple, avec les étapes adaptées à ton téléphone."]
+    ]
+  }
+]
