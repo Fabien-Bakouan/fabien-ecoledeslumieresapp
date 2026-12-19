@@ -25,6 +25,7 @@ import { worshipView } from './views/worship.js';
 import { groupsView } from './views/groups.js';
 import { meditationsView } from './views/meditations.js';
 import { bibleVersePicker } from './bible.js';
+import { LANG, setLang, startI18n } from './i18n.js';
 setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
 
@@ -60,12 +61,15 @@ const ROUTES = [
 const TABS = [['accueil', 'Accueil', 'home'], ['reseau', 'Discussions', 'chat'], ['groupes', 'Groupes', 'users'], ['posts', 'Posts', 'image']];
 const SHELL = { viewEl: null, navEl: null, titleEl: null, token: 0 };
 
+const langSwitch = () => h('div', { class: 'lang-switch', role: 'group', 'aria-label': 'Langue' },
+  [['fr', 'Français'], ['en', 'English']].map(([k, l]) => h('button', { type: 'button', class: 'notr', 'aria-pressed': String(LANG === k), onclick: () => { if (LANG !== k) setLang(k); } }, l)));
+
 /* ------------------------------ écrans d'accès ------------------------------ */
 function gate(...content) {
   document.body.classList.remove('nav-open');
   clear(root).append(h('div', { class: 'gate' }, h('div', { class: 'gate-card' },
     h('img', { class: 'gate-logo', src: LOGO, alt: 'Logo de l\'École des Lumières' }),
-    h('h1', null, 'École des Lumières'), ...content)));
+    h('h1', null, 'École des Lumières'), ...content, langSwitch())));
 }
 
 function renderSetup() {
@@ -175,7 +179,7 @@ function renderShell() {
     h('div', { class: 'side-top' }, h('a', { class: 'brand', href: '#/accueil' }, h('img', { src: LOGO, alt: '' }), h('b', null, 'École des', h('br'), 'Lumières')),
       h('button', { class: 'icon-btn side-close', type: 'button', 'aria-label': 'Fermer le menu', onclick: () => toggle(false) }, icon('x'))),
     nav,
-    h('div', { class: 'side-foot' }, me, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => sb.auth.signOut() }, icon('logout'), 'Se déconnecter')));
+    h('div', { class: 'side-foot' }, me, langSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => sb.auth.signOut() }, icon('logout'), 'Se déconnecter')));
   const view = h('main', { id: 'main', tabindex: '-1' });
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
@@ -271,6 +275,7 @@ async function loadFor(session) {
 }
 
 async function boot() {
+  await startI18n().catch(() => {});
   if (!configured) { renderSetup(); return; }
   clear(root).append(loading());
   sb.auth.onAuthStateChange((event, session) => {

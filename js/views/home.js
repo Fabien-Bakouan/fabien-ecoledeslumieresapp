@@ -3,6 +3,7 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { TYPE_LABEL, MEETING_TYPES } from '../data.js';
 import { pageHead, pinButton, isPinned } from '../ui.js';
+import { LANG } from '../i18n.js';
 import { loadDaily, verseWeekCard, meditationDayCard } from './daily.js';
 import { kindOf, attachPicker, uploadContent, attachmentsView } from '../attach.js';
 
@@ -185,7 +186,22 @@ const VERSES = [
   ['Approchons-nous donc avec assurance du trône de la grâce.', 'Hébreux 4:16'],
   ['Je puis tout par celui qui me fortifie.', 'Philippiens 4:13'],
 ];
-export const verseOfDay = () => VERSES[Math.floor(Date.now() / 864e5) % VERSES.length];
+/* Mêmes versets en anglais (King James), dans le même ordre. */
+const VERSES_EN = [
+  ['Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.', 'Matthew 5:16'],
+  ['Thy word is a lamp unto my feet, and a light unto my path.', 'Psalm 119:105'],
+  ['The LORD is my light and my salvation; whom shall I fear?', 'Psalm 27:1'],
+  ['I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.', 'John 8:12'],
+  ['Behold, how good and how pleasant it is for brethren to dwell together in unity!', 'Psalm 133:1'],
+  ['Bear ye one another\'s burdens, and so fulfil the law of Christ.', 'Galatians 6:2'],
+  ['But the path of the just is as the shining light, that shineth more and more unto the perfect day.', 'Proverbs 4:18'],
+  ['Arise, shine; for thy light is come, and the glory of the LORD is risen upon thee.', 'Isaiah 60:1'],
+  ['For thou art my lamp, O LORD: and the LORD will lighten my darkness.', '2 Samuel 22:29'],
+  ['Walk as children of light: for the fruit of the Spirit is in all goodness and righteousness and truth.', 'Ephesians 5:8-9'],
+  ['Let us therefore come boldly unto the throne of grace.', 'Hebrews 4:16'],
+  ['I can do all things through Christ which strengtheneth me.', 'Philippians 4:13'],
+];
+export const verseOfDay = () => (LANG === 'en' ? VERSES_EN : VERSES)[Math.floor(Date.now() / 864e5) % VERSES.length];
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir'; };
 
 /* ---------------- vues ---------------- */
@@ -211,7 +227,7 @@ export async function homeView(ctx) {
   return h('div', { class: 'stack lg home' },
     h('section', { class: 'hello' },
       h('div', { class: 'hello-txt' }, h('p', { class: 'eyebrow' }, `${greet()} ${who}`), h('h1', null, 'Que ta lumière brille aujourd\'hui'),
-        h('blockquote', { class: 'verse-card' }, h('p', null, `« ${vt} »`), h('cite', null, vr))),
+        h('blockquote', { class: 'verse-card' }, h('p', null, LANG === 'en' ? `“${vt}”` : `« ${vt} »`), h('cite', null, vr))),
       h('span', { class: 'hello-sun', 'aria-hidden': 'true' })),
     h('nav', { class: 'tiles', 'aria-label': 'L\'essentiel' },
       tile('#/reunions', 't-blue', 'calendar', 'Réunions', upcoming.length ? `${upcoming.length} prévue${upcoming.length > 1 ? 's' : ''}` : 'Samedi soir', nextTxt),

@@ -867,3 +867,9 @@ details.card[open] > summary { margin-bottom: .7rem; }
 details.card { min-width: 0; overflow: hidden; }
 .modal-body .person { flex-wrap: wrap; }
 .modal-body .person .info { min-width: 120px; }
+
+/* ---------------- Étape 5 : choix de la langue ---------------- */
+.lang-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); margin: .4rem 0; }
+.lang-switch button { border: 0; background: transparent; color: var(--muted); font: 700 .8rem var(--font-body, inherit); padding: .3rem .75rem; border-radius: 999px; cursor: pointer; }
+.lang-switch button[aria-pressed=true] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+.gate-card .lang-switch { margin-top: 1rem; }

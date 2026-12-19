@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n.js';
 import { h, icon, toast, empty, confirmBox, fullName, norm, debounce } from '../util.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
@@ -11,10 +12,10 @@ const pairKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 export function shortWhen(d) {
   if (!d) return '';
   const x = new Date(d), now = new Date(), y = new Date(Date.now() - 864e5);
-  if (x.toDateString() === now.toDateString()) return x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  if (x.toDateString() === now.toDateString()) return x.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   if (x.toDateString() === y.toDateString()) return 'Hier';
-  if (now - x < 6 * 864e5) return x.toLocaleDateString('fr-FR', { weekday: 'short' });
-  return x.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  if (now - x < 6 * 864e5) return x.toLocaleDateString(LOCALE, { weekday: 'short' });
+  return x.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
 }
 
 export async function networkView(ctx) {

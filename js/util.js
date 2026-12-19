@@ -1,3 +1,4 @@
+import { LOCALE, LANG } from './i18n.js';
 import { TIMEZONE, TIMEZONE_LABEL, WEEKLY } from './config.js';
 
 /* ---------- DOM sûr : tout texte passe par createTextNode ---------- */
@@ -135,8 +136,8 @@ export function age(iso) {
   if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--;
   return a >= 0 && a < 130 ? a : null;
 }
-export const fmtDate = (iso) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-export const fmtShort = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+export const fmtDate = (iso) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export const fmtShort = (d) => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 export function fmtDuration(min) {
   if (!min) return 'Non précisée';
   if (min < 60) return `${min} min`;
@@ -145,7 +146,7 @@ export function fmtDuration(min) {
 }
 
 /* ---------- fuseau horaire de référence ---------- */
-const dtf = (tz, opts) => new Intl.DateTimeFormat('fr-FR', { timeZone: tz, ...opts });
+const dtf = (tz, opts) => new Intl.DateTimeFormat(LOCALE, { timeZone: tz, ...opts });
 function parts(ms, tz) {
   const o = {};
   for (const p of new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms))) o[p.type] = p.value;
@@ -174,7 +175,7 @@ export function dayParts(d, tz = TIMEZONE) {
 }
 export function fmtWhen(d, tz = TIMEZONE) {
   const s = dtf(tz, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  const t = dtf(tz, { hour: '2-digit', minute: '2-digit' }).format(d).replace(':', ' h ');
+  const t = dtf(tz, { hour: '2-digit', minute: '2-digit' }).format(d).replace(':', LANG === 'en' ? ':' : ' h ');
   return { date: s.charAt(0).toUpperCase() + s.slice(1), time: t };
 }
 /** Si l'appareil est dans un autre fuseau, renvoie l'heure locale de l'appareil, sinon null */
@@ -182,7 +183,7 @@ export function localHint(d) {
   const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (!local || offsetMs(d.getTime(), local) === offsetMs(d.getTime(), TIMEZONE)) return null;
   const sameDay = dtf(local, { dateStyle: 'short' }).format(d) === dtf(TIMEZONE, { dateStyle: 'short' }).format(d);
-  const t = dtf(local, { hour: '2-digit', minute: '2-digit' }).format(d).replace(':', ' h ');
+  const t = dtf(local, { hour: '2-digit', minute: '2-digit' }).format(d).replace(':', LANG === 'en' ? ':' : ' h ');
   return sameDay ? t : dtf(local, { weekday: 'short' }).format(d) + ' ' + t;
 }
 export const tzLabel = () => TIMEZONE_LABEL;
@@ -206,8 +207,8 @@ export const fmtBytes = (n) => !n ? '' : n < 1024 ? `${n} o` : n < 1048576 ? `${
 export function fmtDateTime(d) {
   const x = new Date(d), today = new Date();
   const sameDay = x.toDateString() === today.toDateString();
-  const t = x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
-  return sameDay ? `Aujourd'hui, ${t}` : `${x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}, ${t}`;
+  const t = x.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }).replace(':', LANG === 'en' ? ':' : ' h ');
+  return sameDay ? `Aujourd'hui, ${t}` : `${x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}, ${t}`;
 }
 /** Texte -> noeuds ; seuls les liens https:// deviennent cliquables. */
 export function linkify(text) {

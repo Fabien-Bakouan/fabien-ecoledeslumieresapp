@@ -3,9 +3,11 @@ import { state } from '../state.js';
 import * as api from '../api.js';
 import { VERSIONS, SHORT, BOOKS, bookName, loadBook, refLabel, parseRef, searchBible } from '../bible.js';
 import { HIGHLIGHTS } from '../rich.js';
+import { LANG } from '../i18n.js';
 
 const POS_KEY = 'edl-bible-pos';
-const readPos = () => { try { return { version: 'lsg', b: 43, c: 1, ...JSON.parse(localStorage.getItem(POS_KEY) || '{}') }; } catch { return { version: 'lsg', b: 43, c: 1 }; } };
+const DEF_V = LANG === 'en' ? 'kjv' : 'lsg';
+const readPos = () => { try { return { version: DEF_V, b: 43, c: 1, ...JSON.parse(localStorage.getItem(POS_KEY) || '{}') }; } catch { return { version: DEF_V, b: 43, c: 1 }; } };
 
 /** La Bible : lecture, recherche, surlignage, envoi d'un passage dans une méditation. */
 export async function bibleView(ctx) {

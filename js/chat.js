@@ -1,3 +1,4 @@
+import { LOCALE } from './i18n.js';
 import { h, icon, toast, confirmBox, openModal, fmtDateTime, linkify, fullName } from './util.js';
 import * as api from './api.js';
 import { state } from './state.js';
@@ -6,9 +7,9 @@ import { attachPicker, uploadAll, attachmentsView, attachmentChip, kindOf, media
 
 const EMOJIS = '🙏 ❤️ 🙌 ✝️ 🕊️ 📖 🔥 ✨ 🌟 💛 😀 😁 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😎 🤗 🤔 😮 😢 😭 😅 😌 🥹 😴 👍 👏 💪 🤝 👋 🙋 🎉 🎶 🎵 🎤 🎸 🥁 ⛪ 🕯️ 💡 🌅 🌿 🌹 ☀️ 🌈 💐 🍞 🍷 ✅ ❌ ⭐ 💯 ❓ ❗ 📌 📎 📅 ⏰ 📞 💬 🏠 🌍 🇧🇫 🇲🇦 🇫🇷'.split(' ');
 const dayLabel = (d) => { const x = new Date(d), t = new Date(), y = new Date(Date.now() - 864e5);
-  return x.toDateString() === t.toDateString() ? 'Aujourd\'hui' : x.toDateString() === y.toDateString() ? 'Hier' : x.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  return x.toDateString() === t.toDateString() ? 'Aujourd\'hui' : x.toDateString() === y.toDateString() ? 'Hier' : x.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }); };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const hhmm = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (d) => new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 /** Aperçu court d'un message : texte, ou « Photo », « Note vocale »… */
 export function messagePreview(m, max = 120) {

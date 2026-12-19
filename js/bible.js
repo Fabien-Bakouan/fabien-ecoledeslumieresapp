@@ -1,4 +1,5 @@
 import { h, icon, openModal, toast, norm } from './util.js';
+import { LANG } from './i18n.js';
 
 /* Bible intégrée : Louis Segond 1910 (français) et King James (anglais), toutes deux du domaine public.
    Un fichier par livre dans data/bible/<version>/<numéro>.json : [[verset1, verset2…], …chapitres]. */
@@ -68,7 +69,7 @@ export async function searchBible(version, q, { limit = 80, onProgress } = {}) {
 }
 
 /* ------------------------- sélecteur de versets (pour les éditeurs) ------------------------- */
-let lastPick = { version: 'lsg', b: 43, c: 3 };
+let lastPick = { version: LANG === 'en' ? 'kjv' : 'lsg', b: 43, c: 3 };
 export function bibleVersePicker(done) {
   let { version, b, c } = lastPick; const sel = new Set();
   const q = h('input', { type: 'search', id: 'bp-q', placeholder: 'Aller à… ex. Jean 3:16 ou Psaume 23', autocomplete: 'off' });

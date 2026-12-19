@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n.js';
 import { h, icon, toast, busy, empty, norm, fullName, fmtDate, debounce, age } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -88,7 +89,7 @@ export async function exportPanel() {
       await loadLib('pdf'); const { head, rows } = table();
       const doc = new window.jspdf.jsPDF({ orientation: head.length > 6 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
       doc.setFontSize(15); doc.text(title || 'Liste des membres', 40, 42);
-      doc.setFontSize(9); doc.setTextColor(110); doc.text(`${rows.length} membre(s) · exporté le ${new Date().toLocaleDateString('fr-FR')}`, 40, 58);
+      doc.setFontSize(9); doc.setTextColor(110); doc.text(`${rows.length} membre(s) · exporté le ${new Date().toLocaleDateString(LOCALE)}`, 40, 58);
       doc.autoTable({ head: [head], body: rows, startY: 72, styles: { fontSize: 8.5, cellPadding: 4 }, headStyles: { fillColor: [140, 95, 10] }, margin: { left: 40, right: 40 } });
       save(doc.output('blob'), fname('pdf'));
     },
@@ -103,7 +104,7 @@ export async function exportPanel() {
       const cell = (t, bold) => new D.TableCell({ children: [new D.Paragraph({ children: [new D.TextRun({ text: String(t), bold, size: 18 })] })], margins: { top: 40, bottom: 40, left: 80, right: 80 } });
       const t = new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ tableHeader: true, children: head.map((x) => cell(x, true)) }), ...rows.map((r) => new D.TableRow({ children: r.map((c) => cell(c, false)) }))] });
       const doc = new D.Document({ sections: [{ properties: { page: { size: { orientation: head.length > 6 ? D.PageOrientation.LANDSCAPE : D.PageOrientation.PORTRAIT } } },
-        children: [new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [new D.TextRun({ text: title || 'Liste des membres' })] }), new D.Paragraph({ children: [new D.TextRun({ text: `${rows.length} membre(s) · exporté le ${new Date().toLocaleDateString('fr-FR')}`, size: 18, color: '666666' })] }), t] }] });
+        children: [new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [new D.TextRun({ text: title || 'Liste des membres' })] }), new D.Paragraph({ children: [new D.TextRun({ text: `${rows.length} membre(s) · exporté le ${new Date().toLocaleDateString(LOCALE)}`, size: 18, color: '666666' })] }), t] }] });
       save(await D.Packer.toBlob(doc), fname('docx'));
     },
   };
@@ -126,5 +127,5 @@ export async function exportPanel() {
 export async function exportAuditPanel() {
   const rows = await api.exportAudit();
   const names = Object.fromEntries((await api.directory()).map((m) => [m.id, fullName(m)]));
-  return h('div', { class: 'stack' }, h('h2', null, 'Derniers exports'), rows.length ? rows.map((r) => h('div', { class: 'card small' }, `${new Date(r.exported_at).toLocaleString('fr-FR')} · ${names[r.exported_by] || 'Inconnu'} · ${r.nb} membre(s)`)) : h('p', { class: 'muted' }, 'Aucun export pour le moment.'));
+  return h('div', { class: 'stack' }, h('h2', null, 'Derniers exports'), rows.length ? rows.map((r) => h('div', { class: 'card small' }, `${new Date(r.exported_at).toLocaleString(LOCALE)} · ${names[r.exported_by] || 'Inconnu'} · ${r.nb} membre(s)`)) : h('p', { class: 'muted' }, 'Aucun export pour le moment.'));
 }
