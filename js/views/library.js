@@ -1,3 +1,4 @@
+import { shrinkImage } from '../image.js';
 import { h, icon, toast, busy, empty, openModal, confirmBox, fmtBytes, fmtShort, safeUrl, slug } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -60,7 +61,7 @@ export function editLibraryEntry(it, items, onDone) {
     err.textContent = ''; const t = title.value.trim(); if (!t) { err.textContent = 'Le titre est obligatoire.'; return; }
     const patch = { title: t, description: desc.value.trim() || null, folder: folder.value.trim() || null, updated_at: new Date().toISOString() };
     if (url) { const u = safeUrl(url.value); if (!u) { err.textContent = 'Le lien doit commencer par https://'; return; } patch.url = u; }
-    const nf = file && file.files[0];
+    const nf = file && file.files[0] ? await shrinkImage(file.files[0]) : null;
     if (nf && nf.size > MAX) { err.textContent = 'Ce fichier dépasse 50 Mo. Mets-le sur YouTube ou Drive, puis ajoute le lien.'; return; }
     try {
       if (nf) {
@@ -135,7 +136,8 @@ export function addLibraryForm(items, onDone) {
         const u = safeUrl(url.value); if (!u) { err.textContent = 'Le lien doit commencer par https://'; return; }
         await api.addLibraryItem({ title: t, description: desc.value.trim() || null, folder: folder.value.trim() || null, kind: 'link', url: u, created_by: state.userId });
       } else {
-        const f = file.files[0]; if (!f) { err.textContent = 'Choisis un fichier.'; return; }
+        const f0 = file.files[0]; if (!f0) { err.textContent = 'Choisis un fichier.'; return; }
+        const f = await shrinkImage(f0);
         if (f.size > MAX) { err.textContent = 'Ce fichier dépasse 50 Mo. Mets-le sur YouTube ou Drive, puis ajoute le lien.'; return; }
         save.lastChild.textContent = 'Envoi en cours…';
         const path = `${crypto.randomUUID()}-${slug(f.name)}`;

@@ -139,6 +139,7 @@ export async function adminView(ctx) {
   if (can('moderation')) defs.push(['reports', `Signalements${state.counters.reports ? ` (${state.counters.reports})` : ''}`, null, reportsPanel]);
   if (can('export')) defs.push(['export', 'Export', null, exportPanel]);
   if (sup) defs.push(['audit', 'Journal des exports', null, exportAuditPanel]);
+  if (sup) defs.push(['space', 'Espace utilisé', null, spacePanel]);
   let tab = (defs.find((d) => d[0] === 'req' && pending.length) || defs[0] || [])[0];
   const show = async () => {
     tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === tab)));
@@ -150,4 +151,28 @@ export async function adminView(ctx) {
   defs.forEach(([k, l]) => tabs.append(h('button', { type: 'button', role: 'tab', dataset: { k }, onclick: () => { tab = k; show(); } }, l)));
   if (!defs.length) panel.append(empty('Le fondateur ne t\'a pas encore accordé de droit particulier.')); else show();
   return h('div', { class: 'stack lg' }, pageHead('Administration', 'Gestion de l\'École selon tes droits.'), defs.length ? tabs : null, panel);
+}
+
+/* Espace utilisé : base de données et fichiers, comparés aux limites de l'offre gratuite Supabase. */
+const BUCKET_LABEL = { chat: 'Discussions, assistance, dons', content: 'Annonces, notifications, enseignements, louange', library: 'Posts et documents', avatars: 'Photos de profil', site: 'Affiche des dons' };
+const fmtBytes = (n) => !n ? '0 Mo' : n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} Go` : n >= 1048576 ? `${(n / 1048576).toFixed(n >= 104857600 ? 0 : 1)} Mo` : `${Math.max(1, Math.round(n / 1024))} Ko`;
+async function spacePanel() {
+  const u = await api.storageUsage();
+  const LIM_DB = 500 * 1024 * 1024, LIM_FILES = 1024 * 1024 * 1024;
+  const gauge = (label, used, lim, sub) => {
+    const pct = Math.min(100, Math.round((used / lim) * 1000) / 10);
+    const tone = pct >= 85 ? 'bad' : pct >= 60 ? 'mid' : 'ok';
+    return h('div', { class: 'card stack sm' }, h('div', { class: 'row between' }, h('strong', null, label), h('span', { class: 'muted small' }, `${fmtBytes(used)} sur ${fmtBytes(lim)}`)),
+      h('progress', { class: 'gauge ' + tone, max: 100, value: pct, 'aria-label': `${label} : ${pct} %` }), h('div', { class: 'muted small' }, `${pct} % utilisé${sub ? ' · ' + sub : ''}`));
+  };
+  const buckets = Object.entries(u.buckets || {}).sort((a, b) => b[1].bytes - a[1].bytes);
+  const high = (u.db_bytes / LIM_DB) > 0.7 || (u.files_bytes / LIM_FILES) > 0.7;
+  return h('div', { class: 'stack' },
+    gauge('Base de données (textes, messages, comptes)', u.db_bytes || 0, LIM_DB, `${u.members || 0} membres`),
+    gauge('Fichiers (photos, vidéos, documents, vocaux)', u.files_bytes || 0, LIM_FILES, `${u.files_count || 0} fichiers`),
+    buckets.length ? h('div', { class: 'card stack sm' }, h('strong', null, 'Détail des fichiers'),
+      ...buckets.map(([k, b]) => h('div', { class: 'row between' }, h('span', null, BUCKET_LABEL[k] || k), h('span', { class: 'muted small' }, `${fmtBytes(b.bytes)} · ${b.count} fichier${b.count > 1 ? 's' : ''}`)))) : null,
+    h('p', { class: high ? 'notice-warn' : 'hint' }, high
+      ? 'Tu approches de la limite de l\'offre gratuite. Pense à passer à Supabase Pro (environ 25 $ par mois) ou à supprimer d\'anciens fichiers lourds.'
+      : 'Limites de l\'offre gratuite Supabase. Les photos sont réduites automatiquement avant l\'envoi ; pour les longues vidéos, préfère un lien YouTube.'));
 }

@@ -1,3 +1,4 @@
+import { shrinkImage } from '../image.js';
 import { h, icon, toast, busy, openModal, linkify, slug, fmtDateTime, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -34,6 +35,7 @@ export async function donateView(ctx) {
         if (ms.some((m) => !m.label || !m.value)) { err.textContent = 'Chaque ligne a besoin d\'un intitulé et d\'un numéro.'; return; }
         let np = posterPath;
         if (newFile) {
+          newFile = await shrinkImage(newFile);
           if (newFile.size > 10 * 1024 * 1024) { err.textContent = 'L\'affiche dépasse 10 Mo.'; return; }
           np = `poster/${crypto.randomUUID()}-${slug(newFile.name)}`; await api.uploadTo('site', np, newFile);
         } else if (d.poster_path && rmBox.checked) np = null;

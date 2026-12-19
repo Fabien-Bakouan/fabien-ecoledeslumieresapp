@@ -7,6 +7,7 @@ export const LOCALE = LANG === 'en' ? 'en-GB' : 'fr-FR';
 export const setLang = (l) => { try { localStorage.setItem(KEY, l); } catch { /* */ } location.reload(); };
 
 let EN = null;
+const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
@@ -16,6 +17,9 @@ const PATTERNS = [
   [/^Note vocale$/, () => 'Voice note'],
   [/^(\d+) fichiers au maximum par message\.$/, (m) => `${m[1]} files maximum per message.`],
   [/^« (.+) » dépasse 50 Mo\.$/, (m) => `"${m[1]}" is larger than 50 MB.`],
+  [/^« (.+) » dépasse 50 Mo\. Mets la vidéo sur YouTube \(en « non répertorié »\) et partage le lien\.$/, (m) => `"${m[1]}" is larger than 50 MB. Put the video on YouTube (as "unlisted") and share the link.`],
+  [/^([\d.,]+) (Ko|Mo|Go) sur ([\d.,]+) (Ko|Mo|Go)$/, (m) => `${m[1]} ${UNIT[m[2]]} of ${m[3]} ${UNIT[m[4]]}`],
+  [/^([\d.,]+) % utilisé(.*)$/, (m) => `${m[1]}% used${tr(m[2])}`],
   [/^(\d+) messages épinglés$/, (m) => `${m[1]} pinned messages`],
   [/^Mis à jour le (.+)$/, (m) => `Updated on ${m[1]}`],
   [/^(.+) est approuvé\(e\)$/, (m) => `${m[1]} is approved`],

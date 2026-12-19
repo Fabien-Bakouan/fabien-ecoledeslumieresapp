@@ -941,3 +941,14 @@ details.card { min-width: 0; overflow: hidden; }
 .gift-note { margin: 0; white-space: pre-wrap; line-height: 1.5; }
 .gift-reply { display: flex; gap: .6rem; padding: .65rem .8rem; border-radius: 12px; background: var(--green-soft); line-height: 1.5; }
 .gift-reply > .ico { color: var(--ok); flex: none; margin-top: .15rem; }
+
+/* ---------- Espace utilisé ---------- */
+progress.gauge { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; border: 0; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+progress.gauge::-webkit-progress-bar { background: var(--surface-2); border-radius: 999px; }
+progress.gauge::-webkit-progress-value { border-radius: 999px; background: var(--ok); }
+progress.gauge::-moz-progress-bar { border-radius: 999px; background: var(--ok); }
+progress.gauge.mid::-webkit-progress-value { background: #e0a200; }
+progress.gauge.mid::-moz-progress-bar { background: #e0a200; }
+progress.gauge.bad::-webkit-progress-value { background: var(--danger); }
+progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
+.notice-warn { padding: .7rem .8rem; border-radius: 12px; background: color-mix(in srgb, #e0a200 14%, var(--surface)); line-height: 1.5; margin: 0; }

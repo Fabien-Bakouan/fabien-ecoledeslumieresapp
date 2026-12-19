@@ -239,3 +239,4 @@ export const reportGift = async (g) => ok(await sb.rpc('report_gift', { p_kind: 
 export const getGiftReports = async () => ok(await sb.rpc('get_gift_reports')) || [];
 export const confirmGift = async (id, reply) => ok(await sb.rpc('confirm_gift', { p_id: id, p_reply: reply }));
 export const deleteGiftReport = async (id) => ok(await sb.rpc('delete_gift_report', { p_id: id }));
+export const storageUsage = async () => ok(await sb.rpc('get_storage_usage')) || {};

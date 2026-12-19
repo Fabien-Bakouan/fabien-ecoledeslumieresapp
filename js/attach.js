@@ -1,3 +1,4 @@
+import { shrinkImage } from './image.js';
 import { h, icon, toast, fmtBytes, slug } from './util.js';
 import * as api from './api.js';
 
@@ -27,7 +28,8 @@ export function attachPicker({ big = false } = {}) {
     h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${f.name}`, onclick: () => { files.splice(i, 1); paint(); } }, icon('x')))));
   const add = (f) => {
     if (files.length >= MAX_FILES) { toast(`${MAX_FILES} fichiers au maximum par message.`, true); return false; }
-    if (f.size > MAX_BYTES) { toast(`« ${f.name} » dépasse 50 Mo.`, true); return true; }
+    if (f.size > MAX_BYTES) { toast(`« ${f.name} » dépasse 50 Mo. Mets la vidéo sur YouTube (en « non répertorié ») et partage le lien.`, true); return true; }
+    if (/^video\//.test(f.type || '') && f.size > 20 * 1024 * 1024) toast('Vidéo lourde : pour économiser l\'espace, tu peux aussi la mettre sur YouTube (en « non répertorié ») et partager le lien.');
     files.push(f); paint(); return true;
   };
   const input = h('input', { type: 'file', multiple: true, class: 'sr', id, onchange: () => { for (const f of input.files) if (!add(f)) break; input.value = ''; } });
@@ -40,7 +42,8 @@ export function attachPicker({ big = false } = {}) {
 /** Envoie les fichiers dans le stockage « chat » et renvoie la liste à enregistrer avec le message. */
 export async function uploadAll(prefix, files) {
   const out = [];
-  for (const f of files) {
+  for (const f0 of files) {
+    const f = await shrinkImage(f0);
     const path = `${prefix}${crypto.randomUUID()}-${slug(f.name)}`;
     await api.uploadTo('chat', path, f);
     out.push({ path, name: f.name, mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
@@ -51,7 +54,8 @@ export async function uploadAll(prefix, files) {
 /** Fichiers publiés par l'administration (annonces, notifications…) dans le stockage « content ». */
 export async function uploadContent(prefix, files) {
   const out = [];
-  for (const f of files) {
+  for (const f0 of files) {
+    const f = await shrinkImage(f0);
     const path = `${prefix}/${crypto.randomUUID()}-${slug(f.name)}`;
     await api.uploadTo('content', path, f);
     out.push({ path, name: f.name, mime: (f.type || '').split(';')[0], size: f.size, ...(f.dur ? { dur: f.dur } : {}) });
