@@ -1304,8 +1304,10 @@ html, body { overflow-x: clip; }
 
 /* ---------- Podcasts façon YouTube ---------- */
 .pod-card { padding-top: 0; overflow: hidden; }
-.pod-player { margin: 0 -.9rem; aspect-ratio: 16 / 9; background: #000; display: grid; }
-.pod-video, .pod-yt { width: 100%; height: 100%; border: 0; display: block; background: #000; object-fit: contain; }
+.pod-player { margin: 0 -.9rem; background: #000; display: block; position: relative; overflow: hidden; }
+.pod-video { display: block; width: 100%; height: auto; min-height: 200px; max-height: min(60vh, 520px); object-fit: contain; background: #000; margin: 0 auto; }
+.pod-player.yt { aspect-ratio: 16 / 9; }
+.pod-yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .pod-audio { margin: 0 -.9rem; padding: 1rem .9rem .8rem; display: grid; gap: .7rem; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 16%, var(--surface)), color-mix(in srgb, var(--gold) 14%, var(--surface))); }
 .pod-cover { display: flex; align-items: center; gap: .8rem; color: var(--primary); }
 .pod-cover > .ico { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-sm); flex: none; }
@@ -1334,3 +1336,6 @@ a.pod-title:hover { text-decoration: underline; }
 .pod-ttl { font-size: .92rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .home-pods .row.between a { font-weight: 700; font-size: .88rem; color: var(--primary); text-decoration: none; }
 .pod-thumb.audio .pod-play { display: none; }
+/* Dans la liste : cadre 16:9 compact (la vidéo entière, bandes noires si elle est verticale), le texte reste visible. */
+.pod-feed .pod-player { aspect-ratio: 16 / 9; }
+.pod-feed .pod-video { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; max-height: none; }

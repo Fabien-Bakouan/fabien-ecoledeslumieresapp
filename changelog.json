@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219201834",
+    "date": "2026-12-19",
+    "title": "Podcasts mieux affichés",
+    "items": [
+      [
+        "video",
+        "Podcasts : la vidéo entière tient dans un cadre compact, le titre, le texte et les réactions restent visibles"
+      ]
+    ]
+  },
+  {
     "v": "20261219201444",
     "date": "2026-12-19",
     "title": "Barre du bas figée et podcasts façon YouTube",

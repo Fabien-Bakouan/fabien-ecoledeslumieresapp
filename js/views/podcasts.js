@@ -27,7 +27,7 @@ export function podcastPlayer(p) {
     return h('div', { class: 'pod-player' }, v);
   }
   if (!a && yt) {
-    return h('div', { class: 'pod-player' }, h('iframe', { class: 'pod-yt', src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1`, title: p.title, loading: 'lazy', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
+    return h('div', { class: 'pod-player yt' }, h('iframe', { class: 'pod-yt', src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1`, title: p.title, loading: 'lazy', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
   }
   if (a) { // audio : une pochette et le lecteur
     return h('div', { class: 'pod-audio' }, h('div', { class: 'pod-cover', 'aria-hidden': 'true' }, icon('mic'), h('span', { class: 'pod-waves' }, ...Array.from({ length: 18 }, () => h('i')))), voicePlayer('content', a));
