@@ -11,6 +11,11 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^(Membres|Publications|Vie de l'École|Sécurité et assistance|Dons et réglages) · (\d+)$/, (m) => `${{ 'Membres': 'Members', 'Publications': 'Publications', "Vie de l'École": 'School life', 'Sécurité et assistance': 'Safety and support', 'Dons et réglages': 'Donations and settings' }[m[1]]} · ${m[2]}`],
+  [/^Révoquer les droits d'administrateur de (.+) \? Il restera membre du groupe\.$/, (m) => `Revoke ${m[1]}'s administrator rights? They will remain a member of the group.`],
+  [/^Nommer (.+) administrateur du groupe \? Il pourra inviter et retirer des membres, mais pas le créateur ni les autres administrateurs\.$/, (m) => `Make ${m[1]} a group administrator? They will be able to invite and remove members, but not the creator or other administrators.`],
+  [/^Révoquer (.+) comme sous-responsable \? Il restera membre de la commission\.$/, (m) => `Revoke ${m[1]} as deputy leader? They will remain a member of the commission.`],
+  [/^Nommer (.+) sous-responsable \? Il pourra gérer la commission avec le responsable, sans pouvoir retirer le responsable ni les autres sous-responsables\.$/, (m) => `Make ${m[1]} a deputy leader? They will be able to manage the commission with the leader, without being able to remove the leader or other deputy leaders.`],
   [/^Favoris \((\d+)\)$/, (m) => `Favourites (${m[1]})`],
   [/^Médias \((\d+)\)$/, (m) => `Media (${m[1]})`],
   [/^Fichiers \((\d+)\)$/, (m) => `Files (${m[1]})`],

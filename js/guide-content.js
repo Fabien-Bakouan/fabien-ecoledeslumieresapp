@@ -26,6 +26,8 @@ export const GUIDE = [
     p('Un administrateur n\'a aucun pouvoir par défaut. Le Fondateur lui coche, un par un, les droits qu\'il lui confie : valider les inscriptions, modifier les membres, programmer les réunions, publier des annonces, gérer les commissions, suivre les sujets de prière, modifier les réglages, exporter la liste des membres, gérer les documents, envoyer des messages privés, modifier les dons, modifier la présentation de l\'École, traiter l\'assistance. Le badge « Administrateur » est visible de tous.'),
     h3('Le responsable d\'une commission'),
     p('Chaque commission peut avoir un responsable. Il accepte ou refuse les demandes d\'adhésion, retire des personnes, épingle des messages pour tous, passe le groupe en « mode annonces » et supprime des messages du groupe. Le Fondateur et les administrateurs ayant le droit « commissions » ont les mêmes pouvoirs.'),
+    p('Le responsable peut nommer un ou plusieurs sous-responsables, qui gèrent la commission avec lui. Un sous-responsable ne peut ni retirer le responsable ni retirer un autre sous-responsable. Le Fondateur a le dernier mot sur le responsable et les sous-responsables.'),
+    p('Dans un groupe, le créateur peut nommer d\'autres administrateurs. Seul le créateur peut révoquer ou retirer un administrateur, et supprimer le groupe.'),
     h3('Les membres'),
     p('Chaque membre gère son profil, ses échanges, son réseau, ses épingles et ses favoris, et peut poster des sujets de prière.'),
   ] },

@@ -1245,3 +1245,15 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .ci-url { word-break: break-all; font-weight: 600; }
 .ci-empty { text-align: center; padding: 1.2rem .5rem; }
 .cs-actions { display: flex; align-items: center; gap: .1rem; }
+
+/* Autorisations par catégorie */
+.perm-cat { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: .45rem 0; overflow: hidden; }
+.perm-cat > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; padding: .75rem .9rem; font-weight: 700; min-height: 44px; }
+.perm-cat > summary::-webkit-details-marker { display: none; }
+.perm-cat > summary::after { content: '›'; font-size: 1.3rem; line-height: 1; color: var(--muted); transition: transform .15s; }
+.perm-cat[open] > summary::after { transform: rotate(90deg); }
+.perm-cat[open] > summary { border-bottom: 1px solid var(--line); }
+.pc-count { font-size: .8rem; font-weight: 700; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: .15rem .55rem; }
+.pc-count.on { color: var(--primary); }
+.perm-items { padding: .5rem .9rem .8rem; display: flex; flex-direction: column; gap: .25rem; }
+.perm-items > .btn { align-self: flex-start; margin-top: .35rem; }

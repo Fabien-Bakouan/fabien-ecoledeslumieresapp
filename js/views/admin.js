@@ -2,7 +2,7 @@ import { LOCALE } from '../i18n.js';
 import { loading, errorBox, h, icon, toast, busy, empty, fullName, norm, fmtShort, openModal, safeUrl, debounce, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { PERMS } from '../data.js';
+import { PERMS, PERM_GROUPS } from '../data.js';
 import { reportsPanel } from './reports.js';
 import { avatar, pageHead, groupAvatar } from '../ui.js';
 import { profileForm } from './profile.js';
@@ -12,6 +12,12 @@ import { freeSpaceCard } from './free-space.js';
 
 const STATUS = { pending: ['En attente', 'gold'], approved: ['Approuvé', 'ok'], rejected: ['Refusé', 'warn'] };
 const permLabel = Object.fromEntries(PERMS);
+// Résumé des droits d'un administrateur, rangé par catégorie
+const permSummary = (pm) => {
+  const out = PERM_GROUPS.map(([name, keys]) => [name, keys.filter((k) => pm[k])]).filter(([, ks]) => ks.length)
+    .map(([name, ks]) => h('span', { class: 'pill', title: ks.map((k) => permLabel[k]).join('\n') }, `${name} · ${ks.length}`));
+  return out.length ? out : [h('span', { class: 'pill' }, 'Aucun droit accordé')];
+};
 
 /** Fenêtre d'un membre : accès (selon tes droits) et, si tu en as le droit, toutes ses informations. */
 export async function openMemberEditor(id, onDone) {
@@ -29,11 +35,24 @@ export async function openMemberEditor(id, onDone) {
     const status = h('select', { id: 'ad-status' }, ['approved', 'pending', 'rejected'].map((s) => h('option', { value: s }, STATUS[s][0])));
     status.value = p.status;
     const perms = PERMS.map(([k, l]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: k, checked: !!(p.permissions || {})[k] }), l));
-    const permBox = h('fieldset', null, h('legend', null, 'Ce que cet administrateur peut faire'), perms,
+    const byKey = Object.fromEntries(perms.map((l) => [l.firstChild.value, l]));
+    const cats = PERM_GROUPS.map(([name, keys]) => {
+      const items = keys.map((k) => byKey[k]).filter(Boolean);
+      const count = h('span', { class: 'pc-count' });
+      const upd = () => { const n = items.filter((l) => l.firstChild.checked).length; count.textContent = `${n} / ${items.length}`; count.classList.toggle('on', n > 0); };
+      const toggleAll = h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { const on = !items.every((l) => l.firstChild.checked); items.forEach((l) => { l.firstChild.checked = on; }); upd(); } }, 'Tout cocher ou décocher');
+      items.forEach((l) => l.firstChild.addEventListener('change', upd)); upd();
+      const d = h('details', { class: 'perm-cat' }, h('summary', null, h('span', { class: 'grow' }, name), count), h('div', { class: 'perm-items' }, items, toggleAll));
+      d._upd = upd;
+      return d;
+    });
+    const refreshCounts = () => cats.forEach((d) => d._upd());
+    const permBox = h('fieldset', null, h('legend', null, 'Ce que cet administrateur peut faire'),
+      h('p', { class: 'hint' }, 'Touche une catégorie pour voir ses autorisations et les cocher.'), cats,
       h('p', { class: 'hint' }, 'Sans case cochée, il n\'a aucun pouvoir particulier.'));
     const all = h('div', { class: 'row' },
-      h('button', { class: 'btn sm', type: 'button', onclick: () => perms.forEach((l) => { l.firstChild.checked = true; }) }, 'Tout cocher'),
-      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => perms.forEach((l) => { l.firstChild.checked = false; }) }, 'Tout décocher'));
+      h('button', { class: 'btn sm', type: 'button', onclick: () => { perms.forEach((l) => { l.firstChild.checked = true; }); refreshCounts(); } }, 'Tout cocher'),
+      h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { perms.forEach((l) => { l.firstChild.checked = false; }); refreshCounts(); } }, 'Tout décocher'));
     permBox.insertBefore(all, permBox.children[1]);
     const sync = () => { permBox.hidden = role.value !== 'admin'; }; role.addEventListener('change', sync); sync();
     const btn = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(btn, async () => {
@@ -111,7 +130,7 @@ export async function adminView(ctx) {
       adm.map((x) => h('button', { type: 'button', class: 'person', onclick: () => openMemberEditor(x.id, refresh) }, avatar(x),
         h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(x)),
           h('div', { class: 'pills' }, x.is_super ? h('span', { class: 'pill gold' }, 'Fondateur : tous les droits')
-            : (PERMS.filter(([k]) => (x.permissions || {})[k]).map(([k]) => h('span', { class: 'pill' }, permLabel[k]))).concat(PERMS.some(([k]) => (x.permissions || {})[k]) ? [] : [h('span', { class: 'pill' }, 'Aucun droit accordé')]))))));
+            : permSummary(x.permissions || {}))))));
   };
 
   const settingsPanel = () => {

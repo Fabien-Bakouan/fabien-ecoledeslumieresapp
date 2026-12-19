@@ -185,6 +185,7 @@ export const sendGroupMessage = async (cid, body, attachments = []) => ok(await 
 export const pinGroupMessage = async (mid, pin) => ok(await sb.rpc('pin_group_message', { mid, pin }));
 export const decideRequest = async (cid, uid, approve) => ok(await sb.rpc('decide_commission_request', { cid, uid, approve }));
 export const removeCommissionMember = async (cid, uid) => ok(await sb.rpc('remove_commission_member', { cid, uid }));
+export const setCommissionSub = async (cid, uid, on) => ok(await sb.rpc('set_commission_sub', { cid, uid, p_on: on }));
 export const setCommissionLeader = async (cid, uid) => ok(await sb.rpc('set_commission_leader', { cid, uid }));
 export const setAnnounceOnly = async (cid, v) => ok(await sb.rpc('set_commission_announce_only', { cid, v }));
 

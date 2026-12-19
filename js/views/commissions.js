@@ -94,8 +94,23 @@ async function groupView(ctx, cid) {
       if (mine.length) body.append(h('div', { class: 'stack' }, h('strong', null, `Demandes (${mine.length})`), mine.map((r) => h('div', { class: 'row between card' }, fullName(r),
         h('div', { class: 'row' }, h('button', { class: 'btn primary sm', type: 'button', onclick: () => mgr(() => api.decideRequest(cid, r.user_id, true), 'Approuvé') }, 'Approuver'), h('button', { class: 'btn sm danger', type: 'button', onclick: () => mgr(() => api.decideRequest(cid, r.user_id, false), 'Refusé') }, 'Refuser'))))));
     }
-    body.append(h('div', { class: 'stack' }, h('strong', null, `Membres (${people.length})`), people.length ? people.map((p) => h('div', { class: 'person' }, avatar(p), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(p)), p.leader ? h('div', { class: 'sub' }, 'Responsable') : null),
-      mt.can_manage && p.id !== state.userId ? h('button', { class: 'btn sm ghost danger', type: 'button', onclick: async () => { if (await confirmBox(`Retirer ${fullName(p)} de la commission ?`, 'Retirer')) mgr(() => api.removeCommissionMember(cid, p.id), 'Membre retiré'); } }, 'Retirer') : null)) : [empty('Aucun membre.')]));
+    const top = !!(state.me.is_super || can('commissions'));
+    const lead = !!(mt.can_lead || top);
+    body.append(h('div', { class: 'stack' }, h('strong', null, `Membres (${people.length})`), people.length ? people.map((p) => {
+      const role = p.leader ? 'Responsable' : p.sub ? 'Sous-responsable' : null;
+      // Le responsable n'est retiré que par le Fondateur ; un sous-responsable seulement par le responsable ou le Fondateur.
+      const canRemove = mt.can_manage && p.id !== state.userId && (p.leader ? top : p.sub ? lead : true);
+      const subBtn = lead && !p.leader && p.id !== state.userId ? h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
+        if (await confirmBox(p.sub ? `Révoquer ${fullName(p)} comme sous-responsable ? Il restera membre de la commission.` : `Nommer ${fullName(p)} sous-responsable ? Il pourra gérer la commission avec le responsable, sans pouvoir retirer le responsable ni les autres sous-responsables.`, p.sub ? 'Révoquer' : 'Nommer'))
+          mgr(() => api.setCommissionSub(cid, p.id, !p.sub), p.sub ? 'N\'est plus sous-responsable' : 'Est maintenant sous-responsable');
+      } }, p.sub ? 'Révoquer sous-responsable' : 'Nommer sous-responsable') : null;
+      return h('div', { class: 'person' }, avatar(p), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(p)), role ? h('div', { class: 'sub' }, role) : null),
+        subBtn || canRemove ? h('div', { class: 'row wrap end' }, subBtn,
+          canRemove ? h('button', { class: 'btn sm ghost danger', type: 'button', onclick: async () => { if (await confirmBox(`Retirer ${fullName(p)} de la commission ?`, 'Retirer')) mgr(() => api.removeCommissionMember(cid, p.id), 'Membre retiré'); } }, 'Retirer') : null) : null);
+    }) : [empty('Aucun membre.')]));
+    if (mt.can_manage) body.append(h('p', { class: 'muted small' }, lead
+      ? 'Le responsable peut nommer un ou plusieurs sous-responsables parmi les membres, et révoquer leurs droits. Le Fondateur a le dernier mot sur le responsable et les sous-responsables.'
+      : 'Tu es sous-responsable : tu gères la commission avec le responsable. Seul le responsable ou le Fondateur peut retirer un sous-responsable ; seul le Fondateur peut retirer le responsable.'));
     const close = openModal(mt.can_manage ? `Paramètres · ${c.name}` : `Membres · ${c.name}`, body, { wide: true });
   };
   await chat.reload(true);

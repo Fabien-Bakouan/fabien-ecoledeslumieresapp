@@ -1,5 +1,24 @@
 [
   {
+    "v": "20261219175606",
+    "date": "2026-12-19",
+    "title": "Droits plus clairs",
+    "items": [
+      [
+        "shield",
+        "Administration : les autorisations des administrateurs sont rangées par catégorie. Touche une catégorie pour les voir et les cocher."
+      ],
+      [
+        "users",
+        "Groupes : le créateur peut nommer d’autres administrateurs. Lui seul peut révoquer ou retirer un administrateur, et supprimer le groupe."
+      ],
+      [
+        "star",
+        "Commissions : le responsable peut nommer des sous-responsables. Le Fondateur garde le dernier mot."
+      ]
+    ]
+  },
+  {
     "v": "20261219174526",
     "date": "2026-12-19",
     "title": "Correction",

@@ -128,6 +128,7 @@ async function groupChat(ctx, gid) {
   const g = groups.find((x) => x.id === gid && x.status === 'joined');
   if (!g) return h('div', { class: 'stack lg' }, empty('Ce groupe n\'existe plus, ou tu n\'en fais pas partie.'), h('a', { class: 'btn', href: '#/groupes' }, icon('back'), 'Mes groupes'));
   const admin = g.role === 'admin';
+  const owner = g.owner_id === state.userId;
   const chat = chatPanel({
     kind: 'mgroup', showSender: true, canModerate: admin || state.me.is_super || can('moderation'), canGroupPin: admin || state.me.is_super || can('moderation'), uploadPrefix: () => `mg/${gid}/`,
     load: async () => { const ms = await api.mgroupMessages(gid); await api.signedUrls(ms.map((m) => m.sender && m.sender.photo_path)); return ms; },
@@ -147,14 +148,25 @@ async function groupChat(ctx, gid) {
         h('div', { class: 'row end' }, h('button', { class: 'btn primary sm', type: 'button', onclick: () => { if (!pick.selected().length) return; act(() => api.inviteGroup(gid, pick.selected()), 'Invitations envoyées'); } }, icon('send'), 'Inviter')))));
     }
     body.append(h('div', { class: 'stack sm' }, h('strong', null, `Membres (${people.filter((p) => p.status === 'joined').length})`),
-      people.map((p) => h('div', { class: 'person' }, avatar(p), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(p)), h('div', { class: 'sub' }, p.status === 'invited' ? 'Invitation envoyée' : p.role === 'admin' ? 'Responsable du groupe' : 'Membre')),
-        admin && p.id !== state.userId ? h('div', { class: 'row' },
-          p.status === 'joined' ? h('button', { class: 'btn xs ghost', type: 'button', onclick: () => act(() => api.manageGroupMember(gid, p.id, p.role === 'admin' ? 'member' : 'admin'), p.role === 'admin' ? 'N\'est plus responsable' : 'Est maintenant responsable') }, p.role === 'admin' ? 'Retirer responsable' : 'Nommer responsable') : null,
-          h('button', { class: 'btn xs ghost danger', type: 'button', onclick: async () => { if (await confirmBox(`Retirer ${fullName(p)} du groupe ?`, 'Retirer')) act(() => api.manageGroupMember(gid, p.id, 'remove'), 'Retiré du groupe'); } }, p.status === 'invited' ? 'Annuler' : 'Retirer')) : null))));
+      people.map((p) => {
+        const isOwner = p.id === g.owner_id, isAdm = p.role === 'admin';
+        const label = p.status === 'invited' ? 'Invitation envoyée' : isOwner ? 'Créateur du groupe' : isAdm ? 'Administrateur' : 'Membre';
+        // Le créateur peut tout décider ; les autres administrateurs ne touchent ni au créateur ni aux administrateurs.
+        const canTouch = admin && p.id !== state.userId && !isOwner && (!isAdm || owner);
+        return h('div', { class: 'person' }, avatar(p), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(p)), h('div', { class: 'sub' }, label)),
+          canTouch ? h('div', { class: 'row' },
+            p.status === 'joined' ? (isAdm
+              ? h('button', { class: 'btn xs ghost', type: 'button', onclick: async () => { if (await confirmBox(`Révoquer les droits d'administrateur de ${fullName(p)} ? Il restera membre du groupe.`, 'Révoquer')) act(() => api.manageGroupMember(gid, p.id, 'member'), 'N\'est plus administrateur'); } }, 'Révoquer administrateur')
+              : h('button', { class: 'btn xs ghost', type: 'button', onclick: async () => { if (await confirmBox(`Nommer ${fullName(p)} administrateur du groupe ? Il pourra inviter et retirer des membres, mais pas le créateur ni les autres administrateurs.`, 'Nommer')) act(() => api.manageGroupMember(gid, p.id, 'admin'), 'Est maintenant administrateur'); } }, 'Nommer administrateur')) : null,
+            h('button', { class: 'btn xs ghost danger', type: 'button', onclick: async () => { if (await confirmBox(`Retirer ${fullName(p)} du groupe ?`, 'Retirer')) act(() => api.manageGroupMember(gid, p.id, 'remove'), 'Retiré du groupe'); } }, p.status === 'invited' ? 'Annuler' : 'Retirer')) : null);
+      })));
+    if (admin) body.append(h('p', { class: 'muted small' }, owner
+      ? 'Tu es le créateur : tu peux nommer d\'autres administrateurs, révoquer leurs droits ou les retirer. Toi seul peux supprimer le groupe.'
+      : 'Le créateur du groupe a le dernier mot : seul lui peut révoquer ou retirer un administrateur, et supprimer le groupe.'));
     body.append(h('div', { class: 'row wrap' },
       admin ? h('button', { class: 'btn sm', type: 'button', onclick: () => { close(); groupForm(g, ctx); } }, icon('edit'), 'Renommer') : null,
       h('button', { class: 'btn sm ghost danger', type: 'button', onclick: async () => { if (await confirmBox('Quitter ce groupe ? Tu ne verras plus ses messages.', 'Quitter')) act(() => api.leaveGroup(gid), 'Tu as quitté le groupe', () => { location.hash = '#/groupes'; }); } }, icon('logout'), 'Quitter le groupe'),
-      admin ? h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (await confirmBox('Supprimer définitivement ce groupe et tous ses messages pour tout le monde ?', 'Supprimer')) act(() => api.deleteGroup(gid), 'Groupe supprimé', () => { location.hash = '#/groupes'; }); } }, icon('trash'), 'Supprimer le groupe') : null));
+      owner ? h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (await confirmBox('Supprimer définitivement ce groupe et tous ses messages pour tout le monde ?', 'Supprimer')) act(() => api.deleteGroup(gid), 'Groupe supprimé', () => { location.hash = '#/groupes'; }); } }, icon('trash'), 'Supprimer le groupe') : null));
     const close = openModal(g.name, body, { wide: true });
   };
   await chat.reload(true);
