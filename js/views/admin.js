@@ -8,6 +8,7 @@ import { avatar, pageHead } from '../ui.js';
 import { profileForm } from './profile.js';
 import { staffPanel } from './staff.js';
 import { exportPanel, exportAuditPanel } from './export.js';
+import { freeSpaceCard } from './free-space.js';
 
 const STATUS = { pending: ['En attente', 'gold'], approved: ['Approuvé', 'ok'], rejected: ['Refusé', 'warn'] };
 const permLabel = Object.fromEntries(PERMS);
@@ -256,6 +257,7 @@ async function spacePanel() {
     gauge('Fichiers (photos, vidéos, documents, vocaux)', u.files_bytes || 0, LIM_FILES, `${u.files_count || 0} fichiers`),
     historyCard(hist, LIM_DB, LIM_FILES),
     alertCard(alert),
+    freeSpaceCard(),
     buckets.length ? h('div', { class: 'card stack sm' }, h('strong', null, 'Détail des fichiers'),
       ...buckets.map(([k, b]) => h('div', { class: 'row between' }, h('span', null, BUCKET_LABEL[k] || k), h('span', { class: 'muted small' }, `${fmtBytes(b.bytes)} · ${b.count} fichier${b.count > 1 ? 's' : ''}`)))) : null,
     h('p', { class: high ? 'notice-warn' : 'hint' }, high

@@ -114,6 +114,9 @@ export function voicePlayer(bucket, a, opts = {}) {
 export function mediaView(bucket, a, opts = {}) {
   const { large = false, download = true } = opts;
   const k = kindOf(a.mime, a.name);
+  // Fichier effacé par l'administration pour libérer de l'espace : le message reste, le fichier non.
+  if (a.expired || !a.path) return h('div', { class: 'file-card expired' }, h('span', { class: 'file-ico ' + k }, icon(kindIcon(k))),
+    h('div', { class: 'grow' }, h('div', { class: 'strong' }, 'Fichier expiré'), h('div', { class: 'muted small' }, [kindLabel(k), 'effacé pour libérer de l\'espace'].join(' · '))));
   if (k === 'audio') return voicePlayer(bucket, a, { onPlay: opts.onPlay });
   const openA = h('a', { class: 'btn xs ghost', target: '_blank', rel: 'noopener noreferrer', 'aria-disabled': 'true' }, icon('external'), 'Ouvrir');
   const dlA = h('a', { class: 'btn xs ghost', rel: 'noopener', 'aria-disabled': 'true' }, icon('download'), 'Télécharger');
@@ -151,6 +154,7 @@ export function attachmentsView(list, bucket = 'chat', opts = {}) {
 export function attachmentChip(a) {
   if (!a) return null;
   const k = kindOf(a.mime, a.name);
+  if (a.expired) return h('span', { class: 'att-tag ' + k }, icon(kindIcon(k)), 'Fichier expiré');
   return h('span', { class: 'att-tag ' + k }, icon(kindIcon(k)), k === 'audio' && a.dur ? `${kindLabel(k)} · ${fmtClock(a.dur)}` : k === 'file' || k === 'pdf' ? (niceName(a.name) || kindLabel(k)) : kindLabel(k));
 }
 

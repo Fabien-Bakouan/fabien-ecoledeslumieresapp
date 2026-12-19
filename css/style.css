@@ -1176,3 +1176,16 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .conv-menu { position: fixed; z-index: 70; min-width: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: .3rem; display: grid; }
 .conv { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .conv-hint { text-align: center; margin-top: -.2rem; }
+.file-card.expired { opacity: .75; border-style: dashed; }
+/* Libérer de l'espace */
+.fs-list { display: grid; gap: .35rem; max-height: 420px; overflow-y: auto; }
+.fs-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.fs-row.kept { opacity: .6; cursor: default; }
+.fs-row .file-ico { flex: none; }
+.fs-mid { min-width: 0; display: grid; gap: .1rem; }
+.fs-t, .fs-sub { display: block; overflow-wrap: anywhere; }
+.fs-right { display: grid; justify-items: end; gap: .2rem; }
+.fs-right .btn { padding-inline: .4rem; }
+.fs-size { font-weight: 700; white-space: nowrap; font-size: .85rem; }
+.fs-result { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.check-inline { display: inline-flex; align-items: center; gap: .2rem; margin-right: .6rem; }

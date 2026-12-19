@@ -286,3 +286,8 @@ export async function setMyBackground(kind, target, path) {
   else ok(await sb.from('chat_backgrounds').delete().eq('kind', kind).eq('target', String(target)));
 }
 export const setSharedBackground = async (kind, target, path) => ok(await sb.rpc('set_shared_background', { p_kind: kind, p_target: String(target), p_path: path }));
+
+/* ---- libérer de l'espace (Fondateur) ---- */
+export const bigFiles = async (olderDays = 0, kind = null, limit = 60) => ok(await sb.rpc('get_big_files', { p_limit: limit, p_older_days: olderDays, p_kind: kind })) || [];
+export const deleteFiles = async (ids) => ok(await sb.rpc('delete_files', { p_ids: ids }));
+export const cleanOldFiles = async (days, kinds, dry) => ok(await sb.rpc('clean_old_files', { p_days: days, p_kinds: kinds, p_dry: dry }));
