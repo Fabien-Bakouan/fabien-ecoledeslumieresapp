@@ -364,7 +364,8 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     ...EMOJI_CATS.map(([tab, name], i) => h('button', { type: 'button', role: 'tab', 'aria-label': name, title: name, onclick: (ev) => { ev.stopPropagation(); showCat(i); } }, tab)));
   const pop = h('div', { class: 'emoji-pop', hidden: true }, emoTabs, emoGrid);
   showCat(recentEmojis().length ? -1 : 0);
-  document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('.emoji-pop') && !e.target.closest('[aria-label=Emojis]')) pop.hidden = true; });
+  const offDoc = new AbortController();
+  document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('.emoji-pop') && !e.target.closest('[aria-label=Emojis]')) pop.hidden = true; }, { signal: offDoc.signal });
   const fileIn = h('input', { type: 'file', multiple: true, class: 'sr', onchange: () => { for (const f of fileIn.files) { if (!picker.add(f)) break; } fileIn.value = ''; paintSendMic(); } });
   const clip = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Joindre une photo, une vidéo ou un document', onclick: () => fileIn.click() }, icon('paperclip'));
   const recBar = h('div', { class: 'rec-bar', hidden: true });
@@ -391,6 +392,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     recBar.hidden = false; row.hidden = true;
   }
   async function doSend() {
+    if (sendBtn.disabled) return;
     const body = text.value.trim(), files = picker.files(); if (!body && !files.length) return;
     sendBtn.disabled = true; node.classList.add('sending');
     try {
@@ -405,7 +407,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     composer.replaceChildren(replyBar, pop, picker.list, recBar, row); paintSendMic();
   }
   paintComposer();
-  const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); if (rec) { try { rec.r.cancel(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
+  const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); offDoc.abort(); if (rec) { try { rec.r.cancel(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
   /* Favoris, médias, fichiers et liens de cette discussion */
   function openInfo(startTab = 'star') {
     const live = msgs.filter((m) => !m.deleted);

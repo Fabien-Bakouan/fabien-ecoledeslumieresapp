@@ -63,7 +63,7 @@ export async function noticesView(ctx) {
       h('div', { class: 'act-list' }, acts.slice(0, 25).map((a) => {
         const [ic, tone] = ACT[a.kind] || ['bell', 't-gold'];
         const isNew = newActs.includes(a);
-        return h('a', { class: 'act' + (isNew ? ' new' : ''), href: a.url || '#/accueil' },
+        return h('a', { class: 'act' + (isNew ? ' new' : ''), href: /^#\/[\w\/-]*$/.test(a.url || '') ? a.url : '#/accueil' },
           h('span', { class: `act-ico ${tone}` }, icon(ic)),
           h('span', { class: 'grow' }, h('span', { class: 'act-title' }, a.title), a.body ? h('span', { class: 'act-body' }, a.body) : null,
             h('span', { class: 'act-when' }, fmtDateTime(a.created_at))),

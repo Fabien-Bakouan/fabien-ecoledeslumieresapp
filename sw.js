@@ -11,7 +11,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET' || r.headers.has('range') || r.destination !== 'image') return;
   const u = new URL(r.url);
-  if (!u.hostname.endsWith('.supabase.co') || !u.pathname.startsWith('/storage/v1/object/')) return;
+  if (u.hostname !== 'goccsmugyxyygcpqhfhq.supabase.co' || !u.pathname.startsWith('/storage/v1/object/')) return;
   const key = u.origin + u.pathname.replace('/object/sign/', '/object/');
   e.respondWith((async () => {
     const cache = await caches.open(IMG_CACHE);

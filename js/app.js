@@ -1,6 +1,6 @@
 import { configured, sb, getProfile, updateProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, LOGO } from './config.js';
-import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh } from './util.js';
+import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh, confirmBox } from './util.js';
 import { state, can } from './state.js';
 import { avatar, joinContactCard } from './ui.js';
 import { homeView, meetingsView, announcementsView } from './views/home.js';
@@ -119,10 +119,12 @@ function renderAuth(message, startTab = 'in') {
     const f = h('form', { class: 'form', novalidate: true },
       h('div', { class: 'field' }, h('label', { for: 'li-email' }, 'Adresse e-mail'), email),
       h('div', { class: 'field' }, h('label', { for: 'li-pass' }, 'Mot de passe'), pass),
-      go, h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+      go, h('button', { class: 'btn ghost sm', type: 'button', onclick: async (ev) => {
         msg.textContent = ''; if (!email.value.trim()) { msg.textContent = 'Saisis d\'abord ton e-mail.'; return; }
-        const { error } = await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname });
-        if (error) msg.textContent = frError(error); else info.textContent = 'Si un compte existe, un e-mail de réinitialisation vient d\'être envoyé.';
+        await busy(ev.currentTarget, async () => {
+          const { error } = await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname });
+          if (error) msg.textContent = frError(error); else info.textContent = 'Si un compte existe, un e-mail de réinitialisation vient d\'être envoyé.';
+        });
       } }, 'Mot de passe oublié ?'));
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); msg.textContent = '';
@@ -150,7 +152,7 @@ function renderAuth(message, startTab = 'in') {
       ev.preventDefault(); msg.textContent = '';
       if (!nom.value.trim()) { msg.textContent = 'Le nom est obligatoire : écris ton nom de famille dans la case « Nom ».'; nom.focus(); return; }
       if (!pre.value.trim()) { msg.textContent = 'Le prénom est obligatoire.'; pre.focus(); return; }
-      if (nom.value.trim().toLowerCase() === pre.value.trim().toLowerCase()) { msg.textContent = 'Le nom et le prénom sont identiques : mets ton nom de famille dans « Nom » et ton prénom dans « Prénom(s) ».'; return; }
+      if (nom.value.trim().toLowerCase() === pre.value.trim().toLowerCase() && !(await confirmBox('Ton nom et ton prénom sont identiques. Est-ce bien correct ? (Mets ton nom de famille dans « Nom » et ton prénom dans « Prénom(s) ».)', 'Oui, c\'est correct'))) return;
       if (!email.value.trim()) { msg.textContent = 'Remplis ton e-mail.'; email.focus(); return; }
       if (pass.value.length < 8) { msg.textContent = 'Le mot de passe doit faire au moins 8 caractères.'; return; }
       if (!ok.checked) { msg.textContent = 'Coche la case pour accepter la politique de confidentialité et le règlement.'; return; }
@@ -269,7 +271,9 @@ function renderShell() {
     tabs,
     h('div', { class: 'scrim', onclick: () => toggle(false), hidden: true })));
   const scrim = root.querySelector('.scrim');
-  new MutationObserver(() => { scrim.hidden = !document.body.classList.contains('nav-open'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (SHELL.mo) SHELL.mo.disconnect();
+  SHELL.mo = new MutationObserver(() => { scrim.hidden = !document.body.classList.contains('nav-open'); });
+  SHELL.mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   SHELL.viewEl = view; SHELL.navEl = nav; SHELL.titleEl = title; SHELL.paintMe = paintMe; SHELL.tabsEl = tabs; SHELL.menuDot = root.querySelector('.topbar .dot'); SHELL.bellCount = bell.querySelector('.tab-count');
   paintMe(); paintNav();
 }
@@ -358,7 +362,7 @@ function identityGate(me, session) {
     const sel = ba.map((l) => l.firstChild).find((i) => i.checked);
     if (!n) { msg.textContent = 'Le nom est obligatoire : écris ton nom de famille dans la case « Nom ».'; nom.focus(); return; }
     if (!p) { msg.textContent = 'Le prénom est obligatoire.'; pre.focus(); return; }
-    if (n.toLowerCase() === p.toLowerCase()) { msg.textContent = 'Le nom et le prénom sont identiques : mets ton nom de famille dans « Nom » et ton prénom dans « Prénom(s) ».'; return; }
+    if (n.toLowerCase() === p.toLowerCase() && !(await confirmBox('Ton nom et ton prénom sont identiques. Est-ce bien correct ? (Mets ton nom de famille dans « Nom » et ton prénom dans « Prénom(s) ».)', 'Oui, c\'est correct'))) return;
     if (!sel) { msg.textContent = 'Indique si tu es né(e) de nouveau : cette réponse est obligatoire.'; return; }
     try {
       await busy(save, () => updateProfile(me.id, { nom: n, prenoms: p, born_again: sel.value }));
@@ -397,6 +401,8 @@ async function loadFor(session) {
 async function signOutHere() { await forgetPushOnSignOut(); sb.auth.signOut(); }
 
 async function boot() {
+  // Anti « clickjacking » : le site refuse d'être affiché caché dans la page d'un autre site.
+  if (window.top !== window.self) { document.body.textContent = ''; try { window.top.location = location.href; } catch { /* navigation bloquée : la page reste vide */ } return; }
   registerSW();
   startUpdates();
   await startI18n().catch(() => {});
@@ -407,7 +413,7 @@ async function boot() {
       if (event === 'PASSWORD_RECOVERY') { state.session = session; state.recovery = true; renderRecovery(); return; }
       if (state.recovery) return;
       const id = session ? session.user.id : null;
-      if (event === 'SIGNED_OUT' || id !== state.userId) loadFor(session);
+      if (event === 'SIGNED_OUT' || id !== state.userId) { if (self.caches) caches.delete('edl-photos-v1').catch(() => {}); loadFor(session); }
     }, 0);
   });
 }

@@ -118,7 +118,7 @@ button { font-family: inherit; }
 .round-btn { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--green); color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; box-shadow: 0 4px 12px -4px var(--green); transition: transform .12s; }
 .round-btn:active { transform: scale(.92); }
 .round-btn[disabled] { opacity: .6; }
-.linklike { background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; font: inherit; cursor: pointer; }
+.linklike { display: inline; text-align: inherit; background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; font: inherit; cursor: pointer; }
 .row { display: flex; gap: .55rem; flex-wrap: wrap; align-items: center; }
 .row.nowrap { flex-wrap: nowrap; }
 .row.end { justify-content: flex-end; }

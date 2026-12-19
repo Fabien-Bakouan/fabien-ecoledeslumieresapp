@@ -28,7 +28,7 @@ export function exportWord(doc) {
 
 let pdfLib;
 const loadPdf = () => pdfLib || (pdfLib = new Promise((ok, ko) => {
-  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
+  const s = document.createElement('script'); s.src = 'js/vendor/html2pdf.bundle.min.js';
   s.onload = () => ok(window.html2pdf); s.onerror = () => { pdfLib = null; ko(new Error('Impossible de préparer le PDF. Vérifie ta connexion.')); }; document.head.append(s);
 }));
 export async function exportPdf(doc) {
