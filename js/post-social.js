@@ -4,7 +4,7 @@ import { state, can } from './state.js';
 import * as api from './api.js';
 import { avatar } from './ui.js';
 
-export const REACTIONS = [['👍', 'J\'aime'], ['❤️', 'J\'adore'], ['🙏', 'Amen'], ['🔥', 'Puissant'], ['😂', 'Drôle'], ['😮', 'Waouh'], ['😢', 'Triste'], ['👎', 'Je n\'aime pas']];
+export const REACTIONS = [['👍', 'J\'aime'], ['❤️', 'Avec amour'], ['🙏', 'Amen'], ['🔥', 'Puissant'], ['😂', 'Drôle'], ['😮', 'Waouh'], ['😢', 'Triste'], ['👎', 'Je n\'aime pas']];
 const label = (e) => (REACTIONS.find((r) => r[0] === e) || [e, 'J\'aime'])[1];
 const canModerate = () => !!(state.me.is_super || can('moderation') || can('documents'));
 
