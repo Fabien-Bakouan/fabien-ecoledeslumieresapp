@@ -3,62 +3,124 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { backButton } from '../ui.js';
 import { richEditor, renderRich, richToText } from '../rich.js';
-import { attachPicker, uploadContent, attachmentsView, keptFiles, kindOf } from '../attach.js';
+import { attachPicker, uploadContent, attachmentsView, keptFiles, kindOf, voicePlayer } from '../attach.js';
+import { socialBar } from '../post-social.js';
 
 let query = '', hostFilter = '';
 const kinds = (p) => { const k = new Set((p.attachments || []).map((a) => kindOf(a.mime, a.name))); if (p.link) k.add('link'); return k; };
-const KIND = { video: ['video', 'Vidéo'], audio: ['mic', 'Audio'], link: ['link', 'Lien'] };
 
-/** Podcasts : épisodes audio ou vidéo publiés par les administrateurs autorisés. Pas de limite de durée. */
+/* Identifiant d'une vidéo YouTube à partir d'un lien (watch, youtu.be, shorts, live, embed). */
+export function youtubeId(url) {
+  const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+const fmtDur = (s) => { if (!isFinite(s) || s <= 0) return ''; s = Math.round(s); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60; return (hh ? `${hh}:${String(mm).padStart(2, '0')}` : String(mm)) + ':' + String(ss).padStart(2, '0'); };
+const mainMedia = (p) => (p.attachments || []).find((a) => !a.expired && a.path && kindOf(a.mime, a.name) === 'video') || (p.attachments || []).find((a) => !a.expired && a.path && kindOf(a.mime, a.name) === 'audio');
+const when = (p) => (p.episode_on ? fmtDate(p.episode_on) : fmtShort(p.published_at));
+
+/** Le lecteur d'un podcast, comme sur YouTube : la vidéo elle-même, pas un simple lien. */
+export function podcastPlayer(p) {
+  const a = mainMedia(p), dl = p.allow_download !== false, yt = youtubeId(p.link);
+  if (a && kindOf(a.mime, a.name) === 'video') {
+    const v = h('video', { controls: true, playsinline: true, 'webkit-playsinline': true, preload: 'metadata', class: 'pod-video', controlslist: dl ? null : 'nodownload', oncontextmenu: dl ? null : (e) => e.preventDefault() });
+    api.fileUrl('content', a.path).then((u) => { v.src = u + '#t=0.5'; }).catch(() => {});
+    return h('div', { class: 'pod-player' }, v);
+  }
+  if (!a && yt) {
+    return h('div', { class: 'pod-player' }, h('iframe', { class: 'pod-yt', src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1`, title: p.title, loading: 'lazy', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
+  }
+  if (a) { // audio : une pochette et le lecteur
+    return h('div', { class: 'pod-audio' }, h('div', { class: 'pod-cover', 'aria-hidden': 'true' }, icon('mic'), h('span', { class: 'pod-waves' }, ...Array.from({ length: 18 }, () => h('i')))), voicePlayer('content', a));
+  }
+  return null;
+}
+
+function podcastCard(p, social, ctx, { full = false } = {}) {
+  const editor = can('podcasts'), dl = p.allow_download !== false;
+  const link = p.link && safeUrl(p.link), yt = youtubeId(p.link), main = mainMedia(p);
+  const others = (p.attachments || []).filter((a) => a !== main);
+  const bodyTxt = richToText(p.body);
+  let body = null;
+  if (bodyTxt) {
+    if (full) body = renderRich(p.body);
+    else {
+      const short = bodyTxt.length > 220;
+      const txt = h('p', { class: 'post-text pod-desc' + (short ? ' clamp' : '') }, bodyTxt);
+      body = short ? h('div', null, txt, h('button', { type: 'button', class: 'linkish small', onclick: (e) => { txt.classList.remove('clamp'); e.currentTarget.remove(); } }, 'Afficher plus')) : txt;
+    }
+  }
+  const tools = editor ? h('div', { class: 'post-tools' },
+    h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Modifier', onclick: () => podcastForm(p, ctx) }, icon('edit')),
+    h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Supprimer', onclick: async () => { if (await confirmBox(`Supprimer le podcast « ${p.title} » ?`, 'Supprimer')) { try { await api.deletePodcast(p.id); toast('Podcast supprimé'); if (full) location.hash = '#/podcasts'; else ctx.rerender(); } catch (e) { toast(e.message, true); } } } }, icon('trash'))) : null;
+  const card = h('article', { class: 'post pod-card has-media' },
+    podcastPlayer(p),
+    h('div', { class: 'post-head' },
+      h('span', { class: 'pod-badge', 'aria-hidden': 'true' }, icon(kinds(p).has('video') || yt ? 'video' : 'mic')),
+      h('div', { class: 'grow' },
+        full ? h('h1', { class: 'pod-title' }, p.title) : h('a', { class: 'pod-title', href: `#/podcasts/${p.id}` }, p.title),
+        h('div', { class: 'muted small' }, [p.host, when(p)].filter(Boolean).join(' · '))),
+      tools),
+    body,
+    others.length ? attachmentsView(others, 'content', { download: dl }) : null,
+    link && !(yt && !main) ? h('a', { class: 'file-card', href: link, target: '_blank', rel: 'noopener noreferrer' }, h('span', { class: 'file-ico link' }, icon(yt ? 'video' : 'link')),
+      h('div', { class: 'grow' }, h('div', { class: 'strong ell' }, yt ? 'Regarder sur YouTube' : /spotify|soundcloud|deezer/.test(link) ? 'Écouter le podcast' : 'Ouvrir le lien'), h('div', { class: 'muted small ell' }, link))) : null,
+  );
+  card.append(socialBar(p, social && social[p.id]));
+  return card;
+}
+
+/** Podcasts : chaque épisode s'affiche directement avec sa vidéo, ses réactions et ses commentaires. */
 export async function podcastsView(ctx) {
   const all = await api.listPodcasts();
-  if (ctx.param) { const p = all.find((x) => x.id === ctx.param); return p ? detail(ctx, p) : h('div', { class: 'stack lg' }, backButton('#/podcasts'), h('div', { class: 'empty' }, 'Ce podcast n\'existe plus.')); }
+  const social = await api.postSocial(all.map((p) => p.id)).catch(() => ({}));
+  if (ctx.param) {
+    const p = all.find((x) => x.id === ctx.param);
+    if (!p) return h('div', { class: 'stack lg' }, backButton('#/podcasts'), h('div', { class: 'empty' }, 'Ce podcast n\'existe plus.'));
+    const more = all.filter((x) => x.id !== p.id).slice(0, 6);
+    return h('div', { class: 'stack lg pod-page' }, backButton('#/podcasts'), podcastCard(p, social, ctx, { full: true }),
+      more.length ? h('section', { class: 'stack' }, h('h2', { class: 'section-label' }, 'Autres épisodes'), podcastShelf(more)) : null);
+  }
   const editor = can('podcasts');
   const hosts = [...new Set(all.map((p) => p.host).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const list = h('div', { class: 'teach-list' });
+  const feed = h('div', { class: 'feed pod-feed' });
   const q = h('input', { type: 'search', placeholder: 'Rechercher un épisode…', 'aria-label': 'Rechercher', value: query });
   const hostSel = h('select', { 'aria-label': 'Animateur' }, h('option', { value: '' }, 'Tous les animateurs'), hosts.map((s) => h('option', { value: s, selected: s === hostFilter }, s)));
   const paint = () => {
     const n = norm(query);
     const rows = all.filter((p) => (!hostFilter || p.host === hostFilter) && (!n || norm(`${p.title} ${p.host} ${richToText(p.body)}`).includes(n)));
-    list.replaceChildren(...(rows.length ? rows.map((p) => h('a', { class: 'teach-card', href: `#/podcasts/${p.id}` },
-      h('span', { class: 'teach-ico pod-ico' }, icon(kinds(p).has('video') ? 'video' : 'mic')),
-      h('div', { class: 'grow' },
-        h('strong', null, p.title),
-        h('div', { class: 'muted small' }, [p.host, p.episode_on ? fmtDate(p.episode_on) : `publié le ${fmtShort(p.published_at)}`].filter(Boolean).join(' · ')),
-        h('div', { class: 'pills' }, [...kinds(p)].filter((k) => KIND[k]).map((k) => h('span', { class: 'pill xs' }, icon(KIND[k][0]), KIND[k][1])))),
-      icon('chevron'))) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-violet' }, icon('mic')),
+    feed.replaceChildren(...(rows.length ? rows.map((p) => podcastCard(p, social, ctx)) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-violet' }, icon('mic')),
       h('strong', null, all.length ? 'Aucun résultat' : 'Aucun podcast pour l\'instant'),
       h('p', { class: 'muted' }, all.length ? 'Essaie un autre mot.' : 'Les podcasts publiés par l\'équipe apparaîtront ici.'))]));
   };
-  q.addEventListener('input', () => { query = q.value; paint(); });
+  let t = null;
+  q.addEventListener('input', () => { query = q.value; clearTimeout(t); t = setTimeout(paint, 250); });
   hostSel.onchange = () => { hostFilter = hostSel.value; paint(); };
   paint();
   return h('div', { class: 'stack lg' },
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Podcasts'), h('p', null, 'Écoute ou regarde les podcasts de l\'École, aussi longs soient-ils.')),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Podcasts'), h('p', null, 'Regarde et écoute les podcasts de l\'École, réagis et commente.')),
       editor ? h('button', { class: 'btn primary', type: 'button', onclick: () => podcastForm(null, ctx) }, icon('plus'), 'Publier un podcast') : null),
-    h('div', { class: 'filters' }, h('div', { class: 'search-box' }, icon('search'), q), hosts.length ? h('div', { class: 'filter-sel' }, hostSel) : null),
-    list);
+    all.length > 3 ? h('div', { class: 'filters' }, h('div', { class: 'search-box' }, icon('search'), q), hosts.length ? h('div', { class: 'filter-sel' }, hostSel) : null) : null,
+    feed);
 }
 
-function detail(ctx, p) {
-  const editor = can('podcasts'), dl = p.allow_download !== false;
-  const link = p.link && safeUrl(p.link);
-  return h('div', { class: 'stack lg' },
-    h('div', { class: 'row between' }, backButton('#/podcasts'),
-      editor ? h('div', { class: 'row' },
-        h('button', { class: 'btn sm', type: 'button', onclick: () => podcastForm(p, ctx) }, icon('edit'), 'Modifier'),
-        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Supprimer', onclick: async () => { if (await confirmBox(`Supprimer le podcast « ${p.title} » ?`, 'Supprimer')) { try { await api.deletePodcast(p.id); toast('Podcast supprimé'); location.hash = '#/podcasts'; } catch (e) { toast(e.message, true); } } } }, icon('trash'))) : null),
-    h('article', { class: 'reading' },
-      h('div', { class: 'eyebrow' }, 'Podcast'), h('h1', null, p.title),
-      h('div', { class: 'teach-meta' },
-        p.host ? h('span', null, icon('user'), p.host) : null,
-        p.episode_on ? h('span', null, icon('calendar'), fmtDate(p.episode_on)) : null,
-        h('span', null, icon('clock'), `Publié le ${fmtShort(p.published_at)}`)),
-      attachmentsView(p.attachments, 'content', { large: true, download: dl }),
-      link ? h('a', { class: 'file-card', href: link, target: '_blank', rel: 'noopener noreferrer' }, h('span', { class: 'file-ico link' }, icon(/youtu|vimeo|facebook|spotify|soundcloud/.test(link) ? 'video' : 'link')),
-        h('div', { class: 'grow' }, h('div', { class: 'strong ell' }, /youtu/.test(link) ? 'Regarder sur YouTube' : /spotify|soundcloud|deezer/.test(link) ? 'Écouter le podcast' : 'Ouvrir le lien'), h('div', { class: 'muted small ell' }, link))) : null,
-      richToText(p.body) ? renderRich(p.body) : null));
+/** Rangée de vignettes (accueil, « Autres épisodes ») : l'image de la vidéo, sa durée, le titre. */
+export function podcastShelf(list) {
+  return h('div', { class: 'pod-shelf' }, list.map((p) => {
+    const a = mainMedia(p), yt = youtubeId(p.link), isVid = a && kindOf(a.mime, a.name) === 'video';
+    const dur = h('span', { class: 'pod-dur', hidden: true });
+    const thumb = h('span', { class: 'pod-thumb' + (isVid || (!a && yt) ? '' : ' audio') });
+    if (isVid) {
+      const v = h('video', { muted: true, playsinline: true, 'webkit-playsinline': true, preload: 'metadata', tabindex: '-1', 'aria-hidden': 'true' });
+      v.addEventListener('loadedmetadata', () => { const d = fmtDur(v.duration); if (d) { dur.textContent = d; dur.hidden = false; } });
+      api.fileUrl('content', a.path).then((u) => { v.src = u + '#t=0.5'; }).catch(() => {});
+      thumb.append(v);
+    } else if (!a && yt) thumb.append(h('img', { src: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, alt: '', loading: 'lazy' }));
+    else thumb.append(icon('mic'));
+    if (a && a.dur) { dur.textContent = fmtDur(a.dur); dur.hidden = false; }
+    thumb.append(h('span', { class: 'pod-play', 'aria-hidden': 'true' }, icon('play')), dur);
+    return h('a', { class: 'pod-tile', href: `#/podcasts/${p.id}` }, thumb,
+      h('strong', { class: 'pod-ttl' }, p.title), h('span', { class: 'muted small ell' }, [p.host, when(p)].filter(Boolean).join(' · ')));
+  }));
 }
 
 function podcastForm(p, ctx) {

@@ -1,5 +1,5 @@
 import { LOCALE } from '../i18n.js';
-import { h, icon, toast, busy, openModal, fmtShort, empty, confirmBox } from '../util.js';
+import { h, icon, toast, busy, openModal, fmtShort, empty, confirmBox, scrollToTop } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { pageHead, backButton } from '../ui.js';
@@ -126,7 +126,7 @@ export async function meditationDayView(ctx) {
   const showRead = () => wrap.replaceChildren(
     h('div', { class: 'row between' }, backButton('#/accueil'), admin ? h('button', { class: 'btn sm', type: 'button', onclick: () => {
       wrap.replaceChildren(h('div', { class: 'row between' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: showRead }, icon('x'), 'Annuler')), meditationEditor(m, ctx));
-      window.scrollTo(0, 0);
+      scrollToTop();
     } }, icon('edit'), 'Modifier') : null), view);
   showRead();
   return wrap;

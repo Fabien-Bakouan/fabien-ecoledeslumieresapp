@@ -10,6 +10,7 @@ import { iphoneGuide, androidGuide, computerGuide } from './install.js';
 import { loadDaily, verseWeekTools, meditationDayCard } from './daily.js';
 import { kindOf, attachPicker, uploadContent, attachmentsView } from '../attach.js';
 import { peoplePicker } from './groups.js';
+import { podcastShelf } from './podcasts.js';
 
 const endOf = (m) => new Date(m.starts_at).getTime() + (m.duration_minutes || 180) * 60000;
 const isUpcoming = (m) => endOf(m) > Date.now();
@@ -310,7 +311,7 @@ export const heroLights = () => ['orb o1', 'orb o2', 'orb o3', 'sparkle s1', 'sp
 
 /* ---------------- vues ---------------- */
 export async function homeView(ctx) {
-  const [meetings, anns, lib, daily] = await Promise.all([api.listMeetings(), api.listAnnouncements(), api.listLibrary().catch(() => []), loadDaily()]);
+  const [meetings, anns, lib, daily, pods] = await Promise.all([api.listMeetings(), api.listAnnouncements(), api.listLibrary().catch(() => []), loadDaily(), api.listPodcasts().catch(() => [])]);
   const upcoming = meetings.filter(isUpcoming).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
   const lastAnn = sortAnn(anns)[0];
   const posts = lib.filter((i) => i.kind === 'file' || i.kind === 'link');
@@ -350,6 +351,9 @@ export async function homeView(ctx) {
     h('div', { class: 'quick-row' },
       h('a', { class: 'quick t-blue', href: '#/bible' }, h('span', { class: 'quick-ico' }, icon('book')), h('span', null, h('strong', null, 'La Bible'), h('small', null, 'Segond, Darby, Martin, King James'))),
       h('a', { class: 'quick t-green', href: '#/meditations' }, h('span', { class: 'quick-ico' }, icon('feather')), h('span', null, h('strong', null, 'Mes méditations'), h('small', null, 'Écrire, partager, exporter')))),
+    pods.length ? h('section', { class: 'stack home-pods' },
+      h('div', { class: 'row between' }, h('h2', { class: 'section-label' }, 'Podcasts'), h('a', { href: '#/podcasts' }, 'Tout voir')),
+      podcastShelf(pods.slice(0, 8))) : null,
     weeklyCard(upcoming),
     whatsappCard({ onChange: ctx.rerender }));
 }

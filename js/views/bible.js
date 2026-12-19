@@ -1,4 +1,4 @@
-import { h, icon, toast, openModal } from '../util.js';
+import { h, icon, toast, openModal, scrollToTop } from '../util.js';
 import { dailyVerse, heroLights } from './home.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
@@ -77,7 +77,7 @@ export async function bibleView(ctx) {
       paint();
       api.chapterHighlights(version, b, c).then((rows) => { hl = new Map(rows.map((r) => [r.verse, r.color])); paint(); }).catch(() => {});
       if (focus) { const f = focus; focus = null; requestAnimationFrame(() => { const e = text.querySelector(`[data-v="${f}"]`); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.classList.add('flash'); } }); }
-      else window.scrollTo({ top: 0 });
+      else scrollToTop();
     } catch (e) { text.replaceChildren(h('p', { class: 'err' }, 'Impossible de charger ce livre. Vérifie ta connexion.')); }
   }
   function paint() {
@@ -179,8 +179,8 @@ export async function bibleView(ctx) {
     if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) step(dx < 0 ? 1 : -1);
   });
   // Barre de progression de lecture.
-  const onScroll = () => { if (!node.isConnected) { window.removeEventListener('scroll', onScroll); return; } const r = page.getBoundingClientRect(); const p = Math.min(100, Math.max(0, ((window.innerHeight - r.top) / (r.height + window.innerHeight * .2)) * 100)); progress.style.setProperty('--p', `${p.toFixed(1)}%`); };
-  window.addEventListener('scroll', onScroll, { passive: true });
+  const onScroll = () => { if (!node.isConnected) { document.removeEventListener('scroll', onScroll, true); return; } const r = page.getBoundingClientRect(); const p = Math.min(100, Math.max(0, ((window.innerHeight - r.top) / (r.height + window.innerHeight * .2)) * 100)); progress.style.setProperty('--p', `${p.toFixed(1)}%`); };
+  document.addEventListener('scroll', onScroll, { passive: true, capture: true });
 
   const [dv, dr] = dailyVerse();
   page.append(tools, bookLabel, title, h('div', { class: 'bible-ornament', 'aria-hidden': 'true' }, '✦'), text, h('div', { class: 'bible-nav' }, prev, next));

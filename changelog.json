@@ -1,5 +1,24 @@
 [
   {
+    "v": "20261219201444",
+    "date": "2026-12-19",
+    "title": "Barre du bas figée et podcasts façon YouTube",
+    "items": [
+      [
+        "check",
+        "La barre du bas et la barre du haut restent fixes quand tu fais défiler, même sur iPhone"
+      ],
+      [
+        "video",
+        "Podcasts : la vidéo s’affiche directement, avec les réactions et les commentaires"
+      ],
+      [
+        "star",
+        "Les derniers podcasts apparaissent sur l’accueil"
+      ]
+    ]
+  },
+  {
     "v": "20261219200044",
     "date": "2026-12-19",
     "title": "Podcasts et notifications",

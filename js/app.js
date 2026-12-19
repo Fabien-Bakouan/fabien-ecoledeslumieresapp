@@ -1,6 +1,6 @@
 import { configured, sb, getProfile, updateProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, LOGO } from './config.js';
-import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh, confirmBox } from './util.js';
+import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh, confirmBox, scrollToTop } from './util.js';
 import { state, can } from './state.js';
 import { avatar, joinContactCard } from './ui.js';
 import { homeView, meetingsView, announcementsView } from './views/home.js';
@@ -76,6 +76,7 @@ const langSwitch = () => h('div', { class: 'lang-switch', role: 'group', 'aria-l
 function gate(...content) {
   document.body.classList.remove('nav-open');
   const reload = h('button', { class: 'gate-reload', type: 'button', 'aria-label': 'Actualiser la page', onclick: () => hardRefresh(reload) }, icon('refresh'), h('span', null, 'Actualiser'));
+  document.documentElement.classList.remove('shell');
   clear(root).append(h('div', { class: 'gate' }, reload, h('div', { class: 'gate-card' },
     h('img', { class: 'gate-logo', src: LOGO, alt: 'Logo de l\'École des Lumières' }),
     h('h1', null, 'École des Lumières'), ...content, h('div', { class: 'gate-prefs' }, langSwitch(), themeSwitch()))));
@@ -268,6 +269,7 @@ function renderShell() {
     nav,
     h('div', { class: 'side-foot' }, me, langSwitch(), themeSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: (e) => hardRefresh(e.currentTarget) }, icon('refresh'), 'Actualiser l\'application'), h('button', { class: 'btn ghost sm', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter')));
   const view = h('main', { id: 'main', tabindex: '-1' });
+  document.documentElement.classList.add('shell');
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
       h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, themeToggle(), reload, bell, topMe), view),
@@ -337,7 +339,7 @@ async function route() {
     const isChat = node.classList && node.classList.contains('chat-screen');
     document.body.classList.toggle('chat-mode', !!isChat);
     node.classList.add(isChat ? 'view-enter-side' : 'view-enter');
-    SHELL.viewEl.replaceChildren(node); if (!isChat) window.scrollTo(0, 0);
+    SHELL.viewEl.replaceChildren(node); if (!isChat) scrollToTop();
   } catch (e) { clearTimeout(spin); document.body.classList.remove('chat-mode'); if (token === SHELL.token) SHELL.viewEl.replaceChildren(errorBox(e)); console.error(e); }
 }
 window.addEventListener('hashchange', route);
@@ -412,6 +414,7 @@ async function boot() {
   startUpdates();
   await startI18n().catch(() => {});
   if (!configured) { renderSetup(); return; }
+  document.documentElement.classList.remove('shell');
   clear(root).append(loading());
   sb.auth.onAuthStateChange((event, session) => {
     setTimeout(() => {

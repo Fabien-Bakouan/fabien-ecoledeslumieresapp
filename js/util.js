@@ -30,6 +30,7 @@ export function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); ret
 
 const NS = 'http://www.w3.org/2000/svg';
 const ICONS = {
+  crop: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14', rotate: 'M4 4v6h6M4.6 15a8 8 0 101.9-8.3L4 10', volume: 'M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13', mute: 'M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6',
   home: 'M3 11l9-8 9 8M5 10v10h14V10', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   megaphone: 'M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1zM15 9a4 4 0 010 6M18 6a8 8 0 010 12',
   heart: 'M12 21s-8-5.3-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.7-8 11-8 11z',
@@ -242,3 +243,11 @@ export async function hardRefresh(btn) {
   } catch { /* on recharge quand même */ }
   location.reload();
 }
+
+/* Zone qui défile : sur téléphone c'est la colonne principale (les barres du haut et du bas restent fixes),
+   sur ordinateur c'est la page. */
+export function scrollBox() {
+  const m = document.querySelector('.main-col');
+  return m && getComputedStyle(m).overflowY === 'auto' ? m : (document.scrollingElement || document.documentElement);
+}
+export function scrollToTop(opts) { scrollBox().scrollTo({ top: 0, ...(opts || {}) }); }
