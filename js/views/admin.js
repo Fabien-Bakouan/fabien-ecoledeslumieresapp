@@ -131,12 +131,36 @@ export async function adminView(ctx) {
     return f;
   };
 
+  const groupReqPanel = async () => {
+    const list = await api.groupRequests();
+    const pend = list.filter((r) => r.status === 'pending');
+    const card = (r) => {
+      const reply = h('textarea', { rows: 2, maxlength: 1000, placeholder: 'Message pour le demandeur (facultatif)', 'aria-label': 'Réponse' });
+      const decide = (okay, btn) => busy(btn, async () => { try { await api.decideGroupRequest(r.id, okay, reply.value); toast(okay ? 'Groupe créé, le demandeur est prévenu' : 'Demande refusée, le demandeur est prévenu'); show(); } catch (e) { toast(e.message, true); } });
+      const yes = h('button', { class: 'btn primary sm', type: 'button', onclick: () => decide(true, yes) }, icon('check'), 'Accepter et créer');
+      const no = h('button', { class: 'btn ghost sm danger', type: 'button', onclick: () => decide(false, no) }, icon('x'), 'Refuser');
+      return h('article', { class: 'card stack sm' },
+        h('div', { class: 'row between' }, h('strong', null, `« ${r.name} »`), h('span', { class: 'muted small' }, fmtShort(r.created_at))),
+        h('div', { class: 'small' }, h('b', null, `${r.prenoms} ${r.nom}`), ` · ${r.ministere}`),
+        r.description ? h('p', { class: 'small' }, r.description) : null,
+        h('blockquote', { class: 'req-why' }, r.motivation),
+        r.invitees && r.invitees.length ? h('div', { class: 'muted small' }, `${r.invitees.length} personne${r.invitees.length > 1 ? 's' : ''} à inviter`) : null,
+        r.status === 'pending' ? h('div', { class: 'stack sm' }, reply, h('div', { class: 'row end' }, no, yes))
+          : h('div', { class: 'muted small' }, r.status === 'approved' ? 'Acceptée' : 'Refusée', r.reply ? ` · « ${r.reply} »` : ''));
+    };
+    return h('div', { class: 'stack' },
+      h('p', { class: 'muted' }, 'Les membres demandent la création d\'un groupe. Accepte pour créer le groupe, ou refuse avec un message.'),
+      pend.length ? h('div', { class: 'stack' }, pend.map(card)) : empty('Aucune demande en attente.'),
+      list.length > pend.length ? h('details', null, h('summary', null, 'Demandes déjà traitées'), h('div', { class: 'stack' }, list.filter((r) => r.status !== 'pending').map(card))) : null);
+  };
+
   const defs = [];
   if (can('members_approve')) defs.push(['req', `Inscriptions${pending.length ? ` (${pending.length})` : ''}`, requests]);
   if (needProfiles) defs.push(['members', `Membres (${profiles.filter((x) => x.status === 'approved').length})`, members]);
   if (sup) defs.push(['admins', 'Administrateurs', admins]);
   if (can('settings')) defs.push(['settings', 'Réglages', settingsPanel]);
   if (sup || can('assistance') || can('messages') || can('assistance_manage')) defs.push(['assist', `Assistance${state.counters.staff_waiting ? ` (${state.counters.staff_waiting})` : ''}`, null, staffPanel]);
+  if (can('groups')) defs.push(['groups', `Groupes${state.counters.group_requests ? ` (${state.counters.group_requests})` : ''}`, null, groupReqPanel]);
   if (can('moderation')) defs.push(['reports', `Signalements${state.counters.reports ? ` (${state.counters.reports})` : ''}`, null, reportsPanel]);
   if (can('export')) defs.push(['export', 'Export', null, exportPanel]);
   if (sup) defs.push(['audit', 'Journal des exports', null, exportAuditPanel]);

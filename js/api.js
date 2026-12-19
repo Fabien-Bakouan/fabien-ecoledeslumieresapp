@@ -226,6 +226,9 @@ export const inviteGroup = async (gid, users) => ok(await sb.rpc('invite_mgroup'
 export const respondGroup = async (gid, accept) => ok(await sb.rpc('respond_mgroup', { gid, accept }));
 export const leaveGroup = async (gid) => ok(await sb.rpc('leave_mgroup', { gid }));
 export const manageGroupMember = async (gid, uid, action) => ok(await sb.rpc('manage_mgroup_member', { gid, uid, action }));
+export const requestGroup = async (f) => ok(await sb.rpc('request_mgroup', { p_nom: f.nom, p_prenoms: f.prenoms, p_ministere: f.ministere, p_name: f.name, p_desc: f.desc, p_motivation: f.motivation, p_invitees: f.invitees }));
+export const groupRequests = async () => ok(await sb.rpc('get_mgroup_requests')) || [];
+export const decideGroupRequest = async (id, okay, reply) => ok(await sb.rpc('decide_mgroup_request', { p_id: id, p_ok: okay, p_reply: reply || null }));
 export const updateGroup = async (gid, name, desc) => ok(await sb.rpc('update_mgroup', { gid, gname: name, gdesc: desc }));
 export const deleteGroup = async (gid) => ok(await sb.rpc('delete_mgroup', { gid }));
 export const groupMembers = async (gid) => ok(await sb.rpc('get_mgroup_members', { gid })) || [];
@@ -240,3 +243,12 @@ export const getGiftReports = async () => ok(await sb.rpc('get_gift_reports')) |
 export const confirmGift = async (id, reply) => ok(await sb.rpc('confirm_gift', { p_id: id, p_reply: reply }));
 export const deleteGiftReport = async (id) => ok(await sb.rpc('delete_gift_report', { p_id: id }));
 export const storageUsage = async () => ok(await sb.rpc('get_storage_usage')) || {};
+
+/* Réactions et commentaires sous les posts */
+export const postSocial = async (ids) => (ids.length ? ok(await sb.rpc('get_post_social', { item_ids: ids })) : {}) || {};
+export const reactPost = async (item, emoji) => ok(await sb.rpc('react_post', { p_item: item, p_emoji: emoji || null }));
+export const postComments = async (item) => ok(await sb.rpc('get_post_comments', { p_item: item })) || [];
+export const addPostComment = async (item, body, parent) => ok(await sb.rpc('add_post_comment', { p_item: item, p_body: body, p_parent: parent || null }));
+export const editPostComment = async (id, body) => ok(await sb.rpc('edit_post_comment', { p_id: id, p_body: body }));
+export const deletePostComment = async (id) => ok(await sb.rpc('delete_post_comment', { p_id: id }));
+export const likeComment = async (id, on) => ok(await sb.rpc('like_comment', { p_id: id, p_on: on }));

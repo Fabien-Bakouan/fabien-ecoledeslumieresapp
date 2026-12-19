@@ -8,13 +8,16 @@ import { shortWhen } from './network.js';
 /** Mes groupes : petits groupes créés par les membres (discussion, notes vocales, vidéos, fichiers, méditations). */
 export async function groupsView(ctx) {
   if (ctx.param) return groupChat(ctx, ctx.param);
-  const groups = await api.myGroups();
+  const [groups, reqs] = await Promise.all([api.myGroups(), api.groupRequests().catch(() => [])]);
+  const mine = reqs.filter((r) => r.user_id === state.userId);
   const run = async (fn, msg) => { try { await fn(); if (msg) toast(msg); ctx.rerender(); ctx.refreshCounters && ctx.refreshCounters(); } catch (e) { toast(e.message, true); } };
   const invites = groups.filter((g) => g.status === 'invited'), joined = groups.filter((g) => g.status === 'joined');
   return h('div', { class: 'stack lg' },
     pageHead('Mes groupes', 'Crée un petit groupe avec qui tu veux : pour prier, méditer, partager des vidéos, des notes vocales et des fichiers.',
-      h('button', { class: 'btn primary', type: 'button', onclick: () => groupForm(null, ctx) }, icon('plus'), 'Créer un groupe'),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => startGroup(ctx) }, icon('plus'), canCreate() ? 'Créer un groupe' : 'Demander un groupe'),
       h('a', { class: 'btn', href: '#/commissions' }, icon('layers'), 'Commissions de l\'École')),
+    canCreate() ? null : h('p', { class: 'notice-info' }, icon('shield'), ' Pour garder le site propre, chaque nouveau groupe est validé par un administrateur.'),
+    mine.length ? myRequests(mine) : null,
     invites.length ? h('section', { class: 'stack sm' }, h('div', { class: 'section-label' }, `Invitations (${invites.length})`),
       invites.map((g) => h('div', { class: 'invite-card' }, groupAvatar(g.name),
         h('div', { class: 'grow' }, h('strong', null, g.name), h('div', { class: 'muted small' }, [g.invited_by ? `Invité par ${g.invited_by}` : null, `${g.members} membre${g.members > 1 ? 's' : ''}`].filter(Boolean).join(' · ')), g.description ? h('div', { class: 'small' }, g.description) : null),
@@ -26,8 +29,52 @@ export async function groupsView(ctx) {
         h('div', { class: 'conv-desc' }, g.last ? [g.last.mine ? 'Toi : ' : g.last.who ? `${g.last.who} : ` : '', messagePreview({ body: g.last.body, att: g.last.att }, 60)] : `${g.members} membre${g.members > 1 ? 's' : ''} · aucun message`)),
       h('div', { class: 'conv-right' }, g.unread ? h('span', { class: 'unread-badge' }, g.unread) : h('span', { class: 'conv-go' }, icon('chevron'))))))
       : !invites.length ? h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-coral' }, icon('users')), h('strong', null, 'Aucun groupe pour l\'instant'),
-        h('p', { class: 'muted' }, 'Crée ton premier groupe et invite des frères et sœurs. Les discussions restent privées entre les membres du groupe.'),
-        h('button', { class: 'btn primary sm', type: 'button', onclick: () => groupForm(null, ctx) }, icon('plus'), 'Créer un groupe')) : null);
+        h('p', { class: 'muted' }, 'Demande la création d\'un groupe et invite des frères et sœurs. Les discussions restent privées entre les membres du groupe.'),
+        h('button', { class: 'btn primary sm', type: 'button', onclick: () => startGroup(ctx) }, icon('plus'), canCreate() ? 'Créer un groupe' : 'Demander un groupe')) : null);
+}
+
+const canCreate = () => !!(state.me.is_super || can('groups'));
+const startGroup = (ctx) => (canCreate() ? groupForm(null, ctx) : requestForm(ctx));
+const REQ_STATUS = { pending: ['En attente de validation', 'warn'], approved: ['Acceptée', 'ok'], rejected: ['Non acceptée', 'bad'] };
+
+function myRequests(list) {
+  return h('section', { class: 'stack sm' }, h('div', { class: 'section-label' }, 'Mes demandes de groupe'),
+    list.map((r) => h('div', { class: 'card req-card' },
+      h('div', { class: 'row between' }, h('strong', null, r.name), h('span', { class: `pill ${REQ_STATUS[r.status][1]}` }, REQ_STATUS[r.status][0])),
+      r.reply ? h('p', { class: 'small' }, h('b', null, 'Réponse : '), r.reply) : null,
+      r.status === 'approved' && r.group_id ? h('a', { class: 'btn sm primary', href: `#/groupes/${r.group_id}` }, icon('chat'), 'Ouvrir le groupe') : null)));
+}
+
+/* Demande de création de groupe : validée par un administrateur (droit « groups »). */
+async function requestForm(ctx) {
+  const dir = await api.directory().catch(() => []);
+  const me = state.me;
+  const field = (id, label, el, hint) => h('div', { class: 'field' }, h('label', { for: id }, label), el, hint ? h('span', { class: 'hint' }, hint) : null);
+  const nom = h('input', { id: 'rq-nom', maxlength: 80, value: me.nom || '' });
+  const pre = h('input', { id: 'rq-pre', maxlength: 120, value: me.prenoms || '' });
+  const min = h('input', { id: 'rq-min', maxlength: 120, value: me.ministere || '', placeholder: 'Enfant de Dieu' });
+  const name = h('input', { id: 'rq-n', maxlength: 80, placeholder: 'Ex. Prière du matin, Couple en Christ…' });
+  const desc = h('textarea', { id: 'rq-d', rows: 2, maxlength: 300, placeholder: 'À quoi servira ce groupe ?' });
+  const why = h('textarea', { id: 'rq-w', rows: 4, maxlength: 1500, placeholder: 'Pourquoi veux-tu créer ce groupe ? Qui va en faire partie ?' });
+  const picker = peoplePicker(dir);
+  const err = h('p', { class: 'err', role: 'alert' });
+  const send = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(send, async () => {
+    err.textContent = '';
+    if (!nom.value.trim() || !pre.value.trim()) { err.textContent = 'Indique ton nom et ton prénom.'; return; }
+    if (!name.value.trim()) { err.textContent = 'Donne un nom au groupe.'; return; }
+    if (why.value.trim().length < 10) { err.textContent = 'Explique en quelques mots pourquoi tu veux créer ce groupe.'; return; }
+    try {
+      await api.requestGroup({ nom: nom.value, prenoms: pre.value, ministere: min.value.trim() || 'Enfant de Dieu', name: name.value, desc: desc.value, motivation: why.value, invitees: picker.selected() });
+      close(); toast('Demande envoyée. Les administrateurs vont l\'examiner 🙏'); ctx.rerender();
+    } catch (e) { err.textContent = e.message; }
+  }) }, icon('send'), 'Envoyer la demande');
+  const close = openModal('Demander la création d\'un groupe', h('div', { class: 'stack' },
+    h('p', { class: 'muted small' }, 'Un administrateur examine chaque demande et te répond. Si elle est acceptée, le groupe est créé et les personnes choisies reçoivent l\'invitation.'),
+    h('div', { class: 'grid2' }, field('rq-nom', 'Nom', nom), field('rq-pre', 'Prénom(s)', pre)),
+    field('rq-min', 'Ministère', min, 'Si tu n\'as pas de ministère, laisse « Enfant de Dieu ».'),
+    field('rq-n', 'Nom du groupe', name), field('rq-d', 'Description', desc), field('rq-w', 'Raisons ou motivations', why),
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Personnes à inviter (facultatif)'), picker.node),
+    err, h('div', { class: 'row end' }, send)), { wide: true });
 }
 
 /* Sélection de membres avec recherche */

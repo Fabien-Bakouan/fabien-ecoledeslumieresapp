@@ -1,0 +1,4 @@
+-- v13 : la création d'un groupe est validée par un administrateur (droit « groups »).
+-- Table public.mgroup_requests + RPC request_mgroup / decide_mgroup_request / get_mgroup_requests,
+-- create_mgroup réservé au droit « groups », compteur group_requests dans get_counters.
+-- (appliqué via les migrations v13_group_requests et v13b_group_requests_counter)

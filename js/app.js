@@ -285,7 +285,7 @@ function paintNav() {
 }
 const otherBadges = () => ROUTES.filter((r) => !TABS.some(([id]) => id === r.id) && (!r.admin || state.me.role === 'admin')).reduce((s, r) => s + (badgeFor(r) || 0), 0);
 function badgeFor(r) {
-  if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0) + (can('moderation') ? state.counters.reports || 0 : 0)) || 0;
+  if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0) + (can('moderation') ? state.counters.reports || 0 : 0) + (can('groups') ? state.counters.group_requests || 0 : 0)) || 0;
   if (r.id === 'notifications') return (state.counters.broadcasts || 0) + (state.counters.notifs || 0) + (state.counters.activity || 0);
   return r.badge ? r.badge(state.counters) : 0;
 }
