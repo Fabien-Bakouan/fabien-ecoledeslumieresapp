@@ -130,7 +130,7 @@ function renderAuth(message, startTab = 'in') {
       if (!ok.checked) { msg.textContent = 'Coche la case pour accepter la politique de confidentialité et le règlement.'; return; }
       if (pass.value !== pass2.value) { msg.textContent = 'Les deux mots de passe sont différents.'; return; }
       await busy(go, async () => {
-        const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { data: { nom: nom.value.trim(), prenoms: pre.value.trim() } } });
+        const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pass.value, options: { emailRedirectTo: location.origin + location.pathname, data: { nom: nom.value.trim(), prenoms: pre.value.trim() } } });
         if (error) { msg.textContent = frError(error); return; }
         if (!data.session) { info.textContent = 'Compte créé. Confirme ton adresse e-mail grâce au lien reçu, puis connecte-toi.'; setTab('in'); info.textContent = 'Compte créé. Confirme ton adresse e-mail grâce au lien reçu, puis connecte-toi.'; }
       });

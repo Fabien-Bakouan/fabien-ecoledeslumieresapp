@@ -65,3 +65,6 @@ begin
   if position('admin_com' in d) = 0 then raise exception 'trg_push: remplacement introuvable'; end if;
   execute d;
 end $do$;
+
+-- v11b : l'alerte « nouvelle inscription » part seulement une fois l'adresse e-mail confirmée
+-- (private.signup_alert + déclencheur edl_admin_alert sur auth.users, appliqués via la migration v11b_signup_alert_after_confirm).
