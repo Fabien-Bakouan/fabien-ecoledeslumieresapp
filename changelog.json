@@ -1,5 +1,20 @@
 [
   {
+    "v": "20261219144620",
+    "date": "2026-12-19",
+    "title": "Plus simple et plus doux",
+    "items": [
+      [
+        "feather",
+        "La méditation du jour a une présentation plus douce et plus lisible."
+      ],
+      [
+        "image",
+        "Posts : les réactions n'affichent plus que les emojis, et le bouton « Voir les commentaires » ouvre les commentaires."
+      ]
+    ]
+  },
+  {
     "v": "20261219144417",
     "date": "2026-12-19",
     "title": "La Bible en 4 versions",

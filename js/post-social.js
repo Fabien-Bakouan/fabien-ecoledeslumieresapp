@@ -5,7 +5,6 @@ import * as api from './api.js';
 import { avatar } from './ui.js';
 
 export const REACTIONS = [['👍', 'J\'aime'], ['❤️', 'Avec amour'], ['🙏', 'Amen'], ['🔥', 'Puissant'], ['😂', 'Drôle'], ['😮', 'Waouh'], ['😢', 'Triste'], ['👎', 'Je n\'aime pas']];
-const label = (e) => (REACTIONS.find((r) => r[0] === e) || [e, 'J\'aime'])[1];
 const canModerate = () => !!(state.me.is_super || can('moderation') || can('documents'));
 
 function ago(iso) {
@@ -23,6 +22,7 @@ export function socialBar(item, info = {}) {
   const summary = h('button', { type: 'button', class: 'soc-summary' });
   const ccount = h('button', { type: 'button', class: 'soc-ccount' });
   const likeBtn = h('button', { type: 'button', class: 'soc-btn' });
+  const commentLbl = h('span', null, 'Voir les commentaires');
   const picker = h('div', { class: 'react-picker', role: 'menu', hidden: true });
   const commentsBox = h('div', { class: 'soc-comments', hidden: true });
   const total = () => Object.values(reactions).reduce((a, b) => a + b, 0);
@@ -33,7 +33,9 @@ export function socialBar(item, info = {}) {
     summary.hidden = !top.length;
     ccount.textContent = count ? `${count} commentaire${count > 1 ? 's' : ''}` : '';
     ccount.hidden = !count;
-    likeBtn.replaceChildren(mine ? h('span', { class: 'soc-em' }, mine) : icon('heart'), h('span', null, mine ? label(mine) : 'Réagir'));
+    likeBtn.replaceChildren(mine ? h('span', { class: 'soc-em' }, mine) : icon('heart'));
+    likeBtn.setAttribute('aria-label', mine ? `Ta réaction : ${mine}` : 'Réagir');
+    commentLbl.textContent = open ? 'Masquer les commentaires' : 'Voir les commentaires';
     likeBtn.classList.toggle('on', !!mine);
   };
   const setReaction = async (e) => {
@@ -45,7 +47,7 @@ export function socialBar(item, info = {}) {
     likeBtn.classList.add('pop'); setTimeout(() => likeBtn.classList.remove('pop'), 400);
     try { await api.reactPost(item.id, mine); } catch (err) { mine = prev; reactions = prevR; paint(); toast(err.message, true); }
   };
-  REACTIONS.forEach(([e, l], i) => picker.append(h('button', { type: 'button', role: 'menuitem', class: 'react-opt', title: l, 'aria-label': l, onclick: () => setReaction(e) }, e)));
+  REACTIONS.forEach(([e, l], i) => picker.append(h('button', { type: 'button', role: 'menuitem', class: 'react-opt', 'aria-label': e, onclick: () => setReaction(e) }, e)));
   picker.querySelectorAll('.react-opt').forEach((b, i) => b.style.setProperty('--i', i));
 
   // Toucher : 👍 direct ; appui long ou survol : choix de l'emoji.
@@ -59,10 +61,10 @@ export function socialBar(item, info = {}) {
 
   const toggleComments = async (focus) => {
     open = !open || focus === true;
-    commentsBox.hidden = !open;
+    commentsBox.hidden = !open; paint();
     if (open) await loadComments(item, commentsBox, (n) => { count = n; paint(); }, focus === true);
   };
-  const commentBtn = h('button', { type: 'button', class: 'soc-btn', onclick: () => toggleComments(true) }, icon('chat'), h('span', null, 'Commenter'));
+  const commentBtn = h('button', { type: 'button', class: 'soc-btn', onclick: () => toggleComments() }, icon('chat'), commentLbl);
   summary.addEventListener('click', () => toggleComments(true));
   ccount.addEventListener('click', () => toggleComments());
   paint();
@@ -106,7 +108,7 @@ function commentComposer(item, parent, reload, onCancel) {
 function commentView(item, c, reload, list) {
   const body = h('div', { class: 'cm-body' }, c.body);
   const likes = h('button', { type: 'button', class: 'cm-act' + (c.liked ? ' on' : '') });
-  const paintLikes = () => { likes.replaceChildren(c.liked ? '❤️' : '🤍', ' ', c.likes ? String(c.likes) : 'J\'aime'); likes.classList.toggle('on', c.liked); };
+  const paintLikes = () => { likes.replaceChildren(c.liked ? '❤️' : '🤍', c.likes ? ' ' + c.likes : ''); likes.setAttribute('aria-label', c.liked ? 'Retirer mon cœur' : 'Mettre un cœur'); likes.classList.toggle('on', c.liked); };
   likes.addEventListener('click', async () => {
     c.liked = !c.liked; c.likes += c.liked ? 1 : -1; paintLikes();
     try { await api.likeComment(c.id, c.liked); } catch (e) { c.liked = !c.liked; c.likes += c.liked ? 1 : -1; paintLikes(); toast(e.message, true); }

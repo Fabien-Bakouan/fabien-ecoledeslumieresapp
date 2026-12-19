@@ -1136,3 +1136,6 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .news-ico { flex: none; width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
 .news-ico .ico { width: 17px; height: 17px; }
 .news-link { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.soc-actions { grid-template-columns: auto 1fr; }
+.soc-like .soc-btn { min-width: 3.2rem; font-size: 1.2rem; }
+.soc-actions > .soc-btn { white-space: nowrap; }
