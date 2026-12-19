@@ -1,5 +1,5 @@
 import { configured, sb, getProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
-import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy } from './util.js';
+import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh } from './util.js';
 import { state, can } from './state.js';
 import { avatar, joinContactCard } from './ui.js';
 import { homeView, meetingsView, announcementsView } from './views/home.js';
@@ -172,6 +172,7 @@ function renderShell() {
   const me = h('a', { class: 'me-card', href: '#/profil' });
   const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Raccourcis' });
   const topMe = h('a', { class: 'top-me', href: '#/profil', 'aria-label': 'Mon profil' });
+  const reload = h('button', { class: 'icon-btn top-reload', type: 'button', 'aria-label': 'Actualiser', title: 'Actualiser', onclick: () => hardRefresh(reload) }, icon('refresh'));
   const bell = h('a', { class: 'icon-btn top-bell', href: '#/notifications', 'aria-label': 'Notifications' }, icon('bell'), h('span', { class: 'tab-count', hidden: true }));
   const paintMe = () => {
     me.replaceChildren(avatar(state.me, 'sm'), h('div', { class: 'grow' }, h('div', { class: 'nm' }, fullName(state.me)), h('div', { class: 'hint' }, state.me.is_super ? 'Fondateur' : state.me.role === 'admin' ? 'Administrateur' : 'Membre')));
@@ -182,11 +183,11 @@ function renderShell() {
     h('div', { class: 'side-top' }, h('a', { class: 'brand', href: '#/accueil' }, h('img', { src: LOGO, alt: '' }), h('b', null, 'École des', h('br'), 'Lumières')),
       h('button', { class: 'icon-btn side-close', type: 'button', 'aria-label': 'Fermer le menu', onclick: () => toggle(false) }, icon('x'))),
     nav,
-    h('div', { class: 'side-foot' }, me, langSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter')));
+    h('div', { class: 'side-foot' }, me, langSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: (e) => hardRefresh(e.currentTarget) }, icon('refresh'), 'Actualiser l\'application'), h('button', { class: 'btn ghost sm', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter')));
   const view = h('main', { id: 'main', tabindex: '-1' });
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
-      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, bell, topMe), view),
+      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, reload, bell, topMe), view),
     tabs,
     h('div', { class: 'scrim', onclick: () => toggle(false), hidden: true })));
   const scrim = root.querySelector('.scrim');

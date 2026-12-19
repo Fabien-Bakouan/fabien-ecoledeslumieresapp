@@ -45,7 +45,7 @@ const ICONS = {
   chat: 'M21 12a9 9 0 01-13.3 7.9L3 21l1.2-4.5A9 9 0 1121 12z', layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', pin: 'M12 17v5M9 3h6l-1 6 3 3H7l3-3z', camera: 'M4 8h4l2-3h4l2 3h4v12H4zM12 17a4 4 0 100-8 4 4 0 000 8z',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-5-5',
-  download: 'M12 4v11M7 11l5 5 5-5M5 20h14', share: 'M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2', send: 'M3 11l18-8-8 18-2-8z', file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14', refresh: 'M20 11a8 8 0 00-14.6-4.5M4 4v4h4M4 13a8 8 0 0014.6 4.5M20 20v-4h-4', share: 'M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2', send: 'M3 11l18-8-8 18-2-8z', file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   book: 'M5 4h13v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h11', gift: 'M4 11h16v9H4zM3 8h18v3H3zM12 8v12M12 8c-3 0-4-4-1-4 2 0 1 4 1 4zM12 8c3 0 4-4 1-4-2 0-1 4-1 4z',
   info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8v.01', up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6',
   lifebuoy: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 15a3 3 0 100-6 3 3 0 000 6zM5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5',
@@ -225,3 +225,16 @@ export function linkify(text) {
   return out;
 }
 export const slug = (name) => String(name || 'fichier').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+
+/** Actualiser : recharge les fichiers du site depuis le serveur (pour voir une mise à jour), puis la page. */
+export async function hardRefresh(btn) {
+  if (btn) btn.classList.add('spinning');
+  try {
+    const own = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin) && /\.(js|css|json|webmanifest)(\?|$)/.test(u) && !/\/data\/bible\//.test(u));
+    const urls = [...new Set([location.origin + location.pathname, ...own])];
+    await Promise.race([Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => null))), new Promise((r) => setTimeout(r, 6000))]);
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.update().catch(() => {});
+  } catch { /* on recharge quand même */ }
+  location.reload();
+}

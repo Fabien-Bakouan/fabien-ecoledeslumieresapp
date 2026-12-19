@@ -738,7 +738,10 @@ table.pv th { background: var(--surface-2); }
 .pdf-sheet .c-red { color: #c8322a; } .pdf-sheet .c-blue { color: #2e5fc0; } .pdf-sheet .c-green { color: #1d8a52; } .pdf-sheet .c-violet { color: #6d4fc0; } .pdf-sheet .c-gold { color: #b07a12; }
 
 /* ---------------- Étape 1 : verset de la semaine, méditation du jour, notifications ---------------- */
+.top-reload { margin-left: auto; }
+.top-reload + .top-bell { margin-left: 0; }
 .top-bell { position: relative; margin-left: auto; }
+.spinning .ico { animation: spin .8s linear infinite; }
 .top-bell .tab-count { position: absolute; top: 2px; right: 2px; }
 .top-bell + .top-me { margin-left: .2rem; }
 .no-dl { display: inline-flex; align-items: center; gap: .35rem; }
