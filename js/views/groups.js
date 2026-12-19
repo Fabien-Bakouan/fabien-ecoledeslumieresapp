@@ -71,6 +71,7 @@ async function requestForm(ctx) {
     if (!name.value.trim()) { err.textContent = 'Donne un nom au groupe.'; return; }
     if (desc.value.trim().length < 10) { err.textContent = 'Écris une présentation du groupe (10 caractères minimum).'; return; }
     if (why.value.trim().length < 10) { err.textContent = 'Explique en quelques mots pourquoi tu veux créer ce groupe.'; return; }
+    if (!(await confirmBox('Envoyer ta demande de création de groupe aux administrateurs ?', 'Envoyer'))) return;
     try {
       await api.requestGroup({ nom: nom.value, prenoms: pre.value, ministere: min.value.trim() || 'Enfant de Dieu', name: name.value, desc: desc.value, motivation: why.value, invitees: picker.selected() });
       close(); toast('Demande envoyée. Les administrateurs vont l\'examiner 🙏'); ctx.rerender();
@@ -109,6 +110,7 @@ async function groupForm(g, ctx) {
     err.textContent = '';
     if (!name.value.trim()) { err.textContent = 'Donne un nom au groupe.'; return; }
     if (desc.value.trim().length < 10) { err.textContent = 'Écris une présentation du groupe (10 caractères minimum).'; return; }
+    if (!(await confirmBox(g ? 'Enregistrer les modifications du groupe ?' : 'Créer ce groupe ?', g ? 'Enregistrer' : 'Créer'))) return;
     try {
       if (g) { await api.updateGroup(g.id, name.value, desc.value); close(); toast('Groupe modifié'); ctx.rerender(); }
       else { const id = await api.createGroup(name.value, desc.value, picker.selected()); close(); toast(picker.selected().length ? 'Groupe créé : les invitations sont envoyées 🙏' : 'Groupe créé'); location.hash = `#/groupes/${id}`; }

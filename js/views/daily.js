@@ -1,5 +1,5 @@
 import { LOCALE } from '../i18n.js';
-import { h, icon, toast, busy, openModal, fmtShort, empty } from '../util.js';
+import { h, icon, toast, busy, openModal, fmtShort, empty, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { pageHead, backButton } from '../ui.js';
@@ -63,6 +63,7 @@ function verseForm(v, onDone) {
   const save = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(save, async () => {
     err.textContent = '';
     if (!txt.value.trim() || !ref.value.trim()) { err.textContent = 'Écris le verset et sa référence.'; return; }
+    if (!(await confirmBox('Publier ce verset de la semaine ? Tous les membres le verront.', 'Publier'))) return;
     try {
       const att = picker.files().length ? await uploadContent('daily', picker.files()) : (v?.attachments || []);
       await api.saveDaily({ kind: 'verse_week', reference: ref.value.trim(), body: txt.value.trim(), attachments: att, allow_download: dl.checked, updated_at: new Date().toISOString(), updated_by: state.userId });
@@ -141,6 +142,7 @@ function meditationEditor(m, ctx) {
   const save = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(save, async () => {
     err.textContent = '';
     const body = ed.value; if (!title.value.trim() || !richToText(body).trim()) { err.textContent = 'Donne un titre et écris la méditation.'; return; }
+    if (!(await confirmBox('Publier cette méditation du jour ? Tous les membres la verront.', 'Publier'))) return;
     try {
       const att = picker.files().length ? [...(m?.attachments || []), ...(await uploadContent('daily', picker.files()))].slice(-3) : (m?.attachments || []);
       await api.saveDaily({ kind: 'meditation_day', title: title.value.trim(), reference: ref.value.trim(), body, attachments: att, allow_download: dl.checked, updated_at: new Date().toISOString(), updated_by: state.userId });

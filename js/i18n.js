@@ -11,6 +11,9 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^Envoyer cette notification à (\d+) personnes? \?$/, (m) => `Send this notification to ${m[1]} ${plural(m[1], 'person', 'people')}?`],
+  [/^Partager cette méditation avec (\d+) personnes? \?$/, (m) => `Share this meditation with ${m[1]} ${plural(m[1], 'person', 'people')}?`],
+  [/^Intégré\(e\) le (.+)$/, (m) => `Joined on ${m[1]}`],
   [/^(Membres|Publications|Vie de l'École|Sécurité et assistance|Dons et réglages) · (\d+)$/, (m) => `${{ 'Membres': 'Members', 'Publications': 'Publications', "Vie de l'École": 'School life', 'Sécurité et assistance': 'Safety and support', 'Dons et réglages': 'Donations and settings' }[m[1]]} · ${m[2]}`],
   [/^Révoquer les droits d'administrateur de (.+) \? Il restera membre du groupe\.$/, (m) => `Revoke ${m[1]}'s administrator rights? They will remain a member of the group.`],
   [/^Nommer (.+) administrateur du groupe \? Il pourra inviter et retirer des membres, mais pas le créateur ni les autres administrateurs\.$/, (m) => `Make ${m[1]} a group administrator? They will be able to invite and remove members, but not the creator or other administrators.`],

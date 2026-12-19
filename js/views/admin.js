@@ -2,7 +2,7 @@ import { LOCALE } from '../i18n.js';
 import { loading, errorBox, h, icon, toast, busy, empty, fullName, norm, fmtShort, openModal, safeUrl, debounce, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { PERMS, PERM_GROUPS } from '../data.js';
+import { PERMS, PERM_GROUPS, MEMBER_SORTS, memberSorter, joinedLabel } from '../data.js';
 import { reportsPanel } from './reports.js';
 import { avatar, pageHead, groupAvatar } from '../ui.js';
 import { profileForm } from './profile.js';
@@ -98,20 +98,22 @@ export async function adminView(ctx) {
       h('button', { class: 'btn sm danger', type: 'button', onclick: () => decide(x, 'rejected') }, icon('x'), 'Refuser'))))) : empty('Aucune inscription en attente.');
 
   const members = () => {
-    let q = '', st = 'all';
+    let q = '', st = 'all', so = 'nom';
     const list = h('div', { class: 'stack' });
+    const sortSel = h('select', { 'aria-label': 'Trier par' }, MEMBER_SORTS.map(([v, l]) => h('option', { value: v }, l)));
+    sortSel.addEventListener('change', () => { so = sortSel.value; draw(); });
     const search = h('input', { type: 'search', placeholder: 'Rechercher…', 'aria-label': 'Rechercher un membre' });
     const sel = h('select', { 'aria-label': 'Filtrer par statut' }, [['all', 'Tous'], ['approved', 'Approuvés'], ['pending', 'En attente'], ['rejected', 'Refusés']].map(([v, l]) => h('option', { value: v }, l)));
     const draw = () => {
       const nq = norm(q);
-      const shown = profiles.filter((x) => (st === 'all' || x.status === st) && (!nq || norm(`${x.prenoms} ${x.nom} ${x.email}`).includes(nq)));
+      const shown = profiles.filter((x) => (st === 'all' || x.status === st) && (!nq || norm(`${x.prenoms} ${x.nom} ${x.email}`).includes(nq))).sort(memberSorter[so]);
       list.replaceChildren(...(shown.length ? shown.map((x) => h('button', { type: 'button', class: 'person', onclick: () => openMemberEditor(x.id, refresh) },
-        avatar(x), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(x) || '(sans nom)'), h('div', { class: 'sub' }, x.email || '')),
+        avatar(x), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(x) || '(sans nom)'), h('div', { class: 'sub' }, x.email || ''), (so === 'recent' || so === 'ancien') ? h('div', { class: 'sub' }, joinedLabel(x.created_at, LOCALE)) : null),
         h('div', { class: 'pills' }, x.is_super ? h('span', { class: 'pill gold' }, 'Fondateur') : x.role === 'admin' ? h('span', { class: 'pill gold' }, 'Admin') : null, h('span', { class: 'pill ' + STATUS[x.status][1] }, STATUS[x.status][0])))) : [empty('Aucun résultat.')]));
     };
     search.addEventListener('input', debounce(() => { q = search.value; draw(); }, 150)); sel.addEventListener('change', () => { st = sel.value; draw(); });
     draw();
-    return h('div', { class: 'stack' }, h('div', { class: 'toolbar' }, search, sel), list);
+    return h('div', { class: 'stack' }, h('div', { class: 'toolbar' }, search, sel, sortSel), list);
   };
 
   const admins = () => {

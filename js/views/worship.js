@@ -70,6 +70,7 @@ function songForm(s, ctx) {
     if (!title.value.trim()) { err.textContent = 'Donne le titre du chant.'; return; }
     const l = link.value.trim(); if (l && !/^https:\/\//.test(l)) { err.textContent = 'Le lien doit commencer par https://'; return; }
     if (kept.list().length + picker.files().length > 3) { err.textContent = '3 fichiers au maximum.'; return; }
+    if (!(await confirmBox(s ? 'Enregistrer les modifications de ce chant ?' : 'Publier ce chant ? Tous les membres le verront.', s ? 'Enregistrer' : 'Publier'))) return;
     try {
       const added = picker.files().length ? await uploadContent('songs', picker.files()) : [];
       const row = { title: title.value.trim(), artist: artist.value.trim(), lyrics: lyrics.value.trim(), link: l || null, attachments: [...kept.list(), ...added], allow_download: dl.checked, updated_at: new Date().toISOString() };

@@ -21,6 +21,7 @@ export async function prayerView(ctx) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault(); err.textContent = '';
     if (!txt.value.trim()) { err.textContent = 'Écris ton sujet avant de l\'envoyer.'; return; }
+    if (!(await confirmBox(anon.checked ? 'Déposer ce sujet de prière de façon anonyme ?' : 'Déposer ce sujet de prière ?', 'Déposer'))) return;
     try { await busy(send, () => api.addPrayer(state.userId, txt.value.trim(), anon.checked)); toast('Sujet déposé. Merci !'); ctx.rerender(); }
     catch (e) { err.textContent = e.message; }
   });

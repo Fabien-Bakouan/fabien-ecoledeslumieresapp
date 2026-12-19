@@ -97,6 +97,7 @@ export function meetingForm(m, onDone) {
       types: checks.map((c) => c.querySelector('input')).filter((i) => i.checked).map((i) => i.value),
       speaker: f.speaker.value.trim() || null, link: link || null, notes: f.notes.value.trim() || null };
     if (e) row.id = m.id;
+    if (!(await confirmBox(e ? 'Enregistrer les modifications de cette réunion ?' : 'Programmer cette réunion ? Tous les membres la verront.', e ? 'Enregistrer' : 'Programmer'))) return;
     try { await busy(save, () => api.saveMeeting(row)); toast('Réunion enregistrée'); close(); onDone(); } catch (x) { err.textContent = x.message; }
   });
 }
@@ -138,6 +139,7 @@ export function announcementForm(a, onDone) {
     ev.preventDefault(); err.textContent = '';
     if (!t.value.trim()) { err.textContent = 'Le titre est obligatoire.'; return; }
     if (keep.length + picker.files().length > 3) { err.textContent = '3 fichiers au maximum.'; return; }
+    if (!(await confirmBox(a ? 'Enregistrer les modifications de cette annonce ?' : 'Publier cette annonce ? Tous les membres la verront.', a ? 'Enregistrer' : 'Publier'))) return;
     try {
       await busy(save, async () => {
         const added = picker.files().length ? await uploadContent('ann', picker.files()) : [];

@@ -33,6 +33,7 @@ export async function donateView(ctx) {
       try {
         const ms = [...rows.children].map((r) => r.get()).filter((m) => m.label || m.value);
         if (ms.some((m) => !m.label || !m.value)) { err.textContent = 'Chaque ligne a besoin d\'un intitulé et d\'un numéro.'; return; }
+        if (!(await confirmBox('Publier ces modifications de « Soutenir l\'œuvre » ? Tous les membres les verront.', 'Publier'))) return;
         let np = posterPath;
         if (newFile) {
           newFile = await shrinkImage(newFile);

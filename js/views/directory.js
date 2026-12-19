@@ -4,6 +4,8 @@ import * as api from '../api.js';
 import { openModal } from '../util.js';
 import { avatar, pageHead, roleBadge } from '../ui.js';
 import { openMemberEditor } from './admin.js';
+import { MEMBER_SORTS, memberSorter, joinedLabel } from '../data.js';
+import { LOCALE } from '../i18n.js';
 
 const baLabel = { oui: 'Oui', non: 'Pas encore' };
 
@@ -44,20 +46,17 @@ export async function directoryView(ctx) {
   let q = '', sort = 'nom';
   const search = h('input', { type: 'search', id: 'dir-q', placeholder: 'Rechercher un nom…', 'aria-label': 'Rechercher un membre' });
   const sel = h('select', { id: 'dir-sort', 'aria-label': 'Trier par' },
-    [['nom', 'Nom (A → Z)'], ['nom-desc', 'Nom (Z → A)'], ['prenoms', 'Prénom (A → Z)'], ['pays', 'Pays de résidence'], ['recent', 'Inscription récente']].map(([v, l]) => h('option', { value: v }, l)));
+    [...MEMBER_SORTS, ['pays', 'Pays de résidence']].map(([v, l]) => h('option', { value: v }, l)));
   const list = h('div', { class: 'people' });
   const count = h('p', { class: 'muted small', 'aria-live': 'polite' });
-  const cmp = (f) => (x, y) => String(f(x) || '').localeCompare(String(f(y) || ''), 'fr', { sensitivity: 'base' });
-  const sorters = { nom: (x, y) => cmp((m) => m.nom)(x, y) || cmp((m) => m.prenoms)(x, y), 'nom-desc': (x, y) => -sorters.nom(x, y),
-    prenoms: (x, y) => cmp((m) => m.prenoms)(x, y) || cmp((m) => m.nom)(x, y),
-    pays: (x, y) => cmp((m) => m.residence_country || '\uffff')(x, y) || sorters.nom(x, y), recent: (x, y) => new Date(y.created_at) - new Date(x.created_at) };
+  const sorters = memberSorter;
   const draw = () => {
     const nq = norm(q);
     const shown = all.filter((m) => !nq || norm(`${m.prenoms} ${m.nom} ${m.nom} ${m.prenoms}`).includes(nq)).sort(sorters[sort]);
     list.replaceChildren(...shown.map((m) => {
       const sub = m.ministere || (m.profession_type === 'etudiant' ? 'Étudiant(e)' : m.profession) || m.residence_country || '';
       return h('button', { type: 'button', class: 'person', onclick: () => memberDetail(m, ctx.rerender) },
-        avatar(m), h('div', { class: 'info' }, h('div', { class: 'nm' }, fullName(m)), (m.is_super || m.role === 'admin') ? h('div', { class: 'sub' }, m.is_super ? 'Fondateur' : 'Administrateur') : null, h('div', { class: 'sub' }, sub)));
+        avatar(m), h('div', { class: 'info' }, h('div', { class: 'nm' }, fullName(m)), (m.is_super || m.role === 'admin') ? h('div', { class: 'sub' }, m.is_super ? 'Fondateur' : 'Administrateur') : null, h('div', { class: 'sub' }, (sort === 'recent' || sort === 'ancien') ? joinedLabel(m.created_at, LOCALE) : sub)));
     }));
     if (!shown.length) list.replaceChildren(empty('Aucun membre ne correspond.'));
     count.textContent = `${shown.length} membre${shown.length > 1 ? 's' : ''}`;

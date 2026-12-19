@@ -86,3 +86,21 @@ export const PERM_GROUPS = [
   ['Sécurité et assistance', ['moderation', 'assistance', 'assistance_manage']],
   ['Dons et réglages', ['gifts', 'donations', 'about', 'settings']],
 ];
+
+// Tri des listes de membres (annuaire et Administration › Membres)
+export const MEMBER_SORTS = [
+  ['nom', 'Nom (A → Z)'], ['nom-desc', 'Nom (Z → A)'],
+  ['prenoms', 'Prénom (A → Z)'], ['prenoms-desc', 'Prénom (Z → A)'],
+  ['recent', 'Intégration : plus récent d\'abord'], ['ancien', 'Intégration : plus ancien d\'abord'],
+];
+const cmpTxt = (f) => (x, y) => String(f(x) || '').localeCompare(String(f(y) || ''), 'fr', { sensitivity: 'base' });
+const byNom = (x, y) => cmpTxt((m) => m.nom)(x, y) || cmpTxt((m) => m.prenoms)(x, y);
+const byPrenom = (x, y) => cmpTxt((m) => m.prenoms)(x, y) || cmpTxt((m) => m.nom)(x, y);
+const byDate = (x, y) => (new Date(x.created_at || 0) - new Date(y.created_at || 0)) || byNom(x, y);
+export const memberSorter = {
+  nom: byNom, 'nom-desc': (x, y) => -byNom(x, y), prenoms: byPrenom, 'prenoms-desc': (x, y) => -byPrenom(x, y),
+  recent: (x, y) => -byDate(x, y), ancien: byDate,
+  pays: (x, y) => cmpTxt((m) => m.residence_country || '\uffff')(x, y) || byNom(x, y),
+};
+// Date d'intégration lisible (jour mois année)
+export const joinedLabel = (iso, locale) => iso ? `Intégré(e) le ${new Date(iso).toLocaleDateString(locale || 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';

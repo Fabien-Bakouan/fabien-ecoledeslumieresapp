@@ -112,6 +112,7 @@ function composeBroadcast(ctx) {
       const l = link.value.trim(); if (l && !safeUrl(l)) { err.textContent = 'Le lien doit commencer par https://'; return; }
       const body = ed.value;
       if (!richToText(body).trim() && !verse && !picker.files().length && !l) { err.textContent = 'Ajoute un message, un verset, un fichier ou un lien.'; return; }
+      if (!(await confirmBox(toAll ? 'Envoyer cette notification à tous les membres ?' : `Envoyer cette notification à ${sel.size} personne${sel.size > 1 ? 's' : ''} ?`, 'Envoyer'))) return;
       try {
         const att = picker.files().length ? await uploadContent('notif', picker.files()) : [];
         await api.sendBroadcast({ sender_id: state.userId, title: title.value.trim(), body, verse_ref: verse ? verse.ref : '', verse_text: verse ? verse.text : '', link: l || null, attachments: att, allow_download: dl.checked, recipients: toAll ? null : [...sel] });

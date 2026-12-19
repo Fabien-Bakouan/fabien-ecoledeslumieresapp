@@ -404,6 +404,7 @@ main { padding: 1rem max(14px, env(safe-area-inset-right, 0px)) calc(var(--tab-h
 .avatar.xs { width: 30px; height: 30px; font-size: .68rem; }
 .toolbar { display: grid; gap: .6rem; grid-template-columns: 1fr; margin-bottom: .5rem; }
 @media (min-width: 640px) { .toolbar { grid-template-columns: 1fr 230px; } }
+@media (min-width: 640px) { .toolbar:has(> :nth-child(3)) { grid-template-columns: 1fr 180px 260px; } }
 .profile-head { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .kv { display: grid; gap: .6rem; margin: 1rem 0 0; }
 .kv div { display: grid; gap: .1rem; }

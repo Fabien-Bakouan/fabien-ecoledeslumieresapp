@@ -135,11 +135,13 @@ export function addLibraryForm(items, onDone) {
     try {
       if (mode === 'link') {
         const u = safeUrl(url.value); if (!u) { err.textContent = 'Le lien doit commencer par https://'; return; }
+        if (!(await confirmBox('Publier ce lien ? Tous les membres le verront.', 'Publier'))) return;
         await api.addLibraryItem({ title: t, description: desc.value.trim() || null, folder: folder.value.trim() || null, kind: 'link', url: u, created_by: state.userId });
       } else {
         const f0 = file.files[0]; if (!f0) { err.textContent = 'Choisis un fichier.'; return; }
         const f = await shrinkImage(f0);
         if (f.size > MAX) { err.textContent = 'Ce fichier dépasse 50 Mo. Mets-le sur YouTube ou Drive, puis ajoute le lien.'; return; }
+        if (!(await confirmBox('Publier ce fichier ? Tous les membres le verront.', 'Publier'))) return;
         save.lastChild.textContent = 'Envoi en cours…';
         const path = `${crypto.randomUUID()}-${slug(f.name)}`;
         await api.uploadTo('library', path, f);

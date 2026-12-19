@@ -87,7 +87,7 @@ function shareModal(m, dir, done) {
   const draw = () => { const n = norm(q.value); box.replaceChildren(...people.filter((p) => !n || norm(fullName(p)).includes(n)).map((p) => h('label', { class: 'check person-check' },
     h('input', { type: 'checkbox', checked: sel.has(p.id), onchange: (e) => { e.target.checked ? sel.add(p.id) : sel.delete(p.id); go.disabled = !sel.size; go.lastChild.textContent = sel.size ? `Partager (${sel.size})` : 'Partager'; } }), avatar(p, 'xs'), fullName(p)))); };
   q.addEventListener('input', debounce(draw, 120)); draw();
-  go.onclick = () => busy(go, async () => { try { const n = await api.shareMeditation(m.id, [...sel]); close(); toast(n ? `Partagée : ${n} personne${n > 1 ? 's' : ''} prévenue${n > 1 ? 's' : ''} 🙏` : 'Déjà partagée avec ces personnes'); done(); } catch (e) { toast(e.message, true); } });
+  go.onclick = () => busy(go, async () => { if (!(await confirmBox(`Partager cette méditation avec ${sel.size} personne${sel.size > 1 ? 's' : ''} ?`, 'Partager'))) return; try { const n = await api.shareMeditation(m.id, [...sel]); close(); toast(n ? `Partagée : ${n} personne${n > 1 ? 's' : ''} prévenue${n > 1 ? 's' : ''} 🙏` : 'Déjà partagée avec ces personnes'); done(); } catch (e) { toast(e.message, true); } });
   const close = openModal('Partager ma méditation', h('div', { class: 'stack' },
     h('p', { class: 'hint' }, 'Les personnes choisies pourront la lire et l\'exporter, sans pouvoir la modifier. Elles reçoivent une notification.'),
     q, box, h('div', { class: 'row end' }, go)));

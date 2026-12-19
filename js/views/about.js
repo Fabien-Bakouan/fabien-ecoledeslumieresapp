@@ -1,5 +1,5 @@
 import { LOGO } from '../config.js';
-import { h, icon, toast, busy, fmtShort } from '../util.js';
+import { h, icon, toast, busy, fmtShort, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { pageHead } from '../ui.js';
@@ -13,6 +13,7 @@ export async function aboutView(ctx) {
   const edit = can('about') ? h('button', { class: 'btn', type: 'button', onclick: () => {
     const ta = h('textarea', { id: 'about-ta', rows: 14, maxlength: 20000 }, page ? page.body : '');
     const save = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(save, async () => {
+      if (!(await confirmBox('Publier cette présentation de l\'École ? Tous les membres la verront.', 'Publier'))) return;
       try { await api.saveAbout(ta.value, state.userId); page.body = ta.value; paint(ta.value); toast('Présentation enregistrée'); ctx.rerender(); } catch (e) { toast(e.message, true); }
     }) }, 'Enregistrer');
     body.replaceWith(h('div', { class: 'stack' }, h('div', { class: 'field' }, h('label', { for: 'about-ta' }, 'Texte de présentation'), ta,
