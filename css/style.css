@@ -972,3 +972,9 @@ progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
 .google-btn { justify-content: center; gap: .6rem; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 700; }
 .or-sep { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .82rem; }
 .or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* Mise à jour disponible + tirer pour actualiser */
+.update-banner { position: fixed; left: .75rem; right: .75rem; margin: 0 auto; max-width: 460px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 90; display: flex; align-items: center; gap: .6rem; padding: .6rem .6rem .6rem .9rem; border-radius: 16px; background: var(--surface); box-shadow: 0 8px 28px rgba(0, 0, 0, .18); border: 1px solid var(--line); font-size: .9rem; animation: fadeUp .3s ease both; }
+.ptr { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; z-index: 95; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--muted); box-shadow: 0 4px 14px rgba(0, 0, 0, .15); opacity: 0; transform: translateY(-50px) rotate(calc(var(--p, 0) * 270deg)); transition: opacity .15s; pointer-events: none; }
+.ptr.show { opacity: 1; transform: translateY(calc(var(--p, 0) * 40px)) rotate(calc(var(--p, 0) * 270deg)); }
+.ptr.ready { color: var(--primary); }
+.ptr.spinning { opacity: 1; transform: translateY(40px); }

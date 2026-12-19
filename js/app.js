@@ -30,6 +30,7 @@ import { LANG, setLang, startI18n } from './i18n.js';
 setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
 import { installView } from './views/install.js';
+import { startUpdates } from './updates.js';
 import { registerSW, syncPush, forgetPushOnSignOut, enablePush, permission as pushPermission } from './push.js';
 
 const root = document.getElementById('root');
@@ -357,6 +358,7 @@ async function signOutHere() { await forgetPushOnSignOut(); sb.auth.signOut(); }
 
 async function boot() {
   registerSW();
+  startUpdates();
   await startI18n().catch(() => {});
   if (!configured) { renderSetup(); return; }
   clear(root).append(loading());
