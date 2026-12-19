@@ -11,26 +11,8 @@ export async function libraryView(ctx) {
   const items = await api.listLibrary();
   const canEdit = can('documents');
   const folderList = h('datalist', { id: 'lib-folders' }, [...new Set(items.map((i) => i.folder).filter(Boolean))].map((f) => h('option', { value: f })));
-  const del = async (it) => {
-    if (!(await confirmBox(`Supprimer « ${it.title} » pour tous les membres ?`, 'Supprimer'))) return;
-    try { await api.deleteLibraryItem(it.id); if (it.storage_path) await api.removeFiles('library', [it.storage_path]); toast('Supprimé'); ctx.rerender(); } catch (e) { toast(e.message, true); }
-  };
-  const edit = (it) => {
-    const title = h('input', { id: 'le-t', maxlength: 160, value: it.title });
-    const desc = h('textarea', { id: 'le-d', rows: 3, maxlength: 1000 }, it.description || '');
-    const folder = h('input', { id: 'le-fo', maxlength: 80, list: 'lib-folders', value: it.folder || '' });
-    const url = it.kind === 'link' ? h('input', { type: 'url', id: 'le-u', value: it.url || '' }) : null;
-    const err = h('p', { class: 'err', role: 'alert' });
-    const save = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(save, async () => {
-      err.textContent = ''; const t = title.value.trim(); if (!t) { err.textContent = 'Le titre est obligatoire.'; return; }
-      const patch = { title: t, description: desc.value.trim() || null, folder: folder.value.trim() || null, updated_at: new Date().toISOString() };
-      if (url) { const u = safeUrl(url.value); if (!u) { err.textContent = 'Le lien doit commencer par https://'; return; } patch.url = u; }
-      if (!(await confirmBox('Enregistrer les modifications de ce document ? Elles seront visibles par tous les membres.', 'Enregistrer'))) return;
-      try { await api.updateLibraryItem(it.id, patch); close(); toast('Document modifié'); ctx.rerender(); } catch (e) { err.textContent = e.message; }
-    }) }, 'Enregistrer');
-    const close = openModal('Modifier le document', h('div', { class: 'stack' }, h('div', { class: 'field' }, h('label', { for: 'le-t' }, 'Titre'), title), h('div', { class: 'field' }, h('label', { for: 'le-d' }, 'Description'), desc),
-      h('div', { class: 'field' }, h('label', { for: 'le-fo' }, 'Dossier'), folder, folderList), url ? h('div', { class: 'field' }, h('label', { for: 'le-u' }, 'Adresse du lien'), url) : null, err, h('div', { class: 'row end' }, save)));
-  };
+  const del = (it) => deleteLibraryEntry(it, ctx.rerender);
+  const edit = (it) => editLibraryEntry(it, items, ctx.rerender);
   const renameFolder = async (name, its) => {
     const inp = h('input', { id: 'rf', maxlength: 80, value: name });
     const save = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
@@ -57,6 +39,48 @@ export async function libraryView(ctx) {
         its.map(row)); })) : empty('Aucun document pour le moment.');
   return h('div', { class: 'stack lg' }, pageHead('Documents', 'Livres, enseignements, vidéos et photos à garder sous la main, rangés par dossier.',
     canEdit ? h('button', { class: 'btn primary', type: 'button', onclick: add }, icon('plus'), 'Ajouter') : null), list);
+}
+
+/** Supprimer un document ou un post (admins avec le droit « documents »). */
+export async function deleteLibraryEntry(it, onDone) {
+  if (!(await confirmBox(`Supprimer « ${it.title} » pour tous les membres ?`, 'Supprimer'))) return;
+  try { await api.deleteLibraryItem(it.id); if (it.storage_path) await api.removeFiles('library', [it.storage_path]).catch(() => {}); toast('Supprimé'); onDone && onDone(); } catch (e) { toast(e.message, true); }
+}
+
+/** Modifier un document ou un post : titre, description, dossier, lien, et remplacer le fichier. */
+export function editLibraryEntry(it, items, onDone) {
+  const title = h('input', { id: 'le-t', maxlength: 160, value: it.title });
+  const desc = h('textarea', { id: 'le-d', rows: 4, maxlength: 1000 }, it.description || '');
+  const folderList = h('datalist', { id: 'le-folders' }, [...new Set((items || []).map((i) => i.folder).filter(Boolean))].map((f) => h('option', { value: f })));
+  const folder = h('input', { id: 'le-fo', maxlength: 80, list: 'le-folders', value: it.folder || '' });
+  const url = it.kind === 'link' ? h('input', { type: 'url', id: 'le-u', value: it.url || '' }) : null;
+  const file = it.kind === 'file' ? h('input', { type: 'file', id: 'le-f' }) : null;
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(save, async () => {
+    err.textContent = ''; const t = title.value.trim(); if (!t) { err.textContent = 'Le titre est obligatoire.'; return; }
+    const patch = { title: t, description: desc.value.trim() || null, folder: folder.value.trim() || null, updated_at: new Date().toISOString() };
+    if (url) { const u = safeUrl(url.value); if (!u) { err.textContent = 'Le lien doit commencer par https://'; return; } patch.url = u; }
+    const nf = file && file.files[0];
+    if (nf && nf.size > MAX) { err.textContent = 'Ce fichier dépasse 50 Mo. Mets-le sur YouTube ou Drive, puis ajoute le lien.'; return; }
+    try {
+      if (nf) {
+        const path = `${crypto.randomUUID()}-${slug(nf.name)}`;
+        await api.uploadTo('library', path, nf);
+        Object.assign(patch, { storage_path: path, mime: nf.type || null, size_bytes: nf.size });
+      }
+      await api.updateLibraryItem(it.id, patch);
+      if (nf && it.storage_path) await api.removeFiles('library', [it.storage_path]).catch(() => {});
+      close(); toast('Modifications enregistrées'); onDone && onDone();
+    } catch (e) { err.textContent = e.message; }
+  }) }, 'Enregistrer');
+  const close = openModal('Modifier la publication', h('div', { class: 'stack' },
+    h('div', { class: 'field' }, h('label', { for: 'le-t' }, 'Titre'), title),
+    h('div', { class: 'field' }, h('label', { for: 'le-d' }, 'Description'), desc),
+    h('div', { class: 'field' }, h('label', { for: 'le-fo' }, 'Dossier'), folder, folderList),
+    url ? h('div', { class: 'field' }, h('label', { for: 'le-u' }, 'Adresse du lien'), url) : null,
+    file ? h('div', { class: 'field' }, h('label', { for: 'le-f' }, 'Remplacer le fichier (facultatif)'), file, h('span', { class: 'hint' }, 'Laisse vide pour garder le fichier actuel.')) : null,
+    h('p', { class: 'hint' }, 'Les modifications seront visibles par tous les membres.'),
+    err, h('div', { class: 'row end' }, save)), { wide: true });
 }
 
 /** Carte d'un document, avec aperçu direct de la photo ou de la vidéo (comme un post). */
