@@ -30,7 +30,7 @@ export async function commissionsView(ctx) {
         sub ? h('div', { class: 'conv-meta' }, sub) : null),
       h('div', { class: 'conv-right' }, right));
     const block = h('div', { class: 'conv-block' }, rowEl,
-      my && !mem ? h('div', { class: 'conv-extra' }, h('button', { class: 'btn xs ghost', type: 'button', onclick: () => run(() => api.leaveCommission(c.id, state.userId), 'Demande annulée') }, 'Annuler ma demande')) : null,
+      my && !mem ? h('div', { class: 'conv-extra' }, h('button', { class: 'btn xs ghost', type: 'button', onclick: async () => { if (await confirmBox('Annuler ta demande pour rejoindre cette commission ?', 'Annuler la demande')) run(() => api.leaveCommission(c.id, state.userId), 'Demande annulée'); } }, 'Annuler ma demande')) : null,
       pend.length ? h('div', { class: 'conv-extra requests' }, h('div', { class: 'section-label' }, `Demandes à examiner (${pend.length})`),
         pend.map((r) => h('div', { class: 'req-row' }, h('span', { class: 'grow ell' }, fullName(r)),
           h('button', { class: 'btn xs primary', type: 'button', onclick: () => run(() => api.decideRequest(c.id, r.user_id, true), 'Demande approuvée') }, icon('check'), 'Accepter'),

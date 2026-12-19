@@ -1,4 +1,4 @@
-import { h, icon, toast, busy, clear } from '../util.js';
+import { h, icon, toast, busy, clear, confirmBox } from '../util.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
 import { COUNTRIES, NATIONALITIES, JOBS, VIS_KEYS } from '../data.js';
@@ -55,6 +55,7 @@ export function profileForm(profile, { onSaved } = {}) {
         h('label', { class: 'btn sm', for: id('photo') }, icon('camera'), 'Choisir une photo'),
         h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
           if (!p.photo_path) return;
+          if (!(await confirmBox('Retirer ta photo de profil ?', 'Retirer'))) return;
           try { await api.removePhoto(p.id, p.photo_path); p.photo_path = null; paintPhoto(); toast('Photo retirée'); } catch (e) { toast(e.message, true); } } }, 'Retirer')), fileIn));
 
   /* ---- identité ---- */

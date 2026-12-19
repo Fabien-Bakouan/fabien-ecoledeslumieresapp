@@ -1,5 +1,5 @@
 import { shrinkImage } from './image.js';
-import { h, icon, toast, fmtBytes, slug } from './util.js';
+import { h, icon, toast, fmtBytes, slug, confirmBox } from './util.js';
 import * as api from './api.js';
 
 // Nom lisible : décode les %20, %CC%81… que certains téléphones laissent dans le nom.
@@ -221,7 +221,7 @@ export function keptFiles(existing = []) {
   const keep = [...existing];
   const box = h('div', { class: 'att-chips' });
   const paint = () => box.replaceChildren(...keep.map((x, i) => h('span', { class: 'att-chip' }, icon(kindIcon(kindOf(x.mime, x.name))), h('span', { class: 'grow ell' }, niceName(x.name)),
-    h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${x.name}`, onclick: () => { keep.splice(i, 1); paint(); } }, icon('x')))));
+    h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${x.name}`, onclick: async () => { if (!(await confirmBox(`Retirer « ${niceName(x.name)} » ? Le fichier sera supprimé quand tu enregistreras.`, 'Retirer'))) return; keep.splice(i, 1); paint(); } }, icon('x')))));
   paint();
   return { node: box, list: () => keep.slice() };
 }

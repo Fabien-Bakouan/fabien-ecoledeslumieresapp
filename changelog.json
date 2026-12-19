@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219170440",
+    "date": "2026-12-19",
+    "title": "Plus de sécurité",
+    "items": [
+      [
+        "shield",
+        "Chaque suppression demande maintenant une confirmation"
+      ]
+    ]
+  },
+  {
     "v": "20261219170224",
     "date": "2026-12-19",
     "title": "Discussions et administration",

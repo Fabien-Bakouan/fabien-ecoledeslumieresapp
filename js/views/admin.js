@@ -69,6 +69,7 @@ export async function adminView(ctx) {
   const refresh = () => ctx.rerender();
 
   const decide = async (x, status) => {
+    if (status === 'rejected' && !(await confirmBox(`Refuser l'inscription de ${fullName(x)} ?`, 'Refuser'))) return;
     try { await api.setMemberStatus(x.id, status); toast(status === 'approved' ? `${fullName(x)} est approuvé(e)` : 'Inscription refusée'); refresh(); } catch (e) { toast(e.message, true); }
   };
   const requests = () => pending.length ? h('div', { class: 'stack' }, pending.map((x) => h('div', { class: 'card row between' },
@@ -138,7 +139,7 @@ export async function adminView(ctx) {
     const pend = list.filter((r) => r.status === 'pending');
     const card = (r) => {
       const reply = h('textarea', { rows: 2, maxlength: 1000, placeholder: 'Message pour le demandeur (facultatif)', 'aria-label': 'Réponse' });
-      const decide = (okay, btn) => busy(btn, async () => { try { await api.decideGroupRequest(r.id, okay, reply.value); toast(okay ? 'Groupe créé, le demandeur est prévenu' : 'Demande refusée, le demandeur est prévenu'); show(); } catch (e) { toast(e.message, true); } });
+      const decide = async (okay, btn) => { if (!okay && !(await confirmBox('Refuser cette demande de groupe ?', 'Refuser'))) return; return busy(btn, async () => { try { await api.decideGroupRequest(r.id, okay, reply.value); toast(okay ? 'Groupe créé, le demandeur est prévenu' : 'Demande refusée, le demandeur est prévenu'); show(); } catch (e) { toast(e.message, true); } }); };
       const yes = h('button', { class: 'btn primary sm', type: 'button', onclick: () => decide(true, yes) }, icon('check'), 'Accepter et créer');
       const no = h('button', { class: 'btn ghost sm danger', type: 'button', onclick: () => decide(false, no) }, icon('x'), 'Refuser');
       return h('article', { class: 'card stack sm' },

@@ -2,7 +2,7 @@
    - Photo PERSONNELLE : chacun la choisit pour une discussion ou un groupe ; elle n'est vue que par lui.
    - Photo DU GROUPE : posée par un responsable (groupe) ou le responsable de la commission ; vue par tous.
    La photo personnelle passe avant celle du groupe. */
-import { h, icon, toast, openModal } from './util.js';
+import { h, icon, toast, openModal, confirmBox } from './util.js';
 import { state } from './state.js';
 import * as api from './api.js';
 import { shrinkImage } from './image.js';
@@ -34,6 +34,7 @@ export function backgroundButton({ kind, target, apply, isGroup = kind !== 'dm' 
     } catch (e) { toast(e.message, true); }
   }
   async function remove(shared, close) {
+    if (!(await confirmBox(shared ? 'Retirer la photo de fond pour tout le groupe ?' : 'Retirer ta photo de fond ?', 'Retirer'))) return;
     try {
       const old = shared ? info.shared : info.mine;
       if (shared) { await api.setSharedBackground(kind, target, null); info.shared = null; }
