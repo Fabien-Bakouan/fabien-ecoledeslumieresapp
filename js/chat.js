@@ -42,6 +42,10 @@ export function tickOf(status, played) {
     played ? h('span', { class: 'tick-mic' }, icon('mic')) : null, icon(st === 'sent' ? 'check' : 'check2'));
 }
 
+const QUICK_RX = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+const MORE_RX = ['🔥', '👏', '🙌', '💯', '🥰', '😍', '🤗', '😊', '😇', '🤔', '😅', '😭', '😡', '🎉', '✨', '💪', '🤝', '✅', '🕊️', '✝️', '📖', '⭐', '👀', '👎'];
+const RX_KINDS = ['dm', 'mgroup', 'group'];
+
 export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, senderName, canModerate = false, canGroupPin = false, onChanged, onPlayed, emptyText = 'Aucun message pour l\'instant.' }) {
   let msgs = [], lastSig = '', editing = null, locked = null;
   const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' });
@@ -102,13 +106,64 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     if (own(m) && m.body) items.push(it('Modifier', 'edit', () => startEdit(m, bubble)));
     if (!own(m) && !m.mine) items.push(it('Signaler à l\'administration', 'shield', () => report(m), 'warn'));
     items.push(it('Supprimer', 'trash', () => del(m), 'danger'));
-    const pop = h('div', { class: 'msg-menu', role: 'menu' }, items);
+    const bar = RX_KINDS.includes(kind) && !m.deleted ? rxBar(m) : null;
+    const pop = h('div', { class: 'msg-menu', role: 'menu' }, bar, items);
     const row = anchor.closest('.msg'); row.classList.add('menu-open'); row.append(pop); openMenu = pop;
     // Près du bas de l'écran : le menu s'ouvre vers le haut pour rester visible.
     const lr = list.getBoundingClientRect(), pr = pop.getBoundingClientRect();
     if (pr.bottom > lr.bottom - 8) pop.classList.add('up');
     requestAnimationFrame(() => { const q = pop.getBoundingClientRect(); if (q.top < lr.top) { pop.classList.remove('up'); pop.scrollIntoView({ block: 'nearest' }); } });
     pop.firstChild && pop.firstChild.focus();
+  }
+  /* ---- réactions emoji (comme WhatsApp) ---- */
+  async function react(m, emoji) {
+    closeMenu();
+    const prev = m.rx ? JSON.parse(JSON.stringify(m.rx)) : null;
+    const val = m.rx && m.rx.mine === emoji ? null : emoji;
+    const rx = m.rx ? { ...m.rx, r: { ...m.rx.r } } : { r: {}, mine: null, who: [] };
+    if (rx.mine) { rx.r[rx.mine] = (rx.r[rx.mine] || 1) - 1; if (rx.r[rx.mine] <= 0) delete rx.r[rx.mine]; }
+    if (val) rx.r[val] = (rx.r[val] || 0) + 1;
+    rx.mine = val; rx.who = (rx.who || []).filter((w) => w[1] !== 'Toi').concat(val ? [[val, 'Toi']] : []);
+    m.rx = Object.keys(rx.r).length ? rx : null; lastSig = ''; draw();
+    try { await api.reactMessage(kind, m.id, val); await reload(true); } catch (e) { m.rx = prev; draw(); toast(e.message, true); }
+  }
+  function rxBar(m) {
+    const mine = m.rx && m.rx.mine;
+    const opt = (e) => h('button', { type: 'button', class: 'rx-opt' + (mine === e ? ' on' : ''), 'aria-label': `Réagir ${e}`, onclick: (ev) => { ev.stopPropagation(); react(m, e); } }, e);
+    const more = h('button', { type: 'button', class: 'rx-opt rx-more', 'aria-label': 'Plus de réactions', onclick: (ev) => {
+      ev.stopPropagation(); closeMenu();
+      const close = openModal('Choisis une réaction', h('div', { class: 'rx-grid' }, [...QUICK_RX, ...MORE_RX].map((e) => h('button', { type: 'button', class: 'rx-opt' + (mine === e ? ' on' : ''), onclick: () => { close(); react(m, e); } }, e))));
+    } }, icon('plus'));
+    return h('div', { class: 'rx-bar' }, QUICK_RX.map(opt), more);
+  }
+  function rxChips(m) {
+    if (!m.rx || !m.rx.r) return null;
+    const ent = Object.entries(m.rx.r).sort((a, b) => b[1] - a[1]);
+    const total = ent.reduce((s, [, n]) => s + n, 0);
+    if (!total) return null;
+    return h('button', { type: 'button', class: 'msg-rx' + (m.rx.mine ? ' mine-rx' : ''), 'aria-label': `${total} réaction${total > 1 ? 's' : ''} : voir qui a réagi`, onclick: (e) => {
+      e.stopPropagation();
+      const close = openModal(`Réactions (${total})`, h('div', { class: 'stack sm' },
+        h('div', { class: 'rx-who' }, (m.rx.who || []).map(([em, name]) => h('div', { class: 'row between' }, h('span', null, name), h('span', { class: 'rx-big' }, em)))),
+        m.rx.mine ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { close(); react(m, m.rx.mine); } }, icon('x'), 'Retirer ma réaction') : null));
+    } }, ent.slice(0, 3).map(([em]) => h('span', null, em)), total > 1 ? h('span', { class: 'rx-n' }, total) : null);
+  }
+  /* Appui long (téléphone) ou clic droit (ordinateur) sur une bulle : réactions + options. */
+  function holdToOpen(bubble, m, body, anchor) {
+    let t = null, sx = 0, sy = 0, fired = false;
+    const cancel = () => { clearTimeout(t); t = null; bubble.classList.remove('pressing'); };
+    bubble.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('input[type=range], textarea, .msg-more, .msg-rx')) return;
+      fired = false; sx = e.clientX; sy = e.clientY; bubble.classList.add('pressing');
+      t = setTimeout(() => { t = null; fired = true; bubble.classList.remove('pressing'); if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} } menu(m, anchor, body); }, 480);
+    });
+    bubble.addEventListener('pointermove', (e) => { if (t && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => bubble.addEventListener(ev, cancel));
+    // Après un appui long, le « clic » qui suit ne doit pas lancer la lecture ni ouvrir un lien.
+    bubble.addEventListener('touchend', (e) => { if (fired && e.cancelable) e.preventDefault(); });
+    bubble.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+    bubble.addEventListener('contextmenu', (e) => { if (e.target.closest('input, textarea')) return; e.preventDefault(); cancel(); menu(m, anchor, body); });
   }
   const bubbleOf = (m) => {
     const b = h('div', { class: 'bubble-body' });
@@ -131,7 +186,8 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
       const media = (m.attachments || []).length && !m.body ? ' media-only' : '';
       const row = h('div', { class: 'msg' + (m.mine ? ' mine' : '') + (cont ? ' cont' : ''), id: 'msg-' + m.id, dataset: { id: m.id } },
         showSender && !m.mine ? (cont ? h('span', { class: 'avatar-gap' }) : m.sender ? avatar(m.sender, 'sm') : null) : null,
-        h('div', { class: 'bubble2' + media }, who, body, meta, m.deleted ? null : more));
+        h('div', { class: 'bubble2' + media + (m.rx ? ' has-rx' : '') }, who, body, meta, m.deleted ? null : more, m.deleted ? null : rxChips(m)));
+      if (!m.deleted) holdToOpen(row.querySelector('.bubble2'), m, body, more);
       list.append(row);
     });
     const pins = msgs.filter((m) => (m.pinned || m.group_pinned) && !m.deleted);
@@ -160,7 +216,11 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   async function reload(force) {
     if (editing && !force) return;
     msgs = await load();
-    const sig = JSON.stringify(msgs.map((m) => [m.id, m.edited_at, m.deleted, m.pinned, m.starred, m.group_pinned]));
+    if (RX_KINDS.includes(kind)) {
+      const rx = await api.messageReactions(kind, msgs.filter((m) => !m.deleted).map((m) => m.id)).catch(() => ({}));
+      msgs.forEach((m) => { m.rx = rx[m.id] || null; });
+    }
+    const sig = JSON.stringify(msgs.map((m) => [m.id, m.edited_at, m.deleted, m.pinned, m.starred, m.group_pinned, m.status, m.played, m.rx]));
     if (sig === lastSig && !force) return;
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80, first = !lastSig;
     lastSig = sig; draw();

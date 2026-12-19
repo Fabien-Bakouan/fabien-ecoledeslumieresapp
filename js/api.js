@@ -143,6 +143,8 @@ export const dmMeta = async (other) => ok(await sb.rpc('get_dm_meta', { other })
 export const conversation = async (other) => ok(await sb.rpc('get_conversation', { other })) || [];
 export const sendDm = async (recipient, body, attachments = []) => ok(await sb.rpc('send_dm', { recipient, body, attachments }));
 export const markDmRead = async (other) => ok(await sb.rpc('mark_dm_read', { other }));
+export const reactMessage = async (kind, mid, emoji) => ok(await sb.rpc('react_message', { p_kind: kind, p_mid: mid, p_emoji: emoji || null }));
+export const messageReactions = async (kind, ids) => (ids.length ? ok(await sb.rpc('get_message_reactions', { p_kind: kind, p_ids: ids })) : {}) || {};
 export const markDmReceived = async () => ok(await sb.rpc('mark_dm_received'));
 export const markDmPlayed = async (mid) => ok(await sb.rpc('mark_dm_played', { mid }));
 export const setReadReceipts = async (on) => ok(await sb.rpc('set_read_receipts', { p_on: !!on }));
