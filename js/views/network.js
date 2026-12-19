@@ -5,6 +5,7 @@ import * as api from '../api.js';
 import { avatar, pageHead, chatScreen } from '../ui.js';
 import { chatPanel, tickOf } from '../chat.js';
 import { attachmentChip } from '../attach.js';
+import { backgroundButton } from '../chat-bg.js';
 
 const pairKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 
@@ -21,12 +22,14 @@ export function shortWhen(d) {
 export async function networkView(ctx) {
   const id = ctx.param;
   if (id) return chatView(ctx, id);
-  const [people, notifs] = await Promise.all([api.getNetwork(), api.myNotifications()]);
+  const [people, notifs, pinList] = await Promise.all([api.getNetwork(), api.myNotifications(), api.chatPins().catch(() => [])]);
+  const pins = new Map(pinList.map((x) => [x.other_id, x.pinned_at]));
   await api.signedUrls(people.map((p) => p.photo_path));
   const unreadN = notifs.filter((n) => !n.read_at);
   if (unreadN.length) api.markNotificationsRead().then(() => ctx.refreshCounters && ctx.refreshCounters());
   const incoming = people.filter((p) => p.state === 'incoming');
-  const convs = people.filter((p) => p.state !== 'incoming').sort((a, b) => (b.unread > 0) - (a.unread > 0) || (b.last_at || '').localeCompare(a.last_at || '') || a.nom.localeCompare(b.nom, 'fr'));
+  // Épinglées d'abord (la dernière épinglée en haut), puis non lues, puis les plus récentes.
+  const convs = people.filter((p) => p.state !== 'incoming').sort((a, b) => pins.has(b.id) - pins.has(a.id) || (pins.get(b.id) || '').localeCompare(pins.get(a.id) || '') || (b.unread > 0) - (a.unread > 0) || (b.last_at || '').localeCompare(a.last_at || '') || a.nom.localeCompare(b.nom, 'fr'));
   const totalUnread = convs.reduce((s, p) => s + (p.unread || 0), 0);
   const respond = async (p, accept) => {
     try { await api.netRespond(p.id, accept); toast(accept ? `${fullName(p)} fait désormais partie de ton réseau` : 'Invitation écartée'); ctx.rerender(); } catch (e) { toast(e.message, true); }
@@ -38,11 +41,16 @@ export async function networkView(ctx) {
     if (p.state !== 'network') return 'Pas encore dans ton réseau';
     return p.last_at ? 'Touche pour voir la discussion' : 'Dis-lui bonjour 👋';
   };
-  const row = (p) => h('a', { class: 'conv' + (p.unread ? ' unread' : ''), href: `#/reseau/${p.id}`, dataset: { q: norm(fullName(p)) } }, avatar(p),
+  const togglePin = async (p) => {
+    const on = !pins.has(p.id);
+    try { await api.setChatPin(p.id, on); toast(on ? 'Discussion épinglée en haut' : 'Discussion désépinglée'); ctx.rerender(); } catch (e) { toast(e.message, true); }
+  };
+  const row = (p) => holdMenu(h('a', { class: 'conv' + (p.unread ? ' unread' : '') + (pins.has(p.id) ? ' pinned' : ''), href: `#/reseau/${p.id}`, dataset: { q: norm(fullName(p)) } }, avatar(p),
     h('div', { class: 'conv-mid' },
-      h('div', { class: 'conv-top' }, h('span', { class: 'conv-name ell' }, fullName(p)), h('span', { class: 'conv-time' }, shortWhen(p.last_at))),
+      h('div', { class: 'conv-top' }, h('span', { class: 'conv-name ell' }, fullName(p)), pins.has(p.id) ? h('span', { class: 'conv-pin', title: 'Épinglée', 'aria-label': 'Épinglée' }, icon('pin')) : null, h('span', { class: 'conv-time' }, shortWhen(p.last_at))),
       h('div', { class: 'conv-bottom' }, h('span', { class: 'conv-sub ell' }, p.unread ? h('strong', { class: 'new-msg' }, p.unread > 1 ? `${p.unread} nouveaux messages` : 'Nouveau message') : statusLine(p)),
-        p.unread ? h('span', { class: 'unread-badge', 'aria-label': `${p.unread} non lus` }, p.unread) : null)));
+        p.unread ? h('span', { class: 'unread-badge', 'aria-label': `${p.unread} non lus` }, p.unread) : null))),
+    () => [[pins.has(p.id) ? 'Désépingler' : 'Épingler en haut', 'pin', () => togglePin(p)]]);
   const list = h('div', { class: 'conv-list' }, convs.length ? convs.map(row) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-green' }, icon('chat')),
     h('strong', null, 'Aucune discussion pour l\'instant'), h('p', { class: 'muted' }, 'Ouvre la fiche d\'un membre dans « Mes frères et sœurs en Christ » pour lui écrire ou l\'ajouter à ton réseau.'), h('a', { class: 'btn primary sm', href: '#/membres' }, icon('users'), 'Mes frères et sœurs'))]);
   const search = h('input', { type: 'search', class: 'search', placeholder: 'Rechercher une discussion', 'aria-label': 'Rechercher une discussion' });
@@ -58,7 +66,37 @@ export async function networkView(ctx) {
         h('button', { class: 'btn sm ghost', type: 'button', onclick: () => respond(p, false) }, 'Refuser'))))) : null,
     convs.length > 5 ? search : null,
     list,
+    convs.length ? h('p', { class: 'muted small conv-hint' }, 'Astuce : appuie longuement sur une discussion pour l\'épingler en haut.') : null,
     receiptsToggle());
+}
+
+/** Appui long (ou clic droit) sur une ligne : petit menu (comme WhatsApp). Un appui court ouvre la discussion. */
+let openConvMenu = null;
+const closeConvMenu = () => { if (openConvMenu) { openConvMenu.remove(); openConvMenu = null; } };
+function holdMenu(el, items) {
+  let t = null, sx = 0, sy = 0, fired = false;
+  const show = (x, y) => {
+    closeConvMenu();
+    const pop = h('div', { class: 'conv-menu', role: 'menu' }, items().map(([label, ic, fn]) => h('button', { type: 'button', class: 'menu-item', role: 'menuitem', onclick: () => { closeConvMenu(); fn(); } }, icon(ic), label)));
+    document.body.append(pop); openConvMenu = pop;
+    const r = pop.getBoundingClientRect();
+    pop.style.setProperty('left', Math.max(8, Math.min(x - r.width / 2, innerWidth - r.width - 8)) + 'px');
+    pop.style.setProperty('top', Math.max(8, Math.min(y + 8, innerHeight - r.height - 8)) + 'px');
+    setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!pop.contains(ev.target)) { closeConvMenu(); document.removeEventListener('pointerdown', off, true); } }, true), 0);
+    pop.firstChild && pop.firstChild.focus();
+  };
+  const cancel = () => { clearTimeout(t); t = null; el.classList.remove('pressing'); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    fired = false; sx = e.clientX; sy = e.clientY; el.classList.add('pressing');
+    t = setTimeout(() => { t = null; fired = true; el.classList.remove('pressing'); if (navigator.vibrate) { try { navigator.vibrate(12); } catch { /* */ } } show(sx, sy); }, 480);
+  });
+  el.addEventListener('pointermove', (e) => { if (t && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => el.addEventListener(ev, cancel));
+  el.addEventListener('touchend', (e) => { if (fired && e.cancelable) e.preventDefault(); });
+  el.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); cancel(); show(e.clientX, e.clientY); });
+  return el;
 }
 
 /** Réglage « Confirmations de lecture » (comme WhatsApp : si on le coupe, on ne voit plus non plus celles des autres). */
@@ -91,7 +129,7 @@ async function chatView(ctx, otherId) {
     onChanged: () => ctx.refreshCounters && ctx.refreshCounters(), emptyText: 'Aucun message pour l\'instant. Dis bonjour 👋',
   });
   const actions = h('div', { class: 'row nowrap' });
-  const scr = chatScreen({ back: '#/reseau', lead: h('a', { href: '#/membres', class: 'cs-avatar', 'aria-hidden': 'true', tabindex: '-1' }, avatar(other, 'sm')), title: fullName(other), sub: '', actions: [actions], chat: chat.node });
+  const scr = chatScreen({ back: '#/reseau', lead: h('a', { href: '#/membres', class: 'cs-avatar', 'aria-hidden': 'true', tabindex: '-1' }, avatar(other, 'sm')), title: fullName(other), sub: '', actions: [backgroundButton({ kind: 'dm', target: otherId, apply: chat.setBackground }), actions], chat: chat.node });
   function paint() {
     const st = meta.state, btns = [];
     if (st === 'none' || st === 'removed') btns.push(h('button', { class: 'btn xs primary', type: 'button', onclick: () => act(async () => { const r = await api.netInvite(otherId); toast(r === 'connected' ? `${fullName(other)} fait désormais partie de ton réseau` : 'Invitation envoyée'); }) }, icon('plus'), 'Ajouter'));

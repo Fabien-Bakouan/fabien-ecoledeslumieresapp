@@ -263,3 +263,26 @@ export const addPostComment = async (item, body, parent) => ok(await sb.rpc('add
 export const editPostComment = async (id, body) => ok(await sb.rpc('edit_post_comment', { p_id: id, p_body: body }));
 export const deletePostComment = async (id) => ok(await sb.rpc('delete_post_comment', { p_id: id }));
 export const likeComment = async (id, on) => ok(await sb.rpc('like_comment', { p_id: id, p_on: on }));
+
+/* ---- discussions épinglées (chacun pour soi) ---- */
+export const chatPins = async () => ok(await sb.from('chat_pins').select('other_id, pinned_at')) || [];
+export async function setChatPin(otherId, on) {
+  if (on) ok(await sb.from('chat_pins').insert({ other_id: otherId }));
+  else ok(await sb.from('chat_pins').delete().eq('other_id', otherId));
+}
+
+/* ---- photos de fond des discussions ----
+   « mine » = photo personnelle (vue par soi seul) ; « shared » = photo du groupe posée par un responsable. */
+export const chatBackground = async (kind, target) => ok(await sb.rpc('get_chat_background', { p_kind: kind, p_target: String(target) })) || {};
+export async function uploadBackground(userId, blob) {
+  const path = `${userId}/bg-${crypto.randomUUID()}.jpg`;
+  const r = await sb.storage.from('avatars').upload(path, blob, { contentType: blob.type || 'image/jpeg', cacheControl: '3600' });
+  if (r.error) throw new Error(frError(r.error));
+  return path;
+}
+export const removeOwnFile = async (path) => { if (path) await sb.storage.from('avatars').remove([path]).catch(() => {}); };
+export async function setMyBackground(kind, target, path) {
+  if (path) ok(await sb.from('chat_backgrounds').upsert({ kind, target: String(target), path, updated_at: new Date().toISOString() }));
+  else ok(await sb.from('chat_backgrounds').delete().eq('kind', kind).eq('target', String(target)));
+}
+export const setSharedBackground = async (kind, target, path) => ok(await sb.rpc('set_shared_background', { p_kind: kind, p_target: String(target), p_path: path }));

@@ -3,6 +3,7 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { avatar, pageHead, chatScreen, groupAvatar } from '../ui.js';
 import { chatPanel } from '../chat.js';
+import { backgroundButton } from '../chat-bg.js';
 
 export async function commissionsView(ctx) {
   if (ctx.param) return groupView(ctx, ctx.param);
@@ -84,7 +85,7 @@ async function groupView(ctx, cid) {
   const scr = chatScreen({ back: '#/commissions', lead: groupAvatar(c.name, 'sm'), title: c.name, chat: chat.node,
     sub: [mt.leader ? `Responsable : ${mt.leader}` : null, 'Touche ⚙ pour voir les membres'].filter(Boolean).join(' · '),
     notice: announce ? 'Mode annonces : seuls les responsables écrivent pour le moment.' : null,
-    actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': mt.can_manage ? 'Paramètres du groupe' : 'Membres du groupe', title: mt.can_manage ? 'Paramètres' : 'Membres', onclick: settings }, icon(mt.can_manage ? 'gear' : 'users'))] });
+    actions: [backgroundButton({ kind: 'group', target: cid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': mt.can_manage ? 'Paramètres du groupe' : 'Membres du groupe', title: mt.can_manage ? 'Paramètres' : 'Membres', onclick: settings }, icon(mt.can_manage ? 'gear' : 'users'))] });
   commissionMembersCount(cid).then((n) => n && scr.setSub([`${n} membre${n > 1 ? 's' : ''}`, mt.leader ? `Responsable : ${mt.leader}` : null].filter(Boolean).join(' · ')));
   return scr.node;
 }

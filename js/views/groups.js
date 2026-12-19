@@ -4,6 +4,7 @@ import * as api from '../api.js';
 import { avatar, pageHead, chatScreen, groupAvatar } from '../ui.js';
 import { chatPanel, messagePreview } from '../chat.js';
 import { shortWhen } from './network.js';
+import { backgroundButton } from '../chat-bg.js';
 
 /** Mes groupes : petits groupes créés par les membres (discussion, notes vocales, vidéos, fichiers, méditations). */
 export async function groupsView(ctx) {
@@ -149,5 +150,5 @@ async function groupChat(ctx, gid) {
   ctx.refreshCounters && ctx.refreshCounters();
   return chatScreen({ back: '#/groupes', lead: groupAvatar(g.name, 'sm'), title: g.name, chat: chat.node,
     sub: `${g.members} membre${g.members > 1 ? 's' : ''} · touche ⚙ pour les voir`,
-    actions: [h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Paramètres du groupe', title: 'Membres et paramètres', onclick: settings }, icon(admin ? 'gear' : 'users'))] }).node;
+    actions: [backgroundButton({ kind: 'mgroup', target: gid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Paramètres du groupe', title: 'Membres et paramètres', onclick: settings }, icon(admin ? 'gear' : 'users'))] }).node;
 }

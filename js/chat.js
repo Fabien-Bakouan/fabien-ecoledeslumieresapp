@@ -360,5 +360,10 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   }
   paintComposer();
   const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); if (rec) { try { rec.r.cancel(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
-  return { node, reload, setLocked: (msg) => { locked = msg || null; paintComposer(); }, setReply: (q) => { replyTo = q; paintReply(); text.focus(); } };
+  /* photo de fond (personnelle ou du groupe) */
+  const setBackground = (url) => {
+    if (url) { node.style.setProperty('--chat-photo', `url("${url.replace(/"/g, '%22')}")`); node.classList.add('has-photo'); }
+    else { node.style.removeProperty('--chat-photo'); node.classList.remove('has-photo'); }
+  };
+  return { node, reload, setBackground, setLocked: (msg) => { locked = msg || null; paintComposer(); }, setReply: (q) => { replyTo = q; paintReply(); text.focus(); } };
 }
