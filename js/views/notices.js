@@ -18,7 +18,7 @@ function pushHint() {
 }
 
 /** Notifications : messages de l'administration (sans réponse possible) et avis du site. */
-const NOTIF_LINK = { meditation: '#/meditations', mgroup: '#/groupes', admin: '#/admin', moderation: '#/admin', admin_com: '#/commissions', admin_gift: '#/dons' };
+const NOTIF_LINK = { meditation: '#/meditations', mgroup: '#/groupes', admin: '#/admin', moderation: '#/admin', admin_com: '#/commissions', admin_gift: '#/dons', post: '#/posts' };
 const NOTIF_ICON = { moderation: 'shield', meditation: 'feather', mgroup: 'users', admin: 'shield', admin_com: 'users', admin_gift: 'heart' };
 
 export async function noticesView(ctx) {
