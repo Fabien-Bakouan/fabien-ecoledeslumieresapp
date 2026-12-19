@@ -1,11 +1,15 @@
-import { h, icon, toast } from '../util.js';
+import { h, icon, toast, openModal } from '../util.js';
+import { dailyVerse, heroLights } from './home.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
 import { VERSIONS, SHORT, BOOKS, bookName, loadBook, refLabel, parseRef, searchBible } from '../bible.js';
 import { HIGHLIGHTS } from '../rich.js';
 import { LANG } from '../i18n.js';
 
-const POS_KEY = 'edl-bible-pos';
+const POS_KEY = 'edl-bible-pos', PREF_KEY = 'edl-bible-prefs';
+const readPrefs = () => { try { return { size: 1.14, theme: 'light', ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; } catch { return { size: 1.14, theme: 'light' }; } };
+const CAT = (n) => (n <= 5 ? 'loi' : n <= 17 ? 'hist' : n <= 22 ? 'poe' : n <= 39 ? 'proph' : n <= 43 ? 'evang' : n === 44 ? 'actes' : n <= 65 ? 'epit' : 'apo');
+const CAT_LABEL = { loi: 'Loi', hist: 'Histoire', poe: 'Poésie et sagesse', proph: 'Prophètes', evang: 'Évangiles', actes: 'Actes', epit: 'Épîtres', apo: 'Apocalypse' };
 const DEF_V = LANG === 'en' ? 'kjv' : 'lsg';
 const readPos = () => { try { return { version: DEF_V, b: 43, c: 1, ...JSON.parse(localStorage.getItem(POS_KEY) || '{}') }; } catch { return { version: DEF_V, b: 43, c: 1 }; } };
 
@@ -21,6 +25,13 @@ export async function bibleView(ctx) {
   const chSel = h('select', { 'aria-label': 'Chapitre' });
   const q = h('input', { type: 'search', placeholder: 'Jean 3:16, Psaume 23 ou un mot (ex. lumière)', 'aria-label': 'Rechercher dans la Bible', autocomplete: 'off', enterkeyhint: 'search' });
   const title = h('h2', { class: 'bible-title' });
+  const bookLabel = h('div', { class: 'bible-book-label' });
+  const prefs = readPrefs();
+  const page = h('article', { class: `bible-page rt-${prefs.theme}` });
+  const progress = h('div', { class: 'bible-progress', 'aria-hidden': 'true' }, h('span'));
+  const navBook = h('button', { class: 'bnp-btn', type: 'button', onclick: () => pickBook() });
+  const navVer = h('button', { class: 'bnp-btn ver', type: 'button', onclick: () => { version = version === 'lsg' ? 'kjv' : 'lsg'; load(); } });
+  let turn = 0;
   const credit = h('p', { class: 'muted small center' });
   const text = h('div', { class: 'bible-text', lang: version === 'kjv' ? 'en' : 'fr' });
   const results = h('div', { class: 'bible-results', hidden: true });
@@ -45,6 +56,9 @@ export async function bibleView(ctx) {
       verses = book[c - 1] || [];
       localStorage.setItem(POS_KEY, JSON.stringify({ version, b, c }));
       title.textContent = `${bookName(b, version)} ${c}`;
+      bookLabel.textContent = CAT_LABEL[CAT(b)] + (b <= 39 ? ' · Ancien Testament' : ' · Nouveau Testament');
+      navBook.replaceChildren(icon('book'), `${bookName(b, version)} ${c}`, icon('chevron'));
+      navVer.replaceChildren(icon('layers'), SHORT[version]);
       prev.disabled = b === 1 && c === 1; next.disabled = b === 66 && c === book.length;
       sel.clear(); hl = new Map();
       paint();
@@ -54,6 +68,7 @@ export async function bibleView(ctx) {
     } catch (e) { text.replaceChildren(h('p', { class: 'err' }, 'Impossible de charger ce livre. Vérifie ta connexion.')); }
   }
   function paint() {
+    if (turn) { text.style.setProperty('--turn-x', `${turn * 24}px`); text.classList.remove('turn'); void text.offsetWidth; text.classList.add('turn'); turn = 0; }
     text.replaceChildren(...verses.map((t, i) => {
       const v = i + 1;
       return h('span', { class: ['vs', hl.get(v) || '', sel.has(v) ? 'sel' : ''].join(' ').trim(), dataset: { v }, role: 'button', tabindex: '0',
@@ -90,6 +105,7 @@ export async function bibleView(ctx) {
     location.hash = '#/meditations/nouvelle';
   }
   async function step(d) {
+    turn = d;
     const book = await loadBook(version, b);
     if (d < 0) { if (c > 1) c--; else if (b > 1) { b--; c = (await loadBook(version, b)).length; } }
     else if (c < book.length) c++; else if (b < 66) { b++; c = 1; }
@@ -117,16 +133,58 @@ export async function bibleView(ctx) {
   chSel.onchange = () => { c = +chSel.value; load(); };
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
 
+  /* Choisir un livre puis un chapitre, en grille colorée. */
+  function pickBook() {
+    const body = h('div', { class: 'book-picker' });
+    const books = (from, to, label) => h('section', { class: 'bp-testament' }, h('h3', null, label),
+      h('div', { class: 'bp-grid' }, BOOKS.slice(from - 1, to).map((_, i) => { const n = from + i; return h('button', { type: 'button', class: `bp-book k-${CAT(n)}`, 'aria-current': String(n === b), onclick: () => chapters(n) }, bookName(n, version)); })));
+    const legend = h('div', { class: 'bp-legend' }, Object.entries(CAT_LABEL).map(([k, l]) => h('span', { class: `k-${k}` }, l)));
+    const close = openModal('Choisir un livre', body, { wide: true });
+    body.replaceChildren(legend, books(1, 39, version === 'kjv' ? 'Old Testament' : 'Ancien Testament'), books(40, 66, version === 'kjv' ? 'New Testament' : 'Nouveau Testament'));
+    async function chapters(n) {
+      const book = await loadBook(version, n).catch(() => null); if (!book) return;
+      body.replaceChildren(h('div', { class: 'row between' }, h('strong', null, bookName(n, version)), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { close(); pickBook(); } }, icon('back'), 'Livres')),
+        h('div', { class: 'ch-grid' }, book.map((_, i) => h('button', { type: 'button', class: 'ch-btn', 'aria-current': String(n === b && i + 1 === c), onclick: () => { close(); b = n; c = i + 1; load(); } }, String(i + 1)))));
+    }
+  }
+
+  /* Confort de lecture : taille du texte et fond (clair, sépia, nuit). */
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* */ } };
+  const applyPrefs = () => { text.style.setProperty('--bfs', `${prefs.size}rem`); page.className = `bible-page rt-${prefs.theme}`; tools.querySelectorAll('[data-rt]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.rt === prefs.theme))); };
+  const tools = h('div', { class: 'reader-tools' },
+    h('div', { class: 'rt-group', role: 'group', 'aria-label': 'Taille du texte' },
+      h('button', { type: 'button', 'aria-label': 'Texte plus petit', onclick: () => { prefs.size = Math.max(.9, +(prefs.size - .08).toFixed(2)); applyPrefs(); savePrefs(); } }, 'A−'),
+      h('button', { type: 'button', 'aria-label': 'Texte plus grand', onclick: () => { prefs.size = Math.min(1.8, +(prefs.size + .08).toFixed(2)); applyPrefs(); savePrefs(); } }, 'A+')),
+    h('div', { class: 'rt-group', role: 'group', 'aria-label': 'Fond de lecture' },
+      [['light', 'Clair'], ['sepia', 'Sépia'], ['night', 'Nuit']].map(([k, l]) => h('button', { type: 'button', dataset: { rt: k }, title: l, 'aria-label': `Fond ${l}`, onclick: () => { prefs.theme = k; applyPrefs(); savePrefs(); } }, h('span', { class: `rt-dot d-${k}` })))));
+
+  // Glisser à gauche / à droite pour changer de chapitre (téléphone).
+  let sx = null, sy = null;
+  text.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  text.addEventListener('touchend', (e) => {
+    if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) step(dx < 0 ? 1 : -1);
+  });
+  // Barre de progression de lecture.
+  const onScroll = () => { if (!node.isConnected) { window.removeEventListener('scroll', onScroll); return; } const r = page.getBoundingClientRect(); const p = Math.min(100, Math.max(0, ((window.innerHeight - r.top) / (r.height + window.innerHeight * .2)) * 100)); progress.style.setProperty('--p', `${p.toFixed(1)}%`); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const [dv, dr] = dailyVerse();
+  page.append(tools, bookLabel, title, h('div', { class: 'bible-ornament', 'aria-hidden': 'true' }, '✦'), text, h('div', { class: 'bible-nav' }, prev, next));
   const node = h('div', { class: 'stack lg bible' },
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'La Bible'), h('p', null, 'Touche un verset pour le surligner, le copier ou en faire une méditation.')),
-      h('a', { class: 'btn', href: '#/meditations' }, icon('feather'), 'Mes méditations')),
+    h('section', { class: 'bible-hero' }, ...heroLights().slice(0, 3),
+      h('h1', null, 'La Bible'), h('p', { class: 'bh-sub' }, 'Lis, surligne, médite. Touche un verset pour le garder ou en faire une méditation.'),
+      h('div', { class: 'bh-daily' }, h('div', { class: 'bh-label' }, 'Parole du jour'), h('p', null, LANG === 'en' ? `“${dv}”` : `« ${dv} »`), h('cite', null, dr)),
+      h('div', { class: 'bh-actions' }, h('button', { class: 'btn light sm', type: 'button', onclick: () => page.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, icon('book'), 'Continuer la lecture'),
+        h('a', { class: 'btn sm', href: '#/meditations' }, icon('feather'), 'Mes méditations'))),
     h('div', { class: 'bible-tools' },
       h('div', { class: 'search-box' }, icon('search'), q, h('button', { class: 'btn sm primary', type: 'button', onclick: search }, 'Chercher')),
-      h('div', { class: 'bible-sel' }, verSel, bookSel, chSel)),
+      h('div', { class: 'bible-nav-pill' }, navBook, navVer)),
     results,
-    h('article', { class: 'bible-page' }, title, text, h('div', { class: 'bible-nav' }, prev, next)),
+    progress, page,
     bar,
     credit);
+  applyPrefs();
   await load();
   return node;
 }
