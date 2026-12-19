@@ -41,13 +41,11 @@ function podcastCard(p, social, ctx, { full = false } = {}) {
   const others = (p.attachments || []).filter((a) => a !== main);
   const bodyTxt = richToText(p.body);
   let body = null;
-  if (bodyTxt) {
-    if (full) body = renderRich(p.body);
-    else {
-      const short = bodyTxt.length > 220;
-      const txt = h('p', { class: 'post-text pod-desc' + (short ? ' clamp' : '') }, bodyTxt);
-      body = short ? h('div', null, txt, h('button', { type: 'button', class: 'linkish small', onclick: (e) => { txt.classList.remove('clamp'); e.currentTarget.remove(); } }, 'Afficher plus')) : txt;
-    }
+  if (bodyTxt) { // comme sur YouTube : la description se déroule à la demande
+    const box = h('div', { class: 'pod-descbox', hidden: true }, full ? renderRich(p.body) : h('p', { class: 'post-text' }, bodyTxt));
+    const btn = h('button', { type: 'button', class: 'pod-more', 'aria-expanded': 'false' }, h('span', null, 'Voir la description'), icon('chevron'));
+    btn.onclick = () => { const open = box.hidden; box.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.firstChild.textContent = open ? 'Masquer la description' : 'Voir la description'; };
+    body = h('div', { class: 'pod-desc-wrap' }, btn, box);
   }
   const tools = editor ? h('div', { class: 'post-tools' },
     h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Modifier', onclick: () => podcastForm(p, ctx) }, icon('edit')),

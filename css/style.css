@@ -1305,7 +1305,8 @@ html, body { overflow-x: clip; }
 /* ---------- Podcasts façon YouTube ---------- */
 .pod-card { padding-top: 0; overflow: hidden; }
 .pod-player { margin: 0 -.9rem; background: #000; display: block; position: relative; overflow: hidden; }
-.pod-video { display: block; width: 100%; height: auto; min-height: 200px; max-height: min(60vh, 520px); object-fit: contain; background: #000; margin: 0 auto; }
+.pod-player { aspect-ratio: 16 / 9; }
+.pod-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .pod-player.yt { aspect-ratio: 16 / 9; }
 .pod-yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .pod-audio { margin: 0 -.9rem; padding: 1rem .9rem .8rem; display: grid; gap: .7rem; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 16%, var(--surface)), color-mix(in srgb, var(--gold) 14%, var(--surface))); }
@@ -1342,3 +1343,8 @@ a.pod-title:hover { text-decoration: underline; }
 .page-desc { white-space: pre-line; }
 .pd-edit { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: .35rem; vertical-align: -6px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); cursor: pointer; }
 .pd-edit .ico { width: 14px; height: 14px; }
+.pod-desc-wrap { display: grid; gap: .45rem; }
+.pod-more { justify-self: start; display: inline-flex; align-items: center; gap: .3rem; padding: .4rem .75rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); font: 700 .85rem var(--font-body); cursor: pointer; }
+.pod-more .ico { width: 15px; height: 15px; transform: rotate(90deg); transition: transform .2s; }
+.pod-more[aria-expanded="true"] .ico { transform: rotate(-90deg); }
+.pod-descbox { padding: .7rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--fg) 4%, transparent); font-size: .93rem; }
