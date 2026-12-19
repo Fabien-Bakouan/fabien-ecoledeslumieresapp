@@ -200,3 +200,11 @@ export const setHighlights = async (version, book, chapter, verses, color) => {
   return ok(await sb.from('bible_highlights').upsert(verses.map((verse) => ({ version, book, chapter, verse, color }))));
 };
 export const myHighlights = async () => ok(await sb.from('bible_highlights').select('version, book, chapter, verse, color, created_at').order('created_at', { ascending: false }).limit(300)) || [];
+
+/* ---- étape 3 : enseignements, louange ---- */
+export const listTeachings = async () => ok(await sb.from('teachings').select('*').order('published_at', { ascending: false })) || [];
+export const saveTeaching = async (t) => (t.id ? ok(await sb.from('teachings').update(t).eq('id', t.id)) : ok(await sb.from('teachings').insert(t)));
+export const deleteTeaching = async (id) => ok(await sb.from('teachings').delete().eq('id', id));
+export const listSongs = async () => ok(await sb.from('songs').select('*').order('title')) || [];
+export const saveSong = async (s) => (s.id ? ok(await sb.from('songs').update(s).eq('id', s.id)) : ok(await sb.from('songs').insert(s)));
+export const deleteSong = async (id) => ok(await sb.from('songs').delete().eq('id', id));

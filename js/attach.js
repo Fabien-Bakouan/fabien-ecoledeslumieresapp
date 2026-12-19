@@ -202,3 +202,13 @@ function encodeWav(parts, inRate, outRate) {
   new Int16Array(buf, 44).set(pcm);
   return buf;
 }
+
+/** Fichiers déjà enregistrés d'un contenu, avec possibilité d'en retirer (formulaires de modification). */
+export function keptFiles(existing = []) {
+  const keep = [...existing];
+  const box = h('div', { class: 'att-chips' });
+  const paint = () => box.replaceChildren(...keep.map((x, i) => h('span', { class: 'att-chip' }, icon(kindIcon(kindOf(x.mime, x.name))), h('span', { class: 'grow ell' }, x.name),
+    h('button', { type: 'button', class: 'icon-btn xs', 'aria-label': `Retirer ${x.name}`, onclick: () => { keep.splice(i, 1); paint(); } }, icon('x')))));
+  paint();
+  return { node: box, list: () => keep.slice() };
+}

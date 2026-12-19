@@ -827,3 +827,32 @@ table.pv th { background: var(--surface-2); }
 .share-chip .ico { width: 14px; height: 14px; }
 .person-check { display: flex; align-items: center; gap: .55rem; }
 a.notif { color: inherit; text-decoration: none; }
+
+/* ---------------- Étape 3 : enseignements, louange ---------------- */
+.filters { display: grid; gap: .6rem; }
+.filter-sel { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.filter-sel select { min-width: 0; padding: .55rem .6rem; font-size: 15px; }
+.teach-list { display: grid; gap: .6rem; }
+.teach-card { display: flex; align-items: center; gap: .85rem; padding: .9rem 1rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); text-decoration: none; box-shadow: var(--shadow-sm); transition: transform .15s; }
+.teach-card:hover { transform: translateY(-2px); }
+.teach-card > .ico { color: var(--muted); flex: none; }
+.teach-card .pills { margin-top: .35rem; }
+.teach-ico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--violet) 14%, var(--surface)); color: var(--violet); }
+.teach-ico .ico { width: 22px; height: 22px; }
+.teach-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: var(--muted); font-size: .88rem; }
+.teach-meta span { display: inline-flex; align-items: center; gap: .35rem; }
+.teach-meta .ico { width: 15px; height: 15px; }
+
+.worship-hero { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.3rem; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #8a3f7a 0%, #c0567a 50%, #e39a4f 100%); box-shadow: var(--shadow); }
+.worship-hero h1 { margin: .15rem 0 .3rem; font-family: 'Cinzel', Georgia, serif; font-size: clamp(1.35rem, 4vw, 1.8rem); }
+.worship-hero p { margin: 0; opacity: .92; font-style: italic; }
+.worship-hero .eyebrow { color: #ffe3c2; }
+.worship-hero .btn { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); color: #fff; }
+.song-list { display: grid; gap: .3rem; }
+.song-letter { font-weight: 800; color: var(--rose); font-size: .85rem; padding: .7rem .2rem .2rem; letter-spacing: .05em; }
+.song-row { display: flex; align-items: center; gap: .8rem; padding: .7rem .85rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+.song-row:hover { border-color: color-mix(in srgb, var(--rose) 40%, var(--line)); }
+.song-row > .ico { color: var(--muted); flex: none; }
+.song-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--rose) 15%, var(--surface)); color: var(--rose); }
+.song-ico .ico { width: 18px; height: 18px; }
+.lyrics { white-space: pre-wrap; font-size: 1.12rem; line-height: 1.85; text-align: center; padding: 1rem .5rem; background: var(--bg-2); border-radius: 16px; }

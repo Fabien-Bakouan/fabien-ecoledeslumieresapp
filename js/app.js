@@ -20,6 +20,8 @@ import { postsView } from './views/posts.js';
 import { whatsappView } from './views/whatsapp.js';
 import { meditationDayView, setVersePicker } from './views/daily.js';
 import { bibleView } from './views/bible.js';
+import { teachingsView } from './views/teachings.js';
+import { worshipView } from './views/worship.js';
 import { meditationsView } from './views/meditations.js';
 import { bibleVersePicker } from './bible.js';
 setVersePicker(bibleVersePicker);
@@ -36,6 +38,8 @@ const ROUTES = [
   { id: 'bible', label: 'La Bible', icon: 'book', view: bibleView, group: 'Parole' },
   { id: 'meditations', label: 'Mes méditations', icon: 'feather', view: meditationsView, group: 'Parole' },
   { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'sun', view: meditationDayView, group: 'Parole' },
+  { id: 'enseignements', label: 'Enseignements', icon: 'video', view: teachingsView, group: 'Parole' },
+  { id: 'louange', label: 'Louange et adoration', icon: 'mic', view: worshipView, group: 'Parole' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) },
   { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },
   { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView, group: 'Échanger' },

@@ -72,4 +72,6 @@ PERMS.push(
   ['daily', 'Publier le verset de la semaine et la méditation du jour'],
   ['broadcast', 'Envoyer des notifications aux membres (texte, audio, vidéo, document…)'],
   ['moderation', 'Recevoir et traiter les signalements de contenus inappropriés'],
+  ['teachings', 'Publier les enseignements et prédications'],
+  ['worship', 'Publier les chants de louange et d\'adoration'],
 );
