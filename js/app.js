@@ -84,9 +84,11 @@ function renderSetup() {
 /* Le bouton Google n'apparaît que lorsque la connexion Google est activée dans Supabase. */
 let googleState = null;
 function googleEnabled() {
-  if (!googleState) googleState = fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
-    .then((r) => (r.ok ? r.json() : {})).then((j) => !!(j.external && j.external.google)).catch(() => false);
-  return googleState;
+  // On ne garde en mémoire que le « oui » : si Google vient d'être activé, on le voit sans recharger.
+  if (googleState) return Promise.resolve(true);
+  return fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY }, cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : {})).then((j) => { googleState = !!(j.external && j.external.google); if (!googleState) console.warn('Connexion Google non activée dans Supabase', j.external || j); return googleState; })
+    .catch((e) => { console.warn('Réglages de connexion illisibles', e); return false; });
 }
 function googleLogo() {
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
@@ -160,7 +162,8 @@ function renderAuth(message, startTab = 'in') {
   googleEnabled().then((on) => { if (!on) return; google.hidden = false; google.replaceChildren(
     h('button', { class: 'btn google-btn', type: 'button', onclick: async () => { msg.textContent = ''; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) msg.textContent = frError(error); } }, googleLogo(), 'Continuer avec Google'),
     h('div', { class: 'or-sep' }, h('span', null, 'ou avec ton e-mail'))); });
-  gate(h('div', { class: 'panel stack' }, google, tabs, body, msg, info), joinContactCard(), h('p', { class: 'verse' }, '« Que votre lumière brille ainsi devant les hommes… » Matthieu 5:16'));
+  const reloadBtn = h('button', { class: 'btn ghost sm', type: 'button', onclick: (e) => hardRefresh(e.currentTarget) }, icon('refresh'), 'Actualiser');
+  gate(h('div', { class: 'panel stack' }, google, tabs, body, msg, info, reloadBtn), joinContactCard(), h('p', { class: 'verse' }, '« Que votre lumière brille ainsi devant les hommes… » Matthieu 5:16'));
   setTab(tab);
 }
 
