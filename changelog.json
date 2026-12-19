@@ -1,5 +1,24 @@
 [
   {
+    "v": "20261219203209",
+    "date": "2026-12-19",
+    "title": "Photos et vidéos comme sur WhatsApp",
+    "items": [
+      [
+        "image",
+        "Discussions : avant d’envoyer des photos ou vidéos, tu peux les recadrer, les faire pivoter, couper le son et ajouter une légende à chacune"
+      ],
+      [
+        "video",
+        "Vidéos des discussions : 3 minutes au maximum, tu choisis le passage à envoyer"
+      ],
+      [
+        "send",
+        "Plusieurs photos et vidéos envoyées d’un coup forment un album (jusqu’à 10) ; touche l’album pour les voir une à une avec leur légende"
+      ]
+    ]
+  },
+  {
     "v": "20261219202423",
     "date": "2026-12-19",
     "title": "Podcasts comme sur YouTube",

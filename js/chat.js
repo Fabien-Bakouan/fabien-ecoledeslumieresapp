@@ -5,6 +5,8 @@ import { state } from './state.js';
 import { avatar } from './ui.js';
 import { forwardMessages } from './forward.js';
 import { guardMenu } from './menu-guard.js';
+import { openMediaEditor, splitCaptions } from './media-editor.js';
+import { chatAttachments } from './lightbox.js';
 import { attachPicker, uploadAll, attachmentsView, attachmentChip, kindOf, mediaView, startVoiceRecorder } from './attach.js';
 
 /* Emojis classés par thème ; les derniers utilisés apparaissent en premier. */
@@ -257,7 +259,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     const b = h('div', { class: 'bubble-body' });
     if (m.deleted) { b.append(h('em', { class: 'muted' }, icon('lock'), ' Ce message a été supprimé')); return b; }
     const qt = quoteOf(m); if (qt) b.append(qt);
-    const at = attachmentsView(m.attachments, 'chat', { onPlay: !m.mine && onPlayed ? () => onPlayed(m) : null }); if (at) b.append(at);
+    const at = chatAttachments(m.attachments, 'chat', { onPlay: !m.mine && onPlayed ? () => onPlayed(m) : null }); if (at) b.append(at);
     if (m.body) b.append(h('div', { class: 'msg-text' }, ...linkify(m.body)));
     return b;
   };
@@ -366,7 +368,21 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   showCat(recentEmojis().length ? -1 : 0);
   const offDoc = new AbortController();
   document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('.emoji-pop') && !e.target.closest('[aria-label=Emojis]')) pop.hidden = true; }, { signal: offDoc.signal });
-  const fileIn = h('input', { type: 'file', multiple: true, class: 'sr', onchange: () => { for (const f of fileIn.files) { if (!picker.add(f)) break; } fileIn.value = ''; paintSendMic(); } });
+  // Photos et vidéos : on les prépare d'abord dans l'éditeur (recadrer, couper, légende), puis on les envoie en un seul message.
+  const isMedia = (f) => (/^image\//.test(f.type || '') && !/svg/.test(f.type || '')) || /^video\//.test(f.type || '');
+  async function editAndSend(media) {
+    const res = await openMediaEditor(media, { maxVideo: 180 });
+    if (!res || !res.length) return;
+    const { body, captions } = splitCaptions(res, text.value.trim());
+    await doSend({ files: res.map((r) => r.file), captions, body });
+  }
+  const fileIn = h('input', { type: 'file', multiple: true, class: 'sr', onchange: () => {
+    const all = [...fileIn.files]; fileIn.value = '';
+    const media = all.filter(isMedia), docs = all.filter((f) => !isMedia(f));
+    for (const f of docs) { if (!picker.add(f)) break; }
+    paintSendMic();
+    if (media.length) editAndSend(media);
+  } });
   const clip = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Joindre une photo, une vidéo ou un document', onclick: () => fileIn.click() }, icon('paperclip'));
   const recBar = h('div', { class: 'rec-bar', hidden: true });
   const micBtn = h('button', { type: 'button', class: 'round-btn', 'aria-label': 'Enregistrer une note vocale', onclick: startRec }, icon('mic'));
@@ -391,12 +407,13 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
       h('button', { type: 'button', class: 'round-btn', 'aria-label': 'Envoyer la note vocale', onclick: () => finish(true) }, icon('send')));
     recBar.hidden = false; row.hidden = true;
   }
-  async function doSend() {
+  async function doSend(prepared) {
     if (sendBtn.disabled) return;
-    const body = text.value.trim(), files = picker.files(); if (!body && !files.length) return;
+    const body = prepared ? prepared.body : text.value.trim(), files = prepared ? [...prepared.files, ...picker.files()] : picker.files(); if (!body && !files.length) return;
     sendBtn.disabled = true; node.classList.add('sending');
     try {
       const att = files.length ? await uploadAll(uploadPrefix(), files) : [];
+      if (prepared) prepared.captions.forEach((c, i) => { if (c && att[i]) att[i].caption = c.slice(0, 1000); });
       const mid = await send(body, att);
       if (replyTo && mid && typeof mid === 'string') { const r = replyTo; replyTo = null; paintReply(); await api.setMessageReply(kind, mid, r.kind, r.id).catch(() => {}); }
       text.value = ''; grow(); picker.clear(); pop.hidden = true; paintSendMic(); await reload(true); list.scrollTop = list.scrollHeight; onChanged && onChanged();

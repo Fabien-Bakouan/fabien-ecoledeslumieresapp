@@ -11,6 +11,13 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^(Photo|Vidéo|Fichier) (\d+) sur (\d+)(.*)$/, (m) => `${({ Photo: 'Photo', Vidéo: 'Video', Fichier: 'File' })[m[1]]} ${m[2]} of ${m[3]}${m[4].replace(' · sans le son', ' · no sound')}`],
+  [/^De (\d+:\d\d) à (\d+:\d\d)$/, (m) => `From ${m[1]} to ${m[2]}`],
+  [/^Vidéo de (\d+:\d\d) : choisis le passage à envoyer \((\d+:\d\d) au maximum\)\.$/, (m) => `${m[1]} video: choose the part to send (${m[2]} max).`],
+  [/^Préparation de la vidéo (\d+) : (\d+) %$/, (m) => `Preparing video ${m[1]}: ${m[2]}%`],
+  [/^Préparation de la vidéo (\d+) \((.+)\)…$/, (m) => `Preparing video ${m[1]} (${m[2]})…`],
+  [/^Préparation de la photo (\d+)…$/, (m) => `Preparing photo ${m[1]}…`],
+  [/^Album de (\d+) photos et vidéos$/, (m) => `Album of ${m[1]} photos and videos`],
   [/^Supprimer le podcast « (.+) » \?$/, (m) => `Delete the podcast "${m[1]}"?`],
   [/^(Enregistrer les modifications de cette réunion|Programmer cette réunion) \? (Tous les membres la verront\.|Seules les personnes choisies la verront\.)$/, (m) => `${m[1].startsWith('Enregistrer') ? 'Save the changes to this meeting' : 'Schedule this meeting'}? ${m[2].startsWith('Tous') ? 'All members will see it.' : 'Only the chosen people will see it.'}`],
   [/^(.+) · (\d+) membres?$/, (m) => `${m[1]} · ${m[2]} ${plural(m[2], 'member', 'members')}`],
