@@ -1,4 +1,6 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+// supabase-js 2.45.4 (licence MIT) copié dans le dépôt : un seul fichier, servi par notre site (plus rapide que le CDN).
+import './vendor/supabase.js';
+const { createClient } = self.supabase;
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 export const configured = !/VOTRE/.test(SUPABASE_URL) && !/VOTRE/.test(SUPABASE_ANON_KEY);

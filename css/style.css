@@ -316,7 +316,7 @@ main { padding: 1rem max(14px, env(safe-area-inset-right, 0px)) calc(var(--tab-h
 .hello .eyebrow { color: #ffe3a6; }
 .hello h1 { font-size: clamp(1.3rem, 4.6vw, 1.75rem); }
 .hello-sun { position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 232, 170, .9), rgba(255, 210, 120, .35) 45%, transparent 70%); }
-.verse-card { margin: .3rem 0 0; padding: .7rem .85rem; border-radius: 14px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(4px); border: 1px solid rgba(255, 255, 255, .22); }
+.verse-card { margin: .3rem 0 0; padding: .7rem .85rem; border-radius: 14px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .22); }
 .verse-card p { font-size: .92rem; line-height: 1.5; font-style: italic; }
 .verse-card cite { display: block; margin-top: .3rem; font-size: .78rem; font-weight: 800; font-style: normal; color: #ffe3a6; }
 .verse-card .vc-label { display: inline-flex; align-items: center; gap: .3rem; margin-bottom: .3rem; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffe3a6; }

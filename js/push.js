@@ -81,4 +81,5 @@ export async function syncPush() {
 /** À la déconnexion : cet appareil ne reçoit plus les notifications de ce compte. */
 export async function forgetPushOnSignOut() {
   try { const sub = await currentSub(); if (sub) await api.deletePushSub(sub.endpoint); } catch { /* silencieux */ }
+  try { if (self.caches) await caches.delete('edl-photos-v1'); } catch { /* photos gardées sur l'appareil : effacées à la déconnexion */ }
 }

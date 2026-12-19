@@ -1,5 +1,20 @@
 [
   {
+    "v": "20261219163009",
+    "date": "2026-12-19",
+    "title": "Chargement plus rapide",
+    "items": [
+      [
+        "sun",
+        "Les pages et les photos s’affichent plus vite"
+      ],
+      [
+        "image",
+        "Les photos déjà vues restent sur ton téléphone et ne sont plus retéléchargées"
+      ]
+    ]
+  },
+  {
     "v": "20261219150542",
     "date": "2026-12-19",
     "title": "Discussions plus pratiques",

@@ -189,6 +189,8 @@ GitHub Pages publie automatiquement la branche **`main`** (une à deux minutes a
 
 Pour revenir en arrière : `git revert <commit>` puis `git push`.
 
+**Vitesse de chargement.** `index.html` précharge tous les modules (`<link rel="modulepreload">`) pour que le navigateur les télécharge en même temps. Si vous **ajoutez ou renommez un fichier dans `js/`**, ajoutez sa ligne `modulepreload` dans `index.html` (sans elle, le site marche quand même, juste un peu plus lentement). La bibliothèque Supabase est copiée dans `js/vendor/supabase.js` (version 2.45.4) au lieu d'être chargée depuis un CDN. Le service worker (`sw.js`) garde sur l'appareil les photos venant du stockage Supabase (leurs noms de fichiers sont uniques) ; ce cache est effacé à la déconnexion.
+
 Si un changement touche aussi la base, appliquez d'abord la migration SQL, puis publiez le code.
 
 ---
