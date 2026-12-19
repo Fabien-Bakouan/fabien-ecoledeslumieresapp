@@ -54,7 +54,6 @@ const ICONS = {
   dots: 'M12 5v.01M12 12v.01M12 19v.01', stop: 'M7 7h10v10H7z', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2l.4 2.7h4l.4-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z',
   back: 'M15 5l-7 7 7 7', chevron: 'M9 5l7 7-7 7', play: 'M8 5v14l11-7z', pause: 'M8 5h3v14H8zM13 5h3v14h-3z',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5v.01', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-  sun: 'M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
   whatsapp: 'M20 12a8 8 0 01-11.8 7L4 20l1.1-4A8 8 0 1120 12zM9 8.5c0 3 2.5 6.5 6.5 6.5l1-1.5-2-1-1 1c-1-.5-2.5-2-3-3l1-1-1-2z',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', feather: 'M20 4C12 4 6 10 6 18M6 18l-2 2M6 18h7l7-7V4', hand: 'M12 21c-4 0-7-3-7-7v-3a1.5 1.5 0 013 0V6a1.5 1.5 0 013 0v4-6a1.5 1.5 0 013 0v6-4a1.5 1.5 0 013 0v8c0 4-3 7-8 7z',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3', paperclip: 'M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7', bell: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4', table: 'M3 5h18v14H3zM3 10h18M9 5v14',
@@ -91,7 +90,7 @@ export function openModal(title, content, { wide = false, full = false } = {}) {
   const prev = document.activeElement;
   const overlay = h('div', { class: 'modal-overlay' });
   const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); prev && prev.focus && prev.focus(); };
-  const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+  const onKey = (ev) => { if (ev.key === 'Escape' && overlay === [...document.querySelectorAll('.modal-overlay')].pop()) { ev.stopImmediatePropagation(); close(); } };
   const box = h('div', { class: 'modal' + (wide ? ' wide' : '') + (full ? ' full' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'modal-head' }, h('h2', null, title),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Fermer', onclick: close }, icon('x'))),
@@ -103,8 +102,13 @@ export function openModal(title, content, { wide = false, full = false } = {}) {
   const f = box.querySelector('input,select,textarea,button.btn'); f && f.focus();
   return close;
 }
+let confirmOpen = false;
 export function confirmBox(message, okLabel = 'Confirmer') {
-  return new Promise((resolve) => {
+  // double appui rapide : une seule confirmation à la fois (évite les doubles publications)
+  if (confirmOpen) return Promise.resolve(false);
+  confirmOpen = true;
+  return new Promise((res) => {
+    const resolve = (v) => { confirmOpen = false; res(v); };
     let done = false;
     const finish = (v) => { if (!done) { done = true; close(); resolve(v); } };
     const body = h('div', { class: 'stack' }, h('p', null, message),

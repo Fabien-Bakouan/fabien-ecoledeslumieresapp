@@ -41,8 +41,10 @@ export async function promptInstall() {
 let regP = null;
 export function registerSW() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-  regP ||= navigator.serviceWorker.register('sw.js').catch(() => null);
-  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'go' && e.data.url) location.href = e.data.url; });
+  if (!regP) {
+    regP = navigator.serviceWorker.register('sw.js').catch(() => null);
+    navigator.serviceWorker.addEventListener('message', (e) => { if (e.source && e.source.scriptURL && new URL(e.source.scriptURL).origin !== location.origin) return; if (e.data && e.data.type === 'go' && typeof e.data.url === 'string' && e.data.url.startsWith(location.origin + '/')) location.href = e.data.url; });
+  }
   return regP;
 }
 

@@ -4,9 +4,9 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 
 const CDN = {
-  pdf: ['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'],
-  xlsx: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'],
-  docx: ['https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js'],
+  pdf: ['js/vendor/jspdf.umd.min.js', 'js/vendor/jspdf.plugin.autotable.min.js'],
+  xlsx: ['js/vendor/xlsx.full.min.js'],
+  docx: ['js/vendor/docx.umd.js'],
 };
 const loaded = {};
 const loadScript = (src) => (loaded[src] ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Impossible de charger l\'outil d\'export. Vérifie ta connexion.')); document.head.append(s); }));
