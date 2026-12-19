@@ -73,7 +73,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     const items = [];
     if (m.body) items.push(it('Copier le texte', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('Copié'); } catch { toast('Copie impossible ici', true); } }));
     items.push(it(m.pinned ? 'Retirer mon épingle' : 'Épingler (pour moi)', 'pin', () => mark(m, { pin: !m.pinned })));
-    if (kind === 'group' && canGroupPin) items.push(it(m.group_pinned ? 'Désépingler pour tous' : 'Épingler pour tous', 'pin', () => note(() => api.pinGroupMessage(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour tous' : 'Épinglé pour tous')));
+    if ((kind === 'group' || kind === 'mgroup') && canGroupPin) items.push(it(m.group_pinned ? 'Désépingler pour tous' : 'Épingler pour tous', 'pin', () => note(() => (kind === 'mgroup' ? api.pinMgroupMessage : api.pinGroupMessage)(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour tous' : 'Épinglé pour tous')));
     items.push(it(m.starred ? 'Retirer des favoris' : 'Ajouter aux favoris', 'star', () => mark(m, { star: !m.starred })));
     if (own(m) && m.body) items.push(it('Modifier', 'edit', () => startEdit(m, bubble)));
     if (!own(m) && !m.mine) items.push(it('Signaler à l\'administration', 'shield', () => report(m), 'warn'));

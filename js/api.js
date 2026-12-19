@@ -208,3 +208,17 @@ export const deleteTeaching = async (id) => ok(await sb.from('teachings').delete
 export const listSongs = async () => ok(await sb.from('songs').select('*').order('title')) || [];
 export const saveSong = async (s) => (s.id ? ok(await sb.from('songs').update(s).eq('id', s.id)) : ok(await sb.from('songs').insert(s)));
 export const deleteSong = async (id) => ok(await sb.from('songs').delete().eq('id', id));
+
+/* ---- étape 4 : mini-groupes de membres ---- */
+export const myGroups = async () => ok(await sb.rpc('get_my_mgroups')) || [];
+export const createGroup = async (name, desc, invitees) => ok(await sb.rpc('create_mgroup', { gname: name, gdesc: desc, invitees }));
+export const inviteGroup = async (gid, users) => ok(await sb.rpc('invite_mgroup', { gid, users }));
+export const respondGroup = async (gid, accept) => ok(await sb.rpc('respond_mgroup', { gid, accept }));
+export const leaveGroup = async (gid) => ok(await sb.rpc('leave_mgroup', { gid }));
+export const manageGroupMember = async (gid, uid, action) => ok(await sb.rpc('manage_mgroup_member', { gid, uid, action }));
+export const updateGroup = async (gid, name, desc) => ok(await sb.rpc('update_mgroup', { gid, gname: name, gdesc: desc }));
+export const deleteGroup = async (gid) => ok(await sb.rpc('delete_mgroup', { gid }));
+export const groupMembers = async (gid) => ok(await sb.rpc('get_mgroup_members', { gid })) || [];
+export const mgroupMessages = async (gid) => ok(await sb.rpc('get_mgroup_messages', { gid })) || [];
+export const sendMgroupMessage = async (gid, body, attachments = []) => ok(await sb.rpc('send_mgroup_message', { gid, body, attachments }));
+export const pinMgroupMessage = async (mid, pin) => ok(await sb.rpc('pin_mgroup_message', { mid, pin }));

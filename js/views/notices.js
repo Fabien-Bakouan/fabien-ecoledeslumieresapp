@@ -39,7 +39,7 @@ export async function noticesView(ctx) {
   return h('div', { class: 'stack lg' },
     pageHead('Notifications', 'Les messages de l\'École pour toi : paroles, nouvelles, documents.',
       sender ? h('button', { class: 'btn primary', type: 'button', onclick: () => composeBroadcast(ctx) }, icon('send'), 'Envoyer une notification') : null),
-    sysUnread.length ? h('div', { class: 'notif-stack' }, sysUnread.map((n) => h(n.kind === 'meditation' ? 'a' : 'div', { class: 'notif', href: n.kind === 'meditation' ? '#/meditations' : null }, h('span', { class: 'notif-ico' }, icon(n.kind === 'moderation' ? 'shield' : n.kind === 'meditation' ? 'feather' : 'bell')), h('span', null, n.body)))) : null,
+    sysUnread.length ? h('div', { class: 'notif-stack' }, sysUnread.map((n) => h(n.kind === 'meditation' || n.kind === 'mgroup' ? 'a' : 'div', { class: 'notif', href: n.kind === 'meditation' ? '#/meditations' : n.kind === 'mgroup' ? '#/groupes' : null }, h('span', { class: 'notif-ico' }, icon(n.kind === 'moderation' ? 'shield' : n.kind === 'meditation' ? 'feather' : n.kind === 'mgroup' ? 'users' : 'bell')), h('span', null, n.body)))) : null,
     mine.length ? h('div', { class: 'feed' }, mine.map(card)) : h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-gold' }, icon('bell')), h('strong', null, 'Aucune notification pour l\'instant'), h('p', { class: 'muted' }, 'Les messages de l\'École apparaîtront ici.')));
 }
 

@@ -22,6 +22,7 @@ import { meditationDayView, setVersePicker } from './views/daily.js';
 import { bibleView } from './views/bible.js';
 import { teachingsView } from './views/teachings.js';
 import { worshipView } from './views/worship.js';
+import { groupsView } from './views/groups.js';
 import { meditationsView } from './views/meditations.js';
 import { bibleVersePicker } from './bible.js';
 setVersePicker(bibleVersePicker);
@@ -42,8 +43,9 @@ const ROUTES = [
   { id: 'louange', label: 'Louange et adoration', icon: 'mic', view: worshipView, group: 'Parole' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) },
   { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },
+  { id: 'groupes', label: 'Mes groupes', icon: 'users', view: groupsView, group: 'Échanger', badge: (c) => (c.mgroup_invites || 0) + (c.mgroup_unread || 0) },
   { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView, group: 'Échanger' },
-  { id: 'membres', label: 'Mes frères et sœurs en Christ', icon: 'users', view: directoryView, group: 'Échanger' },
+  { id: 'membres', label: 'Mes frères et sœurs en Christ', icon: 'heart', view: directoryView, group: 'Échanger' },
   { id: 'whatsapp', label: 'Groupe WhatsApp', icon: 'whatsapp', view: whatsappView, group: 'Échanger' },
   { id: 'assistance', label: 'Assistance', icon: 'lifebuoy', view: supportView, group: 'Échanger', badge: (c) => c.support_unread || 0 },
   { id: 'documents', label: 'Documents', icon: 'file', view: libraryView, group: 'Ressources' },
@@ -55,7 +57,7 @@ const ROUTES = [
   { id: 'admin', label: 'Administration', icon: 'shield', view: adminView, admin: true, group: 'Moi' },
 ];
 /* Barre du bas sur téléphone, comme dans les applications de messagerie. */
-const TABS = [['accueil', 'Accueil', 'home'], ['reseau', 'Discussions', 'chat'], ['commissions', 'Groupes', 'layers'], ['posts', 'Posts', 'image']];
+const TABS = [['accueil', 'Accueil', 'home'], ['reseau', 'Discussions', 'chat'], ['groupes', 'Groupes', 'users'], ['posts', 'Posts', 'image']];
 const SHELL = { viewEl: null, navEl: null, titleEl: null, token: 0 };
 
 /* ------------------------------ écrans d'accès ------------------------------ */

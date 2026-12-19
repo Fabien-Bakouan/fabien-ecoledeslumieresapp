@@ -6,14 +6,14 @@ import { announcementCard, meetingCard } from './home.js';
 import { libraryCard } from './library.js';
 import { attachmentChip, kindOf, mediaView } from '../attach.js';
 
-const KIND = { dm: ['Discussion privée', 'chat', 't-green'], group: ['Commission', 'layers', 't-violet'], support: ['Assistance', 'lifebuoy', 't-teal'] };
+const KIND = { dm: ['Discussion privée', 'chat', 't-green'], group: ['Commission', 'layers', 't-violet'], mgroup: ['Groupe', 'users', 't-coral'], support: ['Assistance', 'lifebuoy', 't-teal'] };
 
 export async function favoritesView(ctx) {
   const [marks, anns, meetings, lib, msgs] = await Promise.all([api.myMarks(), api.listAnnouncements(), api.listMeetings(), api.listLibrary(), api.markedMessages()]);
   state.marks = Object.fromEntries(marks.map((m) => [`${m.kind}:${m.ref_id}`, { pinned: m.pinned, starred: m.starred }]));
   const has = (kind) => new Set(marks.filter((m) => m.kind === kind && m.pinned).map((m) => m.ref_id));
   const A = has('announcement'), M = has('meeting'), L = has('library');
-  const where = (m) => m.kind === 'dm' ? `#/reseau/${m.other_id}` : m.kind === 'group' ? `#/commissions/${m.cid}` : m.member_side ? `#/assistance/${m.tid}` : '#/admin';
+  const where = (m) => m.kind === 'dm' ? `#/reseau/${m.other_id}` : m.kind === 'group' ? `#/commissions/${m.cid}` : m.kind === 'mgroup' ? `#/groupes/${m.gid}` : m.member_side ? `#/assistance/${m.tid}` : '#/admin';
 
   const msgCard = (m) => {
     const [kl, ki, kt] = KIND[m.kind] || ['Message', 'chat', 't-blue'];
