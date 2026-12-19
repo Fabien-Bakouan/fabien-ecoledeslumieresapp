@@ -1,4 +1,4 @@
-import { configured, sb, getProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
+import { configured, sb, getProfile, updateProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, LOGO } from './config.js';
 import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh } from './util.js';
 import { state, can } from './state.js';
@@ -148,7 +148,10 @@ function renderAuth(message, startTab = 'in') {
       h('p', { class: 'hint' }, 'Ton compte sera activé après validation par un administrateur de l\'École.'), go);
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); msg.textContent = '';
-      if (!nom.value.trim() || !pre.value.trim() || !email.value.trim()) { msg.textContent = 'Remplis ton nom, ton prénom et ton e-mail.'; return; }
+      if (!nom.value.trim()) { msg.textContent = 'Le nom est obligatoire : écris ton nom de famille dans la case « Nom ».'; nom.focus(); return; }
+      if (!pre.value.trim()) { msg.textContent = 'Le prénom est obligatoire.'; pre.focus(); return; }
+      if (nom.value.trim().toLowerCase() === pre.value.trim().toLowerCase()) { msg.textContent = 'Le nom et le prénom sont identiques : mets ton nom de famille dans « Nom » et ton prénom dans « Prénom(s) ».'; return; }
+      if (!email.value.trim()) { msg.textContent = 'Remplis ton e-mail.'; email.focus(); return; }
       if (pass.value.length < 8) { msg.textContent = 'Le mot de passe doit faire au moins 8 caractères.'; return; }
       if (!ok.checked) { msg.textContent = 'Coche la case pour accepter la politique de confidentialité et le règlement.'; return; }
       if (pass.value !== pass2.value) { msg.textContent = 'Les deux mots de passe sont différents.'; return; }
@@ -332,6 +335,39 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 
+/* Nom, prénom(s) et « né de nouveau » sont obligatoires : tant qu'ils manquent, on ne va pas plus loin. */
+const needsIdentity = (me) => !String(me.nom || '').trim() || !String(me.prenoms || '').trim() || !me.born_again;
+function identityGate(me, session) {
+  const nom = h('input', { id: 'ig-nom', autocomplete: 'family-name', maxlength: 80, value: me.nom || '' });
+  const pre = h('input', { id: 'ig-pre', autocomplete: 'given-name', maxlength: 120, value: me.prenoms || '' });
+  const ba = [['oui', 'Oui'], ['non', 'Pas encore']].map(([v, l]) => h('label', { class: 'check ig-choice' }, h('input', { type: 'radio', name: 'ig-ba', value: v, checked: me.born_again === v }), l));
+  const msg = h('p', { class: 'err', role: 'alert' });
+  const save = h('button', { class: 'btn primary block', type: 'submit' }, 'Valider et continuer');
+  const form = h('form', { class: 'stack', novalidate: true },
+    h('p', null, 'Avant de continuer, complète ces informations. Elles sont obligatoires pour tous les membres.'),
+    h('div', { class: 'field' }, h('label', { for: 'ig-nom' }, 'Nom (nom de famille) *'), nom),
+    h('div', { class: 'field' }, h('label', { for: 'ig-pre' }, 'Prénom(s) *'), pre),
+    h('p', { class: 'muted small' }, 'Mets ton nom de famille dans « Nom », et seulement ton ou tes prénoms dans « Prénom(s) ».'),
+    h('fieldset', { class: 'ig-ba' }, h('legend', null, 'Es-tu né(e) de nouveau ? *'), h('div', { class: 'row wrap' }, ba),
+      h('p', { class: 'ig-witness' }, 'Le Saint-Esprit en est témoin.')),
+    msg, save,
+    h('button', { class: 'btn ghost block', type: 'button', onclick: () => signOutHere() }, 'Se déconnecter'));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); msg.textContent = '';
+    const n = nom.value.trim(), p = pre.value.trim();
+    const sel = ba.map((l) => l.firstChild).find((i) => i.checked);
+    if (!n) { msg.textContent = 'Le nom est obligatoire : écris ton nom de famille dans la case « Nom ».'; nom.focus(); return; }
+    if (!p) { msg.textContent = 'Le prénom est obligatoire.'; pre.focus(); return; }
+    if (n.toLowerCase() === p.toLowerCase()) { msg.textContent = 'Le nom et le prénom sont identiques : mets ton nom de famille dans « Nom » et ton prénom dans « Prénom(s) ».'; return; }
+    if (!sel) { msg.textContent = 'Indique si tu es né(e) de nouveau : cette réponse est obligatoire.'; return; }
+    try {
+      await busy(save, () => updateProfile(me.id, { nom: n, prenoms: p, born_again: sel.value }));
+      loadFor(session);
+    } catch (e) { msg.textContent = frError(e); }
+  });
+  gate(h('h2', { class: 'ig-title' }, 'Encore une étape'), form);
+}
+
 /* ------------------------------ session ------------------------------ */
 async function loadFor(session) {
   if (!session) { state.userId = null; state.me = null; state.session = null; SHELL.viewEl = null; renderAuth(); return; }
@@ -341,6 +377,7 @@ async function loadFor(session) {
   catch (e) { gate(h('div', { class: 'panel stack' }, h('p', { class: 'err' }, frError(e)), h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Réessayer'))); return; }
   if (!me) { gate(h('div', { class: 'panel stack' }, h('p', null, 'Profil introuvable. Déconnecte-toi puis réessaie.'), h('button', { class: 'btn', type: 'button', onclick: () => sb.auth.signOut() }, 'Se déconnecter'))); return; }
   state.me = me;
+  if (needsIdentity(me)) { SHELL.viewEl = null; identityGate(me, session); return; }
   if (me.status !== 'approved') { SHELL.viewEl = null; renderWaiting(me); return; }
   try {
     const [settings, coms, mine] = await Promise.all([loadSettings(), listCommissions(), myMemberships(state.userId)]);

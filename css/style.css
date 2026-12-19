@@ -1258,3 +1258,11 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .pc-count.on { color: var(--primary); }
 .perm-items { padding: .5rem .9rem .8rem; display: flex; flex-direction: column; gap: .25rem; }
 .perm-items > .btn { align-self: flex-start; margin-top: .35rem; }
+
+/* Écran obligatoire : nom, prénom, né de nouveau */
+.ig-title { font-size: 1.25rem; margin: .2rem 0 .4rem; }
+.gate-card form.stack { text-align: left; }
+.ig-ba { border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem .8rem; }
+.ig-ba legend { font-weight: 800; padding: 0 .3rem; }
+.ig-choice { min-height: 44px; padding-right: 1rem; }
+.ig-witness { margin: .5rem 0 0; font-style: italic; color: var(--primary); font-weight: 700; }

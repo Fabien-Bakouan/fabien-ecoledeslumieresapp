@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219180339",
+    "date": "2026-12-19",
+    "title": "Profil complet obligatoire",
+    "items": [
+      [
+        "shield",
+        "Nom, prénom et « Es-tu né(e) de nouveau ? » sont maintenant obligatoires. Si l’un manque, l’application le demande dès la connexion, avant d’aller plus loin."
+      ]
+    ]
+  },
+  {
     "v": "20261219180052",
     "date": "2026-12-19",
     "title": "Tri des membres et confirmations",
