@@ -66,6 +66,16 @@ async function groupView(ctx, cid) {
     await api.signedUrls(people.map((p) => p.photo_path));
     const body = h('div', { class: 'stack' });
     const mgr = async (fn, msg) => { try { await fn(); toast(msg); close(); ctx.rerender(); } catch (e) { toast(e.message, true); } };
+    if (state.me.is_super || can('commissions')) {
+      const memberNow = people.some((p) => p.id === state.userId);
+      const me = h('input', { type: 'checkbox', checked: memberNow });
+      me.addEventListener('change', async () => {
+        const v = me.checked;
+        if (!(await confirmBox(v ? 'T\'afficher comme membre de cette commission ? Tu seras compté et visible dans la liste des membres.' : 'Ne plus t\'afficher comme membre ? Tu gardes ton accès, mais tu ne seras plus compté ni visible dans la liste.', 'Confirmer'))) { me.checked = !v; return; }
+        mgr(() => api.setSelfCommissionMember(cid, v), v ? 'Tu apparais maintenant comme membre' : 'Tu n\'apparais plus comme membre');
+      });
+      body.append(h('label', { class: 'check card' }, me, h('span', null, h('strong', null, 'M\'afficher comme membre'), h('div', { class: 'muted small' }, 'Tu as accès à toutes les commissions. Coche pour être compté et visible dans la liste des membres de celle-ci.'))));
+    }
     if (mt.can_manage) {
       const cb = h('input', { type: 'checkbox', id: 'go', checked: announce });
       cb.addEventListener('change', async () => {

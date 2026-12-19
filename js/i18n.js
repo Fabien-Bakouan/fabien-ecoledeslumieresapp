@@ -11,6 +11,10 @@ const UNIT = { Ko: 'KB', Mo: 'MB', Go: 'GB' };
 const plural = (n, one, many) => (+n > 1 ? many : one);
 /* Phrases construites avec des valeurs (nombres, noms, dates). */
 const PATTERNS = [
+  [/^(\d+) choisis?$/, (m) => `${m[1]} selected`],
+  [/^Transférer (\d+) messages$/, (m) => `Forward ${m[1]} messages`],
+  [/^(\d+) messages transférés$/, (m) => `${m[1]} messages forwarded`],
+  [/^Supprimer (\d+) messages? \?$/, (m) => `Delete ${m[1]} message${m[1] === '1' ? '' : 's'}?`],
   [/^Alerte activée à (\d+) %$/, (m) => `Alert set at ${m[1]}%`],
   [/^(\d+) nouveaux? messages? : aller en bas$/, (m) => `${m[1]} new message${m[1] === '1' ? '' : 's'}: go to the bottom`],
   [/^(\d+) min de lecture$/, (m) => `${m[1]} min read`],

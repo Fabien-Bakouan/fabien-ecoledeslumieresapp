@@ -3,6 +3,7 @@ import { h, icon, toast, confirmBox, openModal, fmtDateTime, linkify, fullName }
 import * as api from './api.js';
 import { state } from './state.js';
 import { avatar } from './ui.js';
+import { forwardMessages } from './forward.js';
 import { attachPicker, uploadAll, attachmentsView, attachmentChip, kindOf, mediaView, startVoiceRecorder } from './attach.js';
 
 /* Emojis classés par thème ; les derniers utilisés apparaissent en premier. */
@@ -52,7 +53,45 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' });
   const pinbar = h('div', { class: 'chat-pinbar', hidden: true });
   const composer = h('div', { class: 'chat-composer' });
-  const node = h('div', { class: 'chat' }, pinbar, list, composer);
+  const selbar = h('div', { class: 'chat-selbar', hidden: true });
+  const node = h('div', { class: 'chat' }, pinbar, list, selbar, composer);
+  /* ---- sélection de plusieurs messages ---- */
+  let selecting = false;
+  const selected = new Set();
+  const selMsgs = () => msgs.filter((m) => selected.has(m.id));
+  function paintSel() {
+    node.classList.toggle('selecting', selecting);
+    composer.hidden = selecting; selbar.hidden = !selecting;
+    list.querySelectorAll('.msg[data-id]').forEach((r) => r.classList.toggle('selected', selected.has(r.dataset.id)));
+    if (!selecting) return;
+    const n = selected.size;
+    selbar.replaceChildren(
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Annuler la sélection', onclick: stopSelect }, icon('x')),
+      h('strong', { class: 'grow sel-n' }, n ? `${n} choisi${n > 1 ? 's' : ''}` : 'Touche des messages'),
+      h('button', { type: 'button', class: 'btn sm', disabled: !n, onclick: () => forwardMessages(selMsgs(), stopSelect) }, icon('send'), 'Transférer'),
+      h('button', { type: 'button', class: 'btn sm danger', disabled: !n, onclick: () => delMany(selMsgs()) }, icon('trash'), 'Supprimer'));
+  }
+  function startSelect(m) { closeMenu(); selecting = true; selected.clear(); if (m) selected.add(m.id); paintSel(); }
+  function stopSelect() { selecting = false; selected.clear(); paintSel(); }
+  function toggleSel(id) { selected.has(id) ? selected.delete(id) : selected.add(id); paintSel(); }
+  function delMany(ms) {
+    if (!ms.length) return;
+    const canAll = ms.every((m) => own(m) || canModerate);
+    const n = ms.length;
+    const run = async (all) => {
+      close(); let ok = 0;
+      for (const m of ms) { try { await api.deleteMessage(kind, m.id, all); ok++; } catch (e) { toast(e.message, true); } }
+      toast(`${ok} message${ok > 1 ? 's' : ''} supprimé${ok > 1 ? 's' : ''} ${all ? 'pour tous' : 'pour toi'}`);
+      stopSelect(); await reload(true); onChanged && onChanged();
+    };
+    const close = openModal(`Supprimer ${n} message${n > 1 ? 's' : ''} ?`, h('div', { class: 'stack' },
+      h('p', null, canAll ? 'Choisis qui ne verra plus ces messages.' : 'Ces messages disparaîtront seulement de ton côté (certains ne sont pas les tiens).'),
+      canAll ? h('p', { class: 'muted small' }, '« Pour tous » : les autres verront « Ce message a été supprimé » à leur place.') : null,
+      h('div', { class: 'stack' },
+        h('button', { class: 'btn', type: 'button', onclick: () => run(false) }, 'Supprimer pour moi'),
+        canAll ? h('button', { class: 'btn danger', type: 'button', onclick: () => run(true) }, 'Supprimer pour tous') : null,
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => close() }, 'Annuler'))));
+  }
   const picker = attachPicker();
   const text = h('textarea', { rows: 1, maxlength: 5000, placeholder: 'Écris ton message…', 'aria-label': 'Message', class: 'chat-input' });
   const grow = () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 140) + 'px'; };
@@ -96,11 +135,14 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
   const closeMenu = () => { if (openMenu) { const r = openMenu.closest('.msg'); r && r.classList.remove('menu-open'); openMenu.remove(); openMenu = null; } };
   document.addEventListener('click', (e) => { if (openMenu && !e.target.closest('.msg-menu, .msg-more')) closeMenu(); });
   function menu(m, anchor, bubble) {
+    if (selecting) { toggleSel(m.id); return; }
     closeMenu();
     const it = (label, ic, fn, cls = '') => h('button', { type: 'button', class: 'menu-item ' + cls, role: 'menuitem', onclick: () => { closeMenu(); fn(); } }, icon(ic), label);
     const items = [];
     if (canReply && !m.deleted) items.push(it('Répondre', 'reply', () => startReply(m)));
     if ((kind === 'mgroup' || kind === 'group') && !m.mine && !m.deleted && m.sender && m.sender.id) items.push(it('Répondre en privé', 'lock', () => replyPrivately(m)));
+    if (!m.deleted) items.push(it('Transférer', 'send', () => forwardMessages([m])));
+    items.push(it('Sélectionner', 'check', () => startSelect(m)));
     if (m.body) items.push(it('Copier le texte', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('Copié'); } catch { toast('Copie impossible ici', true); } }));
     items.push(it(m.pinned ? 'Retirer mon épingle' : 'Épingler (pour moi)', 'pin', () => mark(m, { pin: !m.pinned })));
     if (kind === 'dm' && !m.deleted) items.push(it(m.group_pinned ? 'Désépingler pour nous deux' : 'Épingler pour nous deux', 'pin', () => note(() => api.pinDmMessage(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour vous deux' : 'Épinglé pour vous deux')));
@@ -234,6 +276,9 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
         showSender && !m.mine ? (cont ? h('span', { class: 'avatar-gap' }) : m.sender ? avatar(m.sender, 'sm') : null) : null,
         h('div', { class: 'bubble2' + media + (m.rx ? ' has-rx' : '') }, who, body, meta, m.deleted ? null : more, m.deleted ? null : rxChips(m)));
       if (!m.deleted) { holdToOpen(row.querySelector('.bubble2'), m, body, more); swipeToReply(row.querySelector('.bubble2'), m); }
+      // En mode sélection, toucher un message le coche ou le décoche (au lieu d'ouvrir les liens ou de lire).
+      row.addEventListener('click', (e) => { if (!selecting) return; e.preventDefault(); e.stopPropagation(); toggleSel(m.id); }, true);
+      if (selected.has(m.id)) row.classList.add('selected');
       list.append(row);
     });
     const pins = msgs.filter((m) => (m.pinned || m.group_pinned) && !m.deleted);

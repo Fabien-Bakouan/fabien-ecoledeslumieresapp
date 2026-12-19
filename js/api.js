@@ -303,3 +303,13 @@ export const adminGroups = async () => ok(await sb.rpc('admin_list_mgroups')) ||
 export const adminDeleteGroup = async (gid, reason) => ok(await sb.rpc('admin_delete_mgroup', { gid, p_reason: reason }));
 export const adminWarnGroup = async (gid, reason) => ok(await sb.rpc('admin_warn_mgroup', { gid, p_reason: reason }));
 export const adminCancelWarnGroup = async (gid) => ok(await sb.rpc('admin_cancel_warn_mgroup', { gid }));
+
+/* ---- transférer un fichier de discussion vers une autre discussion (copie dans le dossier cible) ---- */
+export async function copyChatFile(fromPath, prefix) {
+  const base = String(fromPath).split('/').pop().replace(/^[0-9a-f-]{36}-?/, '') || 'fichier';
+  const to = `${prefix}${crypto.randomUUID()}-${base}`;
+  const r = await sb.storage.from('chat').copy(fromPath, to);
+  if (r.error) throw new Error(frError(r.error));
+  return to;
+}
+export const setSelfCommissionMember = async (cid, on) => ok(await sb.rpc('set_self_commission_member', { cid, p_on: on }));

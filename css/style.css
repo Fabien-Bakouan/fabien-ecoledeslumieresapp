@@ -1189,3 +1189,17 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .fs-size { font-weight: 700; white-space: nowrap; font-size: .85rem; }
 .fs-result { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .check-inline { display: inline-flex; align-items: center; gap: .2rem; margin-right: .6rem; }
+/* Sélection de plusieurs messages */
+.chat-selbar { display: flex; align-items: center; gap: .5rem; padding: .55rem .7rem calc(.55rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+.chat-selbar strong { font-size: .92rem; }
+.chat.selecting .msg { cursor: pointer; }
+.chat.selecting .msg .bubble2 { transition: box-shadow .15s ease; }
+.chat.selecting .msg::before { content: ''; flex: none; align-self: center; width: 20px; height: 20px; margin: 0 .4rem 0 .1rem; border-radius: 50%; border: 2px solid var(--muted); background: var(--surface); order: -1; }
+.chat.selecting .msg.selected::before { background: var(--green, #22a35a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: transparent; }
+.chat.selecting .msg.selected { background: color-mix(in srgb, var(--green, #22a35a) 10%, transparent); border-radius: 10px; }
+.chat.selecting .msg-more, .chat.selecting .msg-rx { pointer-events: none; }
+.fw-list { max-height: 50vh; overflow-y: auto; }
+.chat-selbar .sel-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chat-selbar .btn { flex: none; }
+.chat.selecting .chat-down { display: none; }
+@media (max-width: 380px) { .chat-selbar .btn { padding-inline: .55rem; font-size: .82rem; } }
