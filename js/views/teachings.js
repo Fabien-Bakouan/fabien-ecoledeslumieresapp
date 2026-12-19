@@ -1,7 +1,7 @@
 import { h, icon, toast, busy, openModal, confirmBox, fmtDate, fmtShort, norm, safeUrl } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { backButton } from '../ui.js';
+import { backButton, pageDesc } from '../ui.js';
 import { richEditor, renderRich, richToText } from '../rich.js';
 import { attachPicker, uploadContent, attachmentsView, keptFiles, kindOf } from '../attach.js';
 import { exportWord, exportPdf } from '../export-doc.js';
@@ -42,7 +42,7 @@ export async function teachingsView(ctx) {
   spSel.onchange = () => { speakerFilter = spSel.value; paint(); };
   paint();
   return h('div', { class: 'stack lg' },
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Enseignements et prédications'), h('p', null, 'Réécoute, revois et relis la Parole partagée dans l\'École.')),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Enseignements et prédications'), pageDesc('Enseignements et prédications', 'Réécoute, revois et relis la Parole partagée dans l\'École.')),
       editor ? h('button', { class: 'btn primary', type: 'button', onclick: () => teachingForm(null, ctx) }, icon('plus'), 'Publier un enseignement') : null),
     h('div', { class: 'filters' }, h('div', { class: 'search-box' }, icon('search'), q), h('div', { class: 'filter-sel' }, sortSel, spSel)),
     list);

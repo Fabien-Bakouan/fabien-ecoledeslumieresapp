@@ -60,6 +60,7 @@ export const PERMS = [
   ['commissions', 'Examiner les demandes pour rejoindre une commission'],
   ['prayers', 'Voir tous les sujets de prière et les supprimer'],
   ['settings', 'Modifier les liens WhatsApp et Meet'],
+  ['texts', 'Modifier les textes de présentation des pages'],
   ['export', 'Exporter la liste des membres (PDF, Excel, Word)'],
   ['documents', 'Déposer et supprimer des documents, vidéos, liens'],
   ['messages', 'Envoyer des messages privés à des membres de l\'École'],
@@ -85,7 +86,7 @@ export const PERM_GROUPS = [
   ['Publications', ['announcements', 'daily', 'teachings', 'podcasts', 'worship', 'documents', 'broadcast']],
   ['Vie de l\'École', ['meetings', 'prayers', 'commissions', 'groups']],
   ['Sécurité et assistance', ['moderation', 'assistance', 'assistance_manage']],
-  ['Dons et réglages', ['gifts', 'donations', 'about', 'settings']],
+  ['Dons et réglages', ['gifts', 'donations', 'about', 'settings', 'texts']],
 ];
 
 // Tri des listes de membres (annuaire et Administration › Membres)

@@ -1,5 +1,20 @@
 [
   {
+    "v": "20261219202244",
+    "date": "2026-12-19",
+    "title": "Textes des pages modifiables",
+    "items": [
+      [
+        "star",
+        "Le Fondateur et les administrateurs autorisés peuvent modifier le texte de présentation de chaque page (crayon à côté du texte)"
+      ],
+      [
+        "video",
+        "Podcasts : nouvelle icône casque, différente de Louange et adoration"
+      ]
+    ]
+  },
+  {
     "v": "20261219201834",
     "date": "2026-12-19",
     "title": "Podcasts mieux affichés",

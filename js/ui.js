@@ -22,7 +22,36 @@ export function pinButton(kind, id, onChange) {
     onclick: async () => { try { await setMark(kind, id, !on, null); if (!on) state.marks[`${kind}:${id}`] = { pinned: true }; else delete state.marks[`${kind}:${id}`]; onChange && onChange(); } catch (e) { toast(e.message, true); } } }, icon('pin'));
 }
 export function pageHead(title, sub, ...actions) {
-  return h('div', { class: 'page-head' }, h('div', null, h('h1', null, title), sub ? h('p', null, sub) : null), actions.length ? h('div', { class: 'row' }, actions) : null);
+  return h('div', { class: 'page-head' }, h('div', null, h('h1', null, title), sub ? pageDesc(title, sub) : null), actions.length ? h('div', { class: 'row' }, actions) : null);
+}
+
+/* Texte de présentation d'une page : le Fondateur ou un administrateur ayant le droit « texts » peut le réécrire.
+   Le texte modifié est gardé dans les réglages (clé desc:<titre>) ; vide = texte d'origine. */
+const canEditTexts = () => !!state.me && state.me.role === 'admin' && (!!state.me.is_super || !!(state.me.permissions || {}).texts || !!(state.me.permissions || {}).settings);
+export function pageDesc(title, sub, cls) {
+  const key = 'desc:' + slugKey(title);
+  const custom = () => { const v = (state.settings || {})[key]; return typeof v === 'string' && v.trim() ? v : null; };
+  const txt = h('span', { class: 'pd-txt' });
+  const p = h('p', { class: 'page-desc' + (cls ? ' ' + cls : '') }, txt);
+  const paint = () => { const c = custom(); txt.textContent = c || sub; txt.toggleAttribute('data-no-i18n', !!c); };
+  paint();
+  if (canEditTexts()) p.append(h('button', { class: 'pd-edit', type: 'button', 'aria-label': 'Modifier le texte de présentation', title: 'Modifier le texte', onclick: () => editDesc(key, sub, custom, paint) }, icon('edit')));
+  return p;
+}
+const slugKey = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+async function editDesc(key, sub, custom, paint) {
+  const { openModal, confirmBox } = await import('./util.js');
+  const { saveSetting } = await import('./api.js');
+  const ta = h('textarea', { rows: 6, maxlength: 1200, id: 'pd-ta' }); ta.value = custom() || sub;
+  const err = h('p', { class: 'err', role: 'alert' });
+  const save = async (value) => {
+    if (!(await confirmBox(value ? 'Publier ce nouveau texte de présentation ? Tous les membres le verront.' : 'Remettre le texte d\'origine ?', value ? 'Publier' : 'Remettre'))) return;
+    try { await saveSetting(key, value); state.settings = { ...(state.settings || {}), [key]: value }; paint(); close(); toast('Texte enregistré'); } catch (e) { err.textContent = e.message; }
+  };
+  const form = h('form', { class: 'form', onsubmit: (e) => { e.preventDefault(); const v = ta.value.trim(); if (!v) { err.textContent = 'Écris le texte, ou remets le texte d\'origine.'; return; } save(v === sub ? '' : v); } },
+    h('div', { class: 'field' }, h('label', { for: 'pd-ta' }, 'Texte affiché sous le titre de la page'), ta),
+    err, h('div', { class: 'row between' }, custom() ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => save('') }, icon('refresh'), 'Remettre le texte d\'origine') : h('span'), h('button', { class: 'btn primary', type: 'submit' }, icon('check'), 'Enregistrer')));
+  const close = openModal('Modifier le texte de présentation', form);
 }
 
 import { CONTACT_WHATSAPP, CONTACT_EMAIL } from './config.js';

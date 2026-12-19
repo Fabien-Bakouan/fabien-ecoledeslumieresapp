@@ -47,7 +47,7 @@ const ROUTES = [
   { id: 'meditations', label: 'Mes méditations', icon: 'feather', view: meditationsView, group: 'Parole' },
   { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'sun', view: meditationDayView, group: 'Parole' },
   { id: 'enseignements', label: 'Enseignements', icon: 'video', view: teachingsView, group: 'Parole' },
-  { id: 'podcasts', label: 'Podcasts', icon: 'mic', view: podcastsView, group: 'Parole' },
+  { id: 'podcasts', label: 'Podcasts', icon: 'headphones', view: podcastsView, group: 'Parole' },
   { id: 'louange', label: 'Louange et adoration', icon: 'mic', view: worshipView, group: 'Parole' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) + (c.activity || 0) },
   { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },

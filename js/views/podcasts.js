@@ -1,7 +1,7 @@
 import { h, icon, toast, busy, openModal, confirmBox, fmtDate, fmtShort, norm, safeUrl } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { backButton } from '../ui.js';
+import { backButton, pageDesc } from '../ui.js';
 import { richEditor, renderRich, richToText } from '../rich.js';
 import { attachPicker, uploadContent, attachmentsView, keptFiles, kindOf, voicePlayer } from '../attach.js';
 import { socialBar } from '../post-social.js';
@@ -30,7 +30,7 @@ export function podcastPlayer(p) {
     return h('div', { class: 'pod-player yt' }, h('iframe', { class: 'pod-yt', src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1`, title: p.title, loading: 'lazy', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
   }
   if (a) { // audio : une pochette et le lecteur
-    return h('div', { class: 'pod-audio' }, h('div', { class: 'pod-cover', 'aria-hidden': 'true' }, icon('mic'), h('span', { class: 'pod-waves' }, ...Array.from({ length: 18 }, () => h('i')))), voicePlayer('content', a));
+    return h('div', { class: 'pod-audio' }, h('div', { class: 'pod-cover', 'aria-hidden': 'true' }, icon('headphones'), h('span', { class: 'pod-waves' }, ...Array.from({ length: 18 }, () => h('i')))), voicePlayer('content', a));
   }
   return null;
 }
@@ -55,7 +55,7 @@ function podcastCard(p, social, ctx, { full = false } = {}) {
   const card = h('article', { class: 'post pod-card has-media' },
     podcastPlayer(p),
     h('div', { class: 'post-head' },
-      h('span', { class: 'pod-badge', 'aria-hidden': 'true' }, icon(kinds(p).has('video') || yt ? 'video' : 'mic')),
+      h('span', { class: 'pod-badge', 'aria-hidden': 'true' }, icon(kinds(p).has('video') || yt ? 'video' : 'headphones')),
       h('div', { class: 'grow' },
         full ? h('h1', { class: 'pod-title' }, p.title) : h('a', { class: 'pod-title', href: `#/podcasts/${p.id}` }, p.title),
         h('div', { class: 'muted small' }, [p.host, when(p)].filter(Boolean).join(' · '))),
@@ -88,7 +88,7 @@ export async function podcastsView(ctx) {
   const paint = () => {
     const n = norm(query);
     const rows = all.filter((p) => (!hostFilter || p.host === hostFilter) && (!n || norm(`${p.title} ${p.host} ${richToText(p.body)}`).includes(n)));
-    feed.replaceChildren(...(rows.length ? rows.map((p) => podcastCard(p, social, ctx)) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-violet' }, icon('mic')),
+    feed.replaceChildren(...(rows.length ? rows.map((p) => podcastCard(p, social, ctx)) : [h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-violet' }, icon('headphones')),
       h('strong', null, all.length ? 'Aucun résultat' : 'Aucun podcast pour l\'instant'),
       h('p', { class: 'muted' }, all.length ? 'Essaie un autre mot.' : 'Les podcasts publiés par l\'équipe apparaîtront ici.'))]));
   };
@@ -97,7 +97,7 @@ export async function podcastsView(ctx) {
   hostSel.onchange = () => { hostFilter = hostSel.value; paint(); };
   paint();
   return h('div', { class: 'stack lg' },
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Podcasts'), h('p', null, 'Cet espace accueille les podcasts des prédicateurs et enseignants de l\'École des Lumières : des enseignements courts ou de durée moyenne, mis à la disposition des appelés de Dieu pour affermir leur foi et éclairer certaines réalités de leur marche avec le Seigneur.')),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Podcasts'), pageDesc('Podcasts', 'Cet espace accueille les podcasts des prédicateurs et enseignants de l\'École des Lumières : des enseignements courts ou de durée moyenne, mis à la disposition des appelés de Dieu pour affermir leur foi et éclairer certaines réalités de leur marche avec le Seigneur.')),
       editor ? h('button', { class: 'btn primary', type: 'button', onclick: () => podcastForm(null, ctx) }, icon('plus'), 'Publier un podcast') : null),
     all.length > 3 ? h('div', { class: 'filters' }, h('div', { class: 'search-box' }, icon('search'), q), hosts.length ? h('div', { class: 'filter-sel' }, hostSel) : null) : null,
     feed);
@@ -115,7 +115,7 @@ export function podcastShelf(list) {
       api.fileUrl('content', a.path).then((u) => { v.src = u + '#t=0.5'; }).catch(() => {});
       thumb.append(v);
     } else if (!a && yt) thumb.append(h('img', { src: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, alt: '', loading: 'lazy' }));
-    else thumb.append(icon('mic'));
+    else thumb.append(icon('headphones'));
     if (a && a.dur) { dur.textContent = fmtDur(a.dur); dur.hidden = false; }
     thumb.append(h('span', { class: 'pod-play', 'aria-hidden': 'true' }, icon('play')), dur);
     return h('a', { class: 'pod-tile', href: `#/podcasts/${p.id}` }, thumb,

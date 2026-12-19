@@ -1,7 +1,7 @@
 import { h, icon, toast, busy, openModal, confirmBox, fmtShort, fullName, norm, debounce } from '../util.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
-import { backButton, avatar } from '../ui.js';
+import { backButton, avatar, pageDesc } from '../ui.js';
 import { richEditor, renderRich, richToText } from '../rich.js';
 import { exportWord, exportPdf } from '../export-doc.js';
 import { bibleVersePicker } from '../bible.js';
@@ -41,7 +41,7 @@ export async function meditationsView(ctx) {
   [['mine', `Mes méditations (${mine.length})`], ['shared', `Partagées avec moi (${shared.length})`]].forEach(([k, l]) => chips.append(h('button', { type: 'button', class: 'chip', dataset: { k }, onclick: () => { tab = k; paint(); } }, l)));
   paint();
   return h('div', { class: 'stack lg' },
-    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Mes méditations'), h('p', null, 'Ton carnet personnel avec la Parole. Toi seul le vois, sauf ce que tu partages.')),
+    h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Mes méditations'), pageDesc('Mes méditations', 'Ton carnet personnel avec la Parole. Toi seul le vois, sauf ce que tu partages.')),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/bible' }, icon('book'), 'La Bible'), h('a', { class: 'btn primary', href: '#/meditations/nouvelle' }, icon('plus'), 'Nouvelle méditation'))),
     chips, list);
 }

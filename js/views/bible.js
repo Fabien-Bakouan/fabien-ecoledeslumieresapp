@@ -1,4 +1,5 @@
 import { h, icon, toast, openModal, scrollToTop } from '../util.js';
+import { pageDesc } from '../ui.js';
 import { dailyVerse, heroLights } from './home.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
@@ -186,7 +187,7 @@ export async function bibleView(ctx) {
   page.append(tools, bookLabel, title, h('div', { class: 'bible-ornament', 'aria-hidden': 'true' }, '✦'), text, h('div', { class: 'bible-nav' }, prev, next));
   const node = h('div', { class: 'stack lg bible' },
     h('section', { class: 'bible-hero' }, ...heroLights().slice(0, 3),
-      h('h1', null, 'La Bible'), h('p', { class: 'bh-sub' }, 'Lis, surligne, médite. Touche un verset pour le garder ou en faire une méditation.'),
+      h('h1', null, 'La Bible'), pageDesc('La Bible', 'Lis, surligne, médite. Touche un verset pour le garder ou en faire une méditation.', 'bh-sub'),
       h('div', { class: 'bh-daily' }, h('div', { class: 'bh-label' }, 'Parole du jour'), h('p', null, LANG === 'en' ? `“${dv}”` : `« ${dv} »`), h('cite', null, dr)),
       h('div', { class: 'bh-actions' }, h('button', { class: 'btn light sm', type: 'button', onclick: () => page.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, icon('book'), 'Continuer la lecture'),
         h('a', { class: 'btn sm', href: '#/meditations' }, icon('feather'), 'Mes méditations'))),
