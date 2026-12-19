@@ -4,7 +4,7 @@ import * as api from '../api.js';
 import { openModal } from '../util.js';
 import { avatar, pageHead, roleBadge } from '../ui.js';
 import { openMemberEditor } from './admin.js';
-import { MEMBER_SORTS, memberSorter, joinedLabel } from '../data.js';
+import { MEMBER_SORTS, memberSorter, joinedLabel, listName } from '../data.js';
 import { LOCALE } from '../i18n.js';
 
 const baLabel = { oui: 'Oui', non: 'Pas encore' };
@@ -56,7 +56,7 @@ export async function directoryView(ctx) {
     list.replaceChildren(...shown.map((m) => {
       const sub = m.ministere || (m.profession_type === 'etudiant' ? 'Étudiant(e)' : m.profession) || m.residence_country || '';
       return h('button', { type: 'button', class: 'person', onclick: () => memberDetail(m, ctx.rerender) },
-        avatar(m), h('div', { class: 'info' }, h('div', { class: 'nm' }, fullName(m)), (m.is_super || m.role === 'admin') ? h('div', { class: 'sub' }, m.is_super ? 'Fondateur' : 'Administrateur') : null, h('div', { class: 'sub' }, (sort === 'recent' || sort === 'ancien') ? joinedLabel(m.created_at, LOCALE) : sub)));
+        avatar(m), h('div', { class: 'info' }, h('div', { class: 'nm' }, listName(m, sort)), (m.is_super || m.role === 'admin') ? h('div', { class: 'sub' }, m.is_super ? 'Fondateur' : 'Administrateur') : null, h('div', { class: 'sub' }, (sort === 'recent' || sort === 'ancien') ? joinedLabel(m.created_at, LOCALE) : sub)));
     }));
     if (!shown.length) list.replaceChildren(empty('Aucun membre ne correspond.'));
     count.textContent = `${shown.length} membre${shown.length > 1 ? 's' : ''}`;

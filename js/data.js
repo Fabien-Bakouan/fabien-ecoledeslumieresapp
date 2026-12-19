@@ -93,14 +93,20 @@ export const MEMBER_SORTS = [
   ['prenoms', 'Prénom (A → Z)'], ['prenoms-desc', 'Prénom (Z → A)'],
   ['recent', 'Intégration : plus récent d\'abord'], ['ancien', 'Intégration : plus ancien d\'abord'],
 ];
-const cmpTxt = (f) => (x, y) => String(f(x) || '').localeCompare(String(f(y) || ''), 'fr', { sensitivity: 'base' });
+// Les valeurs vides passent à la fin, quel que soit le sens du tri.
+const cmpTxt = (f) => (x, y) => { const a = String(f(x) || '').trim(), b = String(f(y) || '').trim(); if (!a || !b) return (!a) - (!b); return a.localeCompare(b, 'fr', { sensitivity: 'base' }); };
+const emptyLast = (f, cmp) => (x, y) => { const a = !String(f(x) || '').trim(), b = !String(f(y) || '').trim(); return a !== b ? a - b : cmp(x, y); };
 const byNom = (x, y) => cmpTxt((m) => m.nom)(x, y) || cmpTxt((m) => m.prenoms)(x, y);
 const byPrenom = (x, y) => cmpTxt((m) => m.prenoms)(x, y) || cmpTxt((m) => m.nom)(x, y);
 const byDate = (x, y) => (new Date(x.created_at || 0) - new Date(y.created_at || 0)) || byNom(x, y);
 export const memberSorter = {
-  nom: byNom, 'nom-desc': (x, y) => -byNom(x, y), prenoms: byPrenom, 'prenoms-desc': (x, y) => -byPrenom(x, y),
+  nom: byNom, 'nom-desc': emptyLast((m) => m.nom, (x, y) => -byNom(x, y)), prenoms: byPrenom, 'prenoms-desc': emptyLast((m) => m.prenoms, (x, y) => -byPrenom(x, y)),
   recent: (x, y) => -byDate(x, y), ancien: byDate,
   pays: (x, y) => cmpTxt((m) => m.residence_country || '\uffff')(x, y) || byNom(x, y),
 };
 // Date d'intégration lisible (jour mois année)
 export const joinedLabel = (iso, locale) => iso ? `Intégré(e) le ${new Date(iso).toLocaleDateString(locale || 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
+
+// Nom affiché dans une liste triée : « NOM Prénom » quand on trie par nom, pour que l'ordre se voie.
+export const listName = (m, sort) => (String(sort || '').startsWith('nom') && String(m.nom || '').trim()
+  ? `${m.nom.toUpperCase()} ${m.prenoms || ''}`.trim() : `${m.prenoms || ''} ${(m.nom || '').toUpperCase()}`.trim());

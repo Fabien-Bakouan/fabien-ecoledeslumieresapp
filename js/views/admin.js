@@ -2,7 +2,7 @@ import { LOCALE } from '../i18n.js';
 import { loading, errorBox, h, icon, toast, busy, empty, fullName, norm, fmtShort, openModal, safeUrl, debounce, confirmBox } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
-import { PERMS, PERM_GROUPS, MEMBER_SORTS, memberSorter, joinedLabel } from '../data.js';
+import { PERMS, PERM_GROUPS, MEMBER_SORTS, memberSorter, joinedLabel, listName } from '../data.js';
 import { reportsPanel } from './reports.js';
 import { avatar, pageHead, groupAvatar } from '../ui.js';
 import { profileForm } from './profile.js';
@@ -108,7 +108,7 @@ export async function adminView(ctx) {
       const nq = norm(q);
       const shown = profiles.filter((x) => (st === 'all' || x.status === st) && (!nq || norm(`${x.prenoms} ${x.nom} ${x.email}`).includes(nq))).sort(memberSorter[so]);
       list.replaceChildren(...(shown.length ? shown.map((x) => h('button', { type: 'button', class: 'person', onclick: () => openMemberEditor(x.id, refresh) },
-        avatar(x), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, fullName(x) || '(sans nom)'), h('div', { class: 'sub' }, x.email || ''), (so === 'recent' || so === 'ancien') ? h('div', { class: 'sub' }, joinedLabel(x.created_at, LOCALE)) : null),
+        avatar(x), h('div', { class: 'info grow' }, h('div', { class: 'nm' }, listName(x, so) || '(sans nom)'), h('div', { class: 'sub' }, x.email || ''), (so === 'recent' || so === 'ancien') ? h('div', { class: 'sub' }, joinedLabel(x.created_at, LOCALE)) : null),
         h('div', { class: 'pills' }, x.is_super ? h('span', { class: 'pill gold' }, 'Fondateur') : x.role === 'admin' ? h('span', { class: 'pill gold' }, 'Admin') : null, h('span', { class: 'pill ' + STATUS[x.status][1] }, STATUS[x.status][0])))) : [empty('Aucun résultat.')]));
     };
     search.addEventListener('input', debounce(() => { q = search.value; draw(); }, 150)); sel.addEventListener('change', () => { st = sel.value; draw(); });

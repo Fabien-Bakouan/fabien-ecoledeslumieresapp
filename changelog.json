@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219183806",
+    "date": "2026-12-19",
+    "title": "Tri par nom corrigé",
+    "items": [
+      [
+        "users",
+        "Tri par nom : la liste affiche maintenant « NOM Prénom » pour que l’ordre alphabétique se voie, et les profils sans nom passent à la fin."
+      ]
+    ]
+  },
+  {
     "v": "20261219180339",
     "date": "2026-12-19",
     "title": "Profil complet obligatoire",
