@@ -1,5 +1,24 @@
 [
   {
+    "v": "20261219172143",
+    "date": "2026-12-19",
+    "title": "Groupes et commissions",
+    "items": [
+      [
+        "pin",
+        "Épingle tes groupes et commissions en haut : appui long"
+      ],
+      [
+        "users",
+        "Présentation obligatoire à la création d’un groupe"
+      ],
+      [
+        "shield",
+        "Administration : liste de tous les groupes, alerte avant suppression en cas de force majeure"
+      ]
+    ]
+  },
+  {
     "v": "20261219170440",
     "date": "2026-12-19",
     "title": "Plus de sécurité",
