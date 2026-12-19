@@ -1,4 +1,5 @@
 import { configured, sb, getProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh } from './util.js';
 import { state, can } from './state.js';
 import { avatar, joinContactCard } from './ui.js';
@@ -80,6 +81,24 @@ function renderSetup() {
     h('p', null, 'Ouvre le fichier ', h('code', null, 'js/config.js'), ' et remplace les deux valeurs par celles de ton projet Supabase (adresse du projet et clé publique « anon »).')));
 }
 
+/* Le bouton Google n'apparaît que lorsque la connexion Google est activée dans Supabase. */
+let googleState = null;
+function googleEnabled() {
+  if (!googleState) googleState = fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
+    .then((r) => (r.ok ? r.json() : {})).then((j) => !!(j.external && j.external.google)).catch(() => false);
+  return googleState;
+}
+function googleLogo() {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48'); svg.setAttribute('width', '18'); svg.setAttribute('height', '18'); svg.setAttribute('aria-hidden', 'true');
+  [['#EA4335', 'M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z'],
+   ['#4285F4', 'M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.7 7.1-17.1z'],
+   ['#FBBC05', 'M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z'],
+   ['#34A853', 'M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z']]
+    .forEach(([c, d]) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('fill', c); p.setAttribute('d', d); svg.append(p); });
+  return svg;
+}
+
 function renderAuth(message, startTab = 'in') {
   let tab = startTab;
   const msg = h('p', { class: 'err', role: 'alert' }, message || '');
@@ -137,7 +156,11 @@ function renderAuth(message, startTab = 'in') {
     });
     return f;
   }
-  gate(h('div', { class: 'panel stack' }, tabs, body, msg, info), joinContactCard(), h('p', { class: 'verse' }, '« Que votre lumière brille ainsi devant les hommes… » Matthieu 5:16'));
+  const google = h('div', { class: 'google-box', hidden: true });
+  googleEnabled().then((on) => { if (!on) return; google.hidden = false; google.replaceChildren(
+    h('button', { class: 'btn google-btn', type: 'button', onclick: async () => { msg.textContent = ''; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) msg.textContent = frError(error); } }, googleLogo(), 'Continuer avec Google'),
+    h('div', { class: 'or-sep' }, h('span', null, 'ou avec ton e-mail'))); });
+  gate(h('div', { class: 'panel stack' }, google, tabs, body, msg, info), joinContactCard(), h('p', { class: 'verse' }, '« Que votre lumière brille ainsi devant les hommes… » Matthieu 5:16'));
   setTab(tab);
 }
 

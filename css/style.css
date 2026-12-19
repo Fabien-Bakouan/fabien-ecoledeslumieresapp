@@ -967,3 +967,8 @@ progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
 .wait-ico .ico { width: 30px; height: 30px; }
 .wait-steps { text-align: left; margin: 0 auto; padding-left: 1.2rem; display: grid; gap: .35rem; max-width: 32rem; }
 .wait-card .hint .ico { width: 14px; height: 14px; vertical-align: -2px; }
+/* Connexion avec Google */
+.google-box { display: grid; gap: .7rem; }
+.google-btn { justify-content: center; gap: .6rem; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 700; }
+.or-sep { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .82rem; }
+.or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }

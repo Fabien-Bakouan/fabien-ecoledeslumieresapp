@@ -68,3 +68,6 @@ end $do$;
 
 -- v11b : l'alerte « nouvelle inscription » part seulement une fois l'adresse e-mail confirmée
 -- (private.signup_alert + déclencheur edl_admin_alert sur auth.users, appliqués via la migration v11b_signup_alert_after_confirm).
+
+-- v11c : un inscrit en attente peut activer les notifications ; notification « welcome » quand il est validé (migration v11c_welcome_on_approval).
+-- v11d : handle_new_user lit aussi le nom fourni par Google (migration v11d_google_names).
