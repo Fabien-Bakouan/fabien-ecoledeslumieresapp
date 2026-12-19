@@ -1,0 +1,16 @@
+{
+  "name": "École des Lumières",
+  "short_name": "Lumières",
+  "description": "La maison numérique de l'École des Lumières",
+  "lang": "fr",
+  "start_url": "./#/accueil",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#faf6ef",
+  "icons": [
+    { "src": "assets/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

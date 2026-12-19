@@ -6,9 +6,23 @@ import { richEditor, renderRich, richToText } from '../rich.js';
 import { attachPicker, uploadContent, attachmentsView, startVoiceRecorder } from '../attach.js';
 import { pickVerse } from './daily.js';
 
+const ACT = { post: ['image', 't-green'], announcement: ['megaphone', 't-coral'], meeting: ['calendar', 't-blue'], teaching: ['video', 't-violet'],
+  song: ['mic', 't-teal'], verse: ['book', 't-gold'], meditation: ['sun', 't-gold'] };
+
+/* Invitation à activer les notifications du téléphone, tant que ce n'est pas fait sur cet appareil. */
+function pushHint() {
+  if ('Notification' in window && Notification.permission === 'granted') return null;
+  return h('a', { class: 'card push-hint', href: '#/installer' }, h('span', { class: 'act-ico t-blue' }, icon('bell')),
+    h('span', { class: 'grow' }, h('strong', null, 'Reçois ces nouveautés sur ton téléphone'), h('span', { class: 'muted small' }, 'Installe l\'application et active les notifications.')), icon('chevron'));
+}
+
 /** Notifications : messages de l'administration (sans réponse possible) et avis du site. */
 export async function noticesView(ctx) {
-  const [list, reads, sys] = await Promise.all([api.listBroadcasts(), api.myBroadcastReads(), api.myNotifications().catch(() => [])]);
+  const [list, reads, sys, acts, seenAt] = await Promise.all([api.listBroadcasts(), api.myBroadcastReads(), api.myNotifications().catch(() => []),
+    api.listActivity().catch(() => []), api.activitySeenAt().catch(() => null)]);
+  const seen = seenAt ? new Date(seenAt) : new Date(0);
+  const newActs = acts.filter((a) => new Date(a.created_at) > seen && a.actor !== state.userId);
+  if (newActs.length) api.markActivitySeen().then(() => ctx.refreshCounters && ctx.refreshCounters()).catch(() => {});
   const read = new Set(reads.map((r) => r.broadcast_id));
   const mine = list.filter((b) => b.recipients === null || (b.recipients || []).includes(state.userId) || b.sender_id === state.userId);
   const unseen = mine.filter((b) => !read.has(b.id) && b.sender_id !== state.userId).map((b) => b.id);
@@ -40,7 +54,19 @@ export async function noticesView(ctx) {
     pageHead('Notifications', 'Les messages de l\'École pour toi : paroles, nouvelles, documents.',
       sender ? h('button', { class: 'btn primary', type: 'button', onclick: () => composeBroadcast(ctx) }, icon('send'), 'Envoyer une notification') : null),
     sysUnread.length ? h('div', { class: 'notif-stack' }, sysUnread.map((n) => h(n.kind === 'meditation' || n.kind === 'mgroup' ? 'a' : 'div', { class: 'notif', href: n.kind === 'meditation' ? '#/meditations' : n.kind === 'mgroup' ? '#/groupes' : null }, h('span', { class: 'notif-ico' }, icon(n.kind === 'moderation' ? 'shield' : n.kind === 'meditation' ? 'feather' : n.kind === 'mgroup' ? 'users' : 'bell')), h('span', null, n.body)))) : null,
-    mine.length ? h('div', { class: 'feed' }, mine.map(card)) : h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-gold' }, icon('bell')), h('strong', null, 'Aucune notification pour l\'instant'), h('p', { class: 'muted' }, 'Les messages de l\'École apparaîtront ici.')));
+    pushHint(),
+    acts.length ? h('section', { class: 'stack sm' }, h('h2', { class: 'section-title' }, 'Nouveautés'),
+      h('div', { class: 'act-list' }, acts.slice(0, 25).map((a) => {
+        const [ic, tone] = ACT[a.kind] || ['bell', 't-gold'];
+        const isNew = newActs.includes(a);
+        return h('a', { class: 'act' + (isNew ? ' new' : ''), href: a.url || '#/accueil' },
+          h('span', { class: `act-ico ${tone}` }, icon(ic)),
+          h('span', { class: 'grow' }, h('span', { class: 'act-title' }, a.title), a.body ? h('span', { class: 'act-body' }, a.body) : null,
+            h('span', { class: 'act-when' }, fmtDateTime(a.created_at))),
+          isNew ? h('span', { class: 'pill ok xs' }, 'Nouveau') : icon('chevron'));
+      }))) : null,
+    mine.length ? h('h2', { class: 'section-title' }, 'Messages de l\'École') : null,
+    mine.length ? h('div', { class: 'feed' }, mine.map(card)) : acts.length ? null : h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-gold' }, icon('bell')), h('strong', null, 'Aucune notification pour l\'instant'), h('p', { class: 'muted' }, 'Les messages de l\'École apparaîtront ici.')));
 }
 
 function composeBroadcast(ctx) {

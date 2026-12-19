@@ -28,6 +28,8 @@ import { bibleVersePicker } from './bible.js';
 import { LANG, setLang, startI18n } from './i18n.js';
 setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
+import { installView } from './views/install.js';
+import { registerSW, syncPush, forgetPushOnSignOut } from './push.js';
 
 const root = document.getElementById('root');
 const LOGO = 'assets/logo.png';
@@ -42,7 +44,7 @@ const ROUTES = [
   { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'sun', view: meditationDayView, group: 'Parole' },
   { id: 'enseignements', label: 'Enseignements', icon: 'video', view: teachingsView, group: 'Parole' },
   { id: 'louange', label: 'Louange et adoration', icon: 'mic', view: worshipView, group: 'Parole' },
-  { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) + (c.activity || 0) },
   { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },
   { id: 'groupes', label: 'Mes groupes', icon: 'users', view: groupsView, group: 'Échanger', badge: (c) => (c.mgroup_invites || 0) + (c.mgroup_unread || 0) },
   { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView, group: 'Échanger' },
@@ -55,6 +57,7 @@ const ROUTES = [
   { id: 'guide', label: 'Découvrir la plateforme', icon: 'sun', view: guideView, group: 'Ressources' },
   { id: 'dons', label: 'Soutenir l\'œuvre', icon: 'gift', view: donateView, group: 'Ressources' },
   { id: 'profil', label: 'Mon profil', icon: 'user', view: profileView, group: 'Moi' },
+  { id: 'installer', label: 'Application et notifications', icon: 'download', view: installView, group: 'Moi' },
   { id: 'admin', label: 'Administration', icon: 'shield', view: adminView, admin: true, group: 'Moi' },
 ];
 /* Barre du bas sur téléphone, comme dans les applications de messagerie. */
@@ -159,7 +162,7 @@ function renderWaiting(me) {
       : `Merci ${me.prenoms || ''} ! Un administrateur de l'École doit valider ton compte. Reviens un peu plus tard.`),
     h('div', { class: 'row' },
       rejected ? null : h('button', { class: 'btn primary', type: 'button', onclick: () => loadFor(state.session) }, 'Vérifier maintenant'),
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => sb.auth.signOut() }, icon('logout'), 'Se déconnecter'))), rejected ? null : joinContactCard());
+      h('button', { class: 'btn ghost', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter'))), rejected ? null : joinContactCard());
 }
 
 /* ------------------------------ coque de l'application ------------------------------ */
@@ -179,7 +182,7 @@ function renderShell() {
     h('div', { class: 'side-top' }, h('a', { class: 'brand', href: '#/accueil' }, h('img', { src: LOGO, alt: '' }), h('b', null, 'École des', h('br'), 'Lumières')),
       h('button', { class: 'icon-btn side-close', type: 'button', 'aria-label': 'Fermer le menu', onclick: () => toggle(false) }, icon('x'))),
     nav,
-    h('div', { class: 'side-foot' }, me, langSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => sb.auth.signOut() }, icon('logout'), 'Se déconnecter')));
+    h('div', { class: 'side-foot' }, me, langSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter')));
   const view = h('main', { id: 'main', tabindex: '-1' });
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
@@ -208,7 +211,7 @@ function paintNav() {
 const otherBadges = () => ROUTES.filter((r) => !TABS.some(([id]) => id === r.id) && (!r.admin || state.me.role === 'admin')).reduce((s, r) => s + (badgeFor(r) || 0), 0);
 function badgeFor(r) {
   if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0) + (can('moderation') ? state.counters.reports || 0 : 0)) || 0;
-  if (r.id === 'notifications') return (state.counters.broadcasts || 0) + (state.counters.notifs || 0);
+  if (r.id === 'notifications') return (state.counters.broadcasts || 0) + (state.counters.notifs || 0) + (state.counters.activity || 0);
   return r.badge ? r.badge(state.counters) : 0;
 }
 const parseHash = () => { const [id, ...rest] = location.hash.replace(/^#\//, '').split('/'); return { id, param: rest.join('/') || null }; };
@@ -271,10 +274,14 @@ async function loadFor(session) {
   } catch (e) { console.error(e); }
   state.counters = {};
   try { state.marks = Object.fromEntries((await myMarks()).map((m) => [`${m.kind}:${m.ref_id}`, { pinned: m.pinned, starred: m.starred }])); } catch (e) { state.marks = {}; }
-  renderShell(); route(); refreshCounters();
+  renderShell(); route(); refreshCounters(); syncPush();
 }
 
+/* Déconnexion : cet appareil cesse d'abord de recevoir les notifications de ce compte. */
+async function signOutHere() { await forgetPushOnSignOut(); sb.auth.signOut(); }
+
 async function boot() {
+  registerSW();
   await startI18n().catch(() => {});
   if (!configured) { renderSetup(); return; }
   clear(root).append(loading());

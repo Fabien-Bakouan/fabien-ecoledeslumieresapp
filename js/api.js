@@ -150,6 +150,16 @@ export const netState = async (other) => ok(await sb.rpc('net_state', { other })
 export const counters = async () => (ok(await sb.rpc('get_counters')) || {});
 export const myNotifications = async () => ok(await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30)) || [];
 export const markNotificationsRead = async () => ok(await sb.rpc('mark_notifications_read'));
+/* Fil des nouveautés (posts, annonces, réunions…) */
+export const listActivity = async () => ok(await sb.from('activity').select('id,kind,title,body,url,actor,created_at').order('created_at', { ascending: false }).limit(40)) || [];
+export const activitySeenAt = async () => ok(await sb.rpc('activity_seen_at'));
+export const markActivitySeen = async () => ok(await sb.rpc('mark_activity_seen'));
+/* Notifications sur le téléphone */
+export const savePushSub = async (s) => ok(await sb.rpc('save_push_subscription', { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth, p_ua: s.ua || null }));
+export const deletePushSub = async (endpoint) => ok(await sb.rpc('delete_push_subscription', { p_endpoint: endpoint }));
+export const getPushPrefs = async () => ok(await sb.rpc('get_push_prefs')) || {};
+export const setPushPrefs = async (p) => ok(await sb.rpc('set_push_prefs', { p }));
+export const sendTestPush = async () => ok(await sb.rpc('send_test_push'));
 export const assistanceAdmins = async () => ok(await sb.rpc('get_assistance_admins')) || [];
 
 /* ---- modifier, supprimer, épingler ---- */

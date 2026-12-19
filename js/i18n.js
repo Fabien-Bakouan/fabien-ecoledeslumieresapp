@@ -95,6 +95,13 @@ const PATTERNS = [
   [/^(.+) \(administration\)$/, (m) => `${m[1]} (administration)`],
   [/^Modifier (.+)$/, (m) => `Edit ${m[1]}`],
   [/^Supprimer (.+)$/, (m) => `Delete ${m[1]}`],
+  [/^Nouveau post : (.+)$/, (m) => `New post: ${m[1]}`],
+  [/^Nouvelle annonce : (.+)$/, (m) => `New announcement: ${m[1]}`],
+  [/^Réunion programmée : (.+)$/, (m) => `Meeting scheduled: ${m[1] === 'Réunion' ? 'Meeting' : m[1]}`],
+  [/^Nouvel enseignement : (.+)$/, (m) => `New teaching: ${m[1]}`],
+  [/^Louange et adoration : (.+)$/, (m) => `Praise and worship: ${m[1]}`],
+  [/^Méditation du jour : (.+)$/, (m) => `Meditation of the day: ${m[1] === 'nouvelle méditation' ? 'new meditation' : m[1]}`],
+  [/^(\d{2}\/\d{2}\/\d{4}) à (\d{2})h(\d{2}) \(GMT\)(.*)$/, (m) => `${m[1]} at ${m[2]}:${m[3]} (GMT)${m[4]}`],
   [/^· (.+)$/, (m) => `· ${tr(m[1])}`],
   [/^(.+) :$/, (m) => `${tr(m[1])}:`],
 ];

@@ -4,7 +4,9 @@ import * as api from '../api.js';
 import { TYPE_LABEL, MEETING_TYPES } from '../data.js';
 import { pageHead, pinButton, isPinned } from '../ui.js';
 import { LANG } from '../i18n.js';
-import { loadDaily, verseWeekCard, meditationDayCard } from './daily.js';
+import { openVerseImage } from '../verse-image.js';
+import { isStandalone, permission } from '../push.js';
+import { loadDaily, verseWeekTools, meditationDayCard } from './daily.js';
 import { kindOf, attachPicker, uploadContent, attachmentsView } from '../attach.js';
 
 const endOf = (m) => new Date(m.starts_at).getTime() + (m.duration_minutes || 180) * 60000;
@@ -172,37 +174,62 @@ export function whatsappForm(onDone) {
   });
 }
 
+/* Versets sur la vie de disciple de Jésus, affichés au hasard quand aucun verset de la semaine n'est publié.
+   Segond 1910 et King James, dans le même ordre. */
 const VERSES = [
-  ['Que votre lumière brille ainsi devant les hommes, afin qu\'ils voient vos bonnes œuvres, et qu\'ils glorifient votre Père qui est dans les cieux.', 'Matthieu 5:16'],
-  ['Ta parole est une lampe à mes pieds, et une lumière sur mon sentier.', 'Psaume 119:105'],
-  ['L\'Éternel est ma lumière et mon salut : de qui aurais-je crainte ?', 'Psaume 27:1'],
-  ['Je suis la lumière du monde ; celui qui me suit ne marchera pas dans les ténèbres, mais il aura la lumière de la vie.', 'Jean 8:12'],
-  ['Voici, qu\'il est agréable, qu\'il est doux pour des frères de demeurer ensemble !', 'Psaume 133:1'],
-  ['Portez les fardeaux les uns des autres, et vous accomplirez ainsi la loi de Christ.', 'Galates 6:2'],
-  ['Le sentier des justes est comme la lumière resplendissante, dont l\'éclat va croissant jusqu\'au milieu du jour.', 'Proverbes 4:18'],
-  ['Lève-toi, sois éclairée, car ta lumière arrive, et la gloire de l\'Éternel se lève sur toi.', 'Ésaïe 60:1'],
-  ['Car tu es ma lumière, ô Éternel ! L\'Éternel éclaire mes ténèbres.', '2 Samuel 22:29'],
-  ['Marchez comme des enfants de lumière ! Car le fruit de la lumière consiste en toute sorte de bonté, de justice et de vérité.', 'Éphésiens 5:8-9'],
-  ['Approchons-nous donc avec assurance du trône de la grâce.', 'Hébreux 4:16'],
-  ['Je puis tout par celui qui me fortifie.', 'Philippiens 4:13'],
+  ['Si vous demeurez dans ma parole, vous êtes vraiment mes disciples ; vous connaîtrez la vérité, et la vérité vous affranchira.', 'Jean 8:31-32'],
+  ['À ceci tous connaîtront que vous êtes mes disciples, si vous avez de l\'amour les uns pour les autres.', 'Jean 13:35'],
+  ['Si vous portez beaucoup de fruit, c\'est ainsi que mon Père sera glorifié, et que vous serez mes disciples.', 'Jean 15:8'],
+  ['Si quelqu\'un veut venir après moi, qu\'il renonce à lui-même, qu\'il se charge chaque jour de sa croix, et qu\'il me suive.', 'Luc 9:23'],
+  ['Allez, faites de toutes les nations des disciples… Et voici, je suis avec vous tous les jours, jusqu\'à la fin du monde.', 'Matthieu 28:19-20'],
+  ['Que votre lumière luise ainsi devant les hommes, afin qu\'ils voient vos bonnes œuvres, et qu\'ils glorifient votre Père qui est dans les cieux.', 'Matthieu 5:16'],
+  ['Si vous m\'aimez, gardez mes commandements.', 'Jean 14:15'],
+  ['Ne vous conformez pas au siècle présent, mais soyez transformés par le renouvellement de l\'intelligence.', 'Romains 12:2'],
+  ['Quoi que vous fassiez, en parole ou en œuvre, faites tout au nom du Seigneur Jésus, en rendant par lui des actions de grâces à Dieu le Père.', 'Colossiens 3:17'],
+  ['Ce n\'est plus moi qui vis, c\'est Christ qui vit en moi.', 'Galates 2:20'],
+  ['Celui qui dit qu\'il demeure en lui doit marcher aussi comme il a marché lui-même.', '1 Jean 2:6'],
+  ['Mettez en pratique la parole, et ne vous bornez pas à l\'écouter.', 'Jacques 1:22'],
+  ['Ce que l\'Éternel demande de toi, c\'est que tu pratiques la justice, que tu aimes la miséricorde, et que tu marches humblement avec ton Dieu.', 'Michée 6:8'],
+  ['Cherchez premièrement le royaume et la justice de Dieu ; et toutes ces choses vous seront données par-dessus.', 'Matthieu 6:33'],
+  ['Mes frères bien-aimés, soyez fermes, inébranlables, travaillant de mieux en mieux à l\'œuvre du Seigneur.', '1 Corinthiens 15:58'],
+  ['Christ aussi a souffert pour vous, vous laissant un exemple, afin que vous suiviez ses traces.', '1 Pierre 2:21'],
+  ['Quiconque entend ces paroles que je dis et les met en pratique sera semblable à un homme prudent qui a bâti sa maison sur le roc.', 'Matthieu 7:24'],
 ];
-/* Mêmes versets en anglais (King James), dans le même ordre. */
 const VERSES_EN = [
+  ['If ye continue in my word, then are ye my disciples indeed; and ye shall know the truth, and the truth shall make you free.', 'John 8:31-32'],
+  ['By this shall all men know that ye are my disciples, if ye have love one to another.', 'John 13:35'],
+  ['Herein is my Father glorified, that ye bear much fruit; so shall ye be my disciples.', 'John 15:8'],
+  ['If any man will come after me, let him deny himself, and take up his cross daily, and follow me.', 'Luke 9:23'],
+  ['Go ye therefore, and teach all nations… and, lo, I am with you always, even unto the end of the world.', 'Matthew 28:19-20'],
   ['Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.', 'Matthew 5:16'],
-  ['Thy word is a lamp unto my feet, and a light unto my path.', 'Psalm 119:105'],
-  ['The LORD is my light and my salvation; whom shall I fear?', 'Psalm 27:1'],
-  ['I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.', 'John 8:12'],
-  ['Behold, how good and how pleasant it is for brethren to dwell together in unity!', 'Psalm 133:1'],
-  ['Bear ye one another\'s burdens, and so fulfil the law of Christ.', 'Galatians 6:2'],
-  ['But the path of the just is as the shining light, that shineth more and more unto the perfect day.', 'Proverbs 4:18'],
-  ['Arise, shine; for thy light is come, and the glory of the LORD is risen upon thee.', 'Isaiah 60:1'],
-  ['For thou art my lamp, O LORD: and the LORD will lighten my darkness.', '2 Samuel 22:29'],
-  ['Walk as children of light: for the fruit of the Spirit is in all goodness and righteousness and truth.', 'Ephesians 5:8-9'],
-  ['Let us therefore come boldly unto the throne of grace.', 'Hebrews 4:16'],
-  ['I can do all things through Christ which strengtheneth me.', 'Philippians 4:13'],
+  ['If ye love me, keep my commandments.', 'John 14:15'],
+  ['And be not conformed to this world: but be ye transformed by the renewing of your mind.', 'Romans 12:2'],
+  ['And whatsoever ye do in word or deed, do all in the name of the Lord Jesus, giving thanks to God and the Father by him.', 'Colossians 3:17'],
+  ['Nevertheless I live; yet not I, but Christ liveth in me.', 'Galatians 2:20'],
+  ['He that saith he abideth in him ought himself also so to walk, even as he walked.', '1 John 2:6'],
+  ['But be ye doers of the word, and not hearers only.', 'James 1:22'],
+  ['What doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?', 'Micah 6:8'],
+  ['But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.', 'Matthew 6:33'],
+  ['My beloved brethren, be ye stedfast, unmoveable, always abounding in the work of the Lord.', '1 Corinthians 15:58'],
+  ['Christ also suffered for us, leaving us an example, that ye should follow his steps.', '1 Peter 2:21'],
+  ['Whosoever heareth these sayings of mine, and doeth them, I will liken him unto a wise man, which built his house upon a rock.', 'Matthew 7:24'],
 ];
-export const verseOfDay = () => (LANG === 'en' ? VERSES_EN : VERSES)[Math.floor(Date.now() / 864e5) % VERSES.length];
+const randomVerse = () => { const i = Math.floor(Math.random() * VERSES.length); return (LANG === 'en' ? VERSES_EN : VERSES)[i]; };
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir'; };
+
+/* Bandeau « installe l'application », tant que ce n'est pas fait (et qu'on ne l'a pas fermé). */
+function installBanner() {
+  const KEY = 'edl-install-hide';
+  if (permission() === 'granted') return null;
+  try { if (+localStorage.getItem(KEY) > Date.now()) return null; } catch { /* */ }
+  const standalone = isStandalone();
+  const el = h('section', { class: 'card home-install' }, h('span', { class: 'act-ico t-blue' }, icon(standalone ? 'bell' : 'download')),
+    h('a', { class: 'grow plain', href: '#/installer' }, h('strong', null, standalone ? 'Active les notifications' : 'Installe l\'application sur ton téléphone'),
+      h('span', { class: 'muted small' }, standalone ? 'Pour être prévenu(e) des messages et des réunions.' : 'Une icône sur ton écran d\'accueil, et les notifications des messages et des réunions.')),
+    h('a', { class: 'btn sm primary', href: '#/installer' }, 'Voir comment'),
+    h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Masquer', onclick: () => { try { localStorage.setItem(KEY, String(Date.now() + 14 * 864e5)); } catch { /* */ } el.remove(); } }, icon('x')));
+  return el;
+}
 
 /* ---------------- vues ---------------- */
 export async function homeView(ctx) {
@@ -211,7 +238,8 @@ export async function homeView(ctx) {
   const lastAnn = sortAnn(anns)[0];
   const posts = lib.filter((i) => i.kind === 'file' || i.kind === 'link');
   const who = state.me.prenoms ? state.me.prenoms.split(' ')[0] : 'bien-aimé(e)';
-  const [vt, vr] = verseOfDay();
+  const vw = daily.verse_week && daily.verse_week.body ? daily.verse_week : null;
+  const [vt, vr] = vw ? [vw.body, vw.reference] : randomVerse();
   const w = nextWeekly();
   const nextM = upcoming[0];
   const nextTxt = nextM ? (() => { const d = new Date(nextM.starts_at), p = dayParts(d); return `${p.day} ${p.mon} · ${fmtWhen(d).time}`; })() : w ? `Samedi · ${fmtWhen(w.start).time}` : 'Rien de prévu';
@@ -227,8 +255,16 @@ export async function homeView(ctx) {
   return h('div', { class: 'stack lg home' },
     h('section', { class: 'hello' },
       h('div', { class: 'hello-txt' }, h('p', { class: 'eyebrow' }, `${greet()} ${who}`), h('h1', null, 'Que ta lumière brille aujourd\'hui'),
-        h('blockquote', { class: 'verse-card' }, h('p', null, LANG === 'en' ? `“${vt}”` : `« ${vt} »`), h('cite', null, vr))),
+        (() => {
+          const openImg = () => openVerseImage({ text: vt, ref: vr, label: vw ? 'Verset de la semaine' : 'Verset du jour', download: vw ? vw.allow_download !== false : true });
+          return h('blockquote', { class: 'verse-card' + (vw ? ' is-week' : '') },
+            h('div', { class: 'vc-open', role: 'button', tabindex: '0', 'aria-label': 'Afficher le verset en image', onclick: openImg, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openImg(); } } },
+              vw ? h('span', { class: 'vc-label' }, icon('book'), ' Verset de la semaine') : null,
+              h('p', null, LANG === 'en' ? `“${vt}”` : `« ${vt} »`), h('cite', null, vr, h('span', { class: 'vc-hint' }, icon('image'), ' Voir en image'))),
+            verseWeekTools(vw, ctx.rerender));
+        })()),
       h('span', { class: 'hello-sun', 'aria-hidden': 'true' })),
+    installBanner(),
     h('nav', { class: 'tiles', 'aria-label': 'L\'essentiel' },
       tile('#/reunions', 't-blue', 'calendar', 'Réunions', upcoming.length ? `${upcoming.length} prévue${upcoming.length > 1 ? 's' : ''}` : 'Samedi soir', nextTxt),
       tile('#/annonces', 't-coral', 'megaphone', 'Dernière annonce', lastAnn ? lastAnn.title : 'Aucune', lastAnn ? fmtShort(lastAnn.created_at) : 'Pour l\'instant'),
@@ -237,7 +273,6 @@ export async function homeView(ctx) {
     h('div', { class: 'quick-row' },
       h('a', { class: 'quick t-blue', href: '#/bible' }, h('span', { class: 'quick-ico' }, icon('book')), h('span', null, h('strong', null, 'La Bible'), h('small', null, 'Segond 1910 · King James'))),
       h('a', { class: 'quick t-green', href: '#/meditations' }, h('span', { class: 'quick-ico' }, icon('feather')), h('span', null, h('strong', null, 'Mes méditations'), h('small', null, 'Écrire, partager, exporter')))),
-    verseWeekCard(daily.verse_week, ctx.rerender),
     weeklyCard(),
     whatsappCard({ onChange: ctx.rerender }));
 }

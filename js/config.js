@@ -15,3 +15,6 @@ export const WEEKLY = { weekday: 6, start: '21:00', end: '23:00' };
 // Pour les personnes qui veulent intégrer l'École : elles peuvent signaler leur inscription (gratuite) ici.
 export const CONTACT_WHATSAPP = ['+226 54 96 20 72', '+226 62 19 02 70'];
 export const CONTACT_EMAIL = 'ecoledeslumieresm516@gmail.com';
+
+/** Clé publique des notifications (Web Push / VAPID). La clé privée reste côté serveur. */
+export const VAPID_PUBLIC_KEY = 'BDu7TbCjdmFvjf0jLLQ-smZn3VFUJKupBacvdvGU-VSgJgDHFomDLzAAtUcMLEPgyHUyRpB0WvQeQE1o4cE08cE';

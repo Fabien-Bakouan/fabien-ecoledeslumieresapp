@@ -38,6 +38,18 @@ export function verseWeekCard(v, onChange) {
     attachmentsView(v.attachments, 'content', { large: true, download: v.allow_download !== false }),
     h('div', { class: 'vw-foot' }, exportButtons(doc, v.allow_download !== false)));
 }
+/** Boutons sous le verset en haut de l'accueil : image jointe, téléchargement, modification (admins). */
+export function verseWeekTools(v, onChange) {
+  const admin = can('daily');
+  if (!v) return admin ? h('div', { class: 'vc-tools' }, h('button', { class: 'btn xs', type: 'button', onclick: () => verseForm(null, onChange) }, icon('plus'), 'Publier le verset de la semaine')) : null;
+  const doc = { title: 'Verset de la semaine', sub: v.reference, html: `<blockquote class="verse">${escapeHtml(v.body)}<br><span class="verse-ref">${escapeHtml(v.reference)}</span></blockquote>` };
+  const dl = v.allow_download !== false;
+  const hasAtt = (v.attachments || []).length > 0;
+  return h('div', { class: 'vc-tools' },
+    hasAtt ? h('div', { class: 'vc-att' }, attachmentsView(v.attachments, 'content', { download: dl })) : null,
+    h('div', { class: 'row' }, dl ? exportButtons(doc, true) : null,
+      admin ? h('button', { class: 'btn xs', type: 'button', onclick: () => verseForm(v, onChange) }, icon('edit'), 'Modifier') : null));
+}
 const escapeHtml = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function verseForm(v, onDone) {
