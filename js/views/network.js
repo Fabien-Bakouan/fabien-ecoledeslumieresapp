@@ -73,7 +73,7 @@ export async function networkView(ctx) {
 /** Appui long (ou clic droit) sur une ligne : petit menu (comme WhatsApp). Un appui court ouvre la discussion. */
 let openConvMenu = null;
 const closeConvMenu = () => { if (openConvMenu) { openConvMenu.remove(); openConvMenu = null; } };
-function holdMenu(el, items) {
+export function holdMenu(el, items) {
   let t = null, sx = 0, sy = 0, fired = false;
   const show = (x, y) => {
     closeConvMenu();

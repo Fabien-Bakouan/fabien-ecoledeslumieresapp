@@ -291,3 +291,15 @@ export const setSharedBackground = async (kind, target, path) => ok(await sb.rpc
 export const bigFiles = async (olderDays = 0, kind = null, limit = 60) => ok(await sb.rpc('get_big_files', { p_limit: limit, p_older_days: olderDays, p_kind: kind })) || [];
 export const deleteFiles = async (ids) => ok(await sb.rpc('delete_files', { p_ids: ids }));
 export const cleanOldFiles = async (days, kinds, dry) => ok(await sb.rpc('clean_old_files', { p_days: days, p_kinds: kinds, p_dry: dry }));
+
+/* ---- groupes et commissions épinglés ---- */
+export const listPins = async (kind) => ok(await sb.from('list_pins').select('target, pinned_at').eq('kind', kind)) || [];
+export async function setListPin(kind, target, on) {
+  if (on) ok(await sb.from('list_pins').insert({ kind, target: String(target) }));
+  else ok(await sb.from('list_pins').delete().eq('kind', kind).eq('target', String(target)));
+}
+/* ---- supervision des groupes (Fondateur, admins « groups ») ---- */
+export const adminGroups = async () => ok(await sb.rpc('admin_list_mgroups')) || [];
+export const adminDeleteGroup = async (gid, reason) => ok(await sb.rpc('admin_delete_mgroup', { gid, p_reason: reason }));
+export const adminWarnGroup = async (gid, reason) => ok(await sb.rpc('admin_warn_mgroup', { gid, p_reason: reason }));
+export const adminCancelWarnGroup = async (gid) => ok(await sb.rpc('admin_cancel_warn_mgroup', { gid }));

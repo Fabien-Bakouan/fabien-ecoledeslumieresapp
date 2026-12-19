@@ -3,16 +3,20 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { avatar, pageHead, chatScreen, groupAvatar } from '../ui.js';
 import { chatPanel, messagePreview } from '../chat.js';
-import { shortWhen } from './network.js';
+import { shortWhen, holdMenu } from './network.js';
 import { backgroundButton } from '../chat-bg.js';
 
 /** Mes groupes : petits groupes créés par les membres (discussion, notes vocales, vidéos, fichiers, méditations). */
 export async function groupsView(ctx) {
   if (ctx.param) return groupChat(ctx, ctx.param);
-  const [groups, reqs] = await Promise.all([api.myGroups(), api.groupRequests().catch(() => [])]);
+  const [groups, reqs, pinList] = await Promise.all([api.myGroups(), api.groupRequests().catch(() => []), api.listPins('mgroup').catch(() => [])]);
+  const pins = new Map(pinList.map((x) => [x.target, x.pinned_at]));
   const mine = reqs.filter((r) => r.user_id === state.userId);
   const run = async (fn, msg) => { try { await fn(); if (msg) toast(msg); ctx.rerender(); ctx.refreshCounters && ctx.refreshCounters(); } catch (e) { toast(e.message, true); } };
-  const invites = groups.filter((g) => g.status === 'invited'), joined = groups.filter((g) => g.status === 'joined');
+  const invites = groups.filter((g) => g.status === 'invited');
+  // Épinglés d'abord (le dernier épinglé en haut), puis l'ordre habituel.
+  const joined = groups.filter((g) => g.status === 'joined').map((g, i) => [g, i]).sort(([a, i], [b, j]) => pins.has(b.id) - pins.has(a.id) || (pins.get(b.id) || '').localeCompare(pins.get(a.id) || '') || i - j).map(([g]) => g);
+  const togglePin = (g) => run(() => api.setListPin('mgroup', g.id, !pins.has(g.id)), pins.has(g.id) ? 'Groupe désépinglé' : 'Groupe épinglé en haut');
   return h('div', { class: 'stack lg' },
     pageHead('Mes groupes', 'Crée un petit groupe avec qui tu veux : pour prier, méditer, partager des vidéos, des notes vocales et des fichiers.',
       h('button', { class: 'btn primary', type: 'button', onclick: () => startGroup(ctx) }, icon('plus'), canCreate() ? 'Créer un groupe' : 'Demander un groupe'),
@@ -24,14 +28,16 @@ export async function groupsView(ctx) {
         h('div', { class: 'grow' }, h('strong', null, g.name), h('div', { class: 'muted small' }, [g.invited_by ? `Invité par ${g.invited_by}` : null, `${g.members} membre${g.members > 1 ? 's' : ''}`].filter(Boolean).join(' · ')), g.description ? h('div', { class: 'small' }, g.description) : null),
         h('div', { class: 'row' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => run(() => api.respondGroup(g.id, true), 'Bienvenue dans le groupe 🙌') }, icon('check'), 'Rejoindre'),
           h('button', { class: 'btn sm ghost', type: 'button', onclick: () => run(() => api.respondGroup(g.id, false), 'Invitation refusée') }, 'Refuser'))))) : null,
-    joined.length ? h('div', { class: 'conv-list' }, joined.map((g) => h('a', { class: 'conv group', href: `#/groupes/${g.id}` }, groupAvatar(g.name),
+    joined.length ? h('div', { class: 'conv-list' }, joined.map((g) => holdMenu(h('a', { class: 'conv group' + (pins.has(g.id) ? ' pinned' : ''), href: `#/groupes/${g.id}` }, groupAvatar(g.name),
       h('div', { class: 'conv-mid' },
-        h('div', { class: 'conv-top' }, h('span', { class: 'conv-name ell' }, g.name), h('span', { class: 'conv-time' }, shortWhen(g.last ? g.last.at : g.created_at))),
+        h('div', { class: 'conv-top' }, h('span', { class: 'conv-name ell' }, g.name), pins.has(g.id) ? h('span', { class: 'conv-pin', title: 'Épinglé', 'aria-label': 'Épinglé' }, icon('pin')) : null, h('span', { class: 'conv-time' }, shortWhen(g.last ? g.last.at : g.created_at))),
         h('div', { class: 'conv-desc' }, g.last ? [g.last.mine ? 'Toi : ' : g.last.who ? `${g.last.who} : ` : '', messagePreview({ body: g.last.body, att: g.last.att }, 60)] : `${g.members} membre${g.members > 1 ? 's' : ''} · aucun message`)),
-      h('div', { class: 'conv-right' }, g.unread ? h('span', { class: 'unread-badge' }, g.unread) : h('span', { class: 'conv-go' }, icon('chevron'))))))
+      h('div', { class: 'conv-right' }, g.unread ? h('span', { class: 'unread-badge' }, g.unread) : h('span', { class: 'conv-go' }, icon('chevron')))),
+      () => [[pins.has(g.id) ? 'Désépingler' : 'Épingler en haut', 'pin', () => togglePin(g)]])))
       : !invites.length ? h('div', { class: 'empty-state' }, h('span', { class: 'es-ico t-coral' }, icon('users')), h('strong', null, 'Aucun groupe pour l\'instant'),
         h('p', { class: 'muted' }, 'Demande la création d\'un groupe et invite des frères et sœurs. Les discussions restent privées entre les membres du groupe.'),
-        h('button', { class: 'btn primary sm', type: 'button', onclick: () => startGroup(ctx) }, icon('plus'), canCreate() ? 'Créer un groupe' : 'Demander un groupe')) : null);
+        h('button', { class: 'btn primary sm', type: 'button', onclick: () => startGroup(ctx) }, icon('plus'), canCreate() ? 'Créer un groupe' : 'Demander un groupe')) : null,
+    joined.length ? h('p', { class: 'muted small conv-hint' }, 'Astuce : appuie longuement sur un groupe pour l\'épingler en haut.') : null);
 }
 
 const canCreate = () => !!(state.me.is_super || can('groups'));
@@ -55,7 +61,7 @@ async function requestForm(ctx) {
   const pre = h('input', { id: 'rq-pre', maxlength: 120, value: me.prenoms || '' });
   const min = h('input', { id: 'rq-min', maxlength: 120, value: me.ministere || '', placeholder: 'Enfant de Dieu' });
   const name = h('input', { id: 'rq-n', maxlength: 80, placeholder: 'Ex. Prière du matin, Couple en Christ…' });
-  const desc = h('textarea', { id: 'rq-d', rows: 2, maxlength: 300, placeholder: 'À quoi servira ce groupe ?' });
+  const desc = h('textarea', { id: 'rq-d', rows: 3, maxlength: 300, required: true, placeholder: 'Présente le groupe : à quoi servira-t-il ?' });
   const why = h('textarea', { id: 'rq-w', rows: 4, maxlength: 1500, placeholder: 'Pourquoi veux-tu créer ce groupe ? Qui va en faire partie ?' });
   const picker = peoplePicker(dir);
   const err = h('p', { class: 'err', role: 'alert' });
@@ -63,6 +69,7 @@ async function requestForm(ctx) {
     err.textContent = '';
     if (!nom.value.trim() || !pre.value.trim()) { err.textContent = 'Indique ton nom et ton prénom.'; return; }
     if (!name.value.trim()) { err.textContent = 'Donne un nom au groupe.'; return; }
+    if (desc.value.trim().length < 10) { err.textContent = 'Écris une présentation du groupe (10 caractères minimum).'; return; }
     if (why.value.trim().length < 10) { err.textContent = 'Explique en quelques mots pourquoi tu veux créer ce groupe.'; return; }
     try {
       await api.requestGroup({ nom: nom.value, prenoms: pre.value, ministere: min.value.trim() || 'Enfant de Dieu', name: name.value, desc: desc.value, motivation: why.value, invitees: picker.selected() });
@@ -73,7 +80,8 @@ async function requestForm(ctx) {
     h('p', { class: 'muted small' }, 'Un administrateur examine chaque demande et te répond. Si elle est acceptée, le groupe est créé et les personnes choisies reçoivent l\'invitation.'),
     h('div', { class: 'grid2' }, field('rq-nom', 'Nom', nom), field('rq-pre', 'Prénom(s)', pre)),
     field('rq-min', 'Ministère', min, 'Si tu n\'as pas de ministère, laisse « Enfant de Dieu ».'),
-    field('rq-n', 'Nom du groupe', name), field('rq-d', 'Description', desc), field('rq-w', 'Raisons ou motivations', why),
+    field('rq-n', 'Nom du groupe', name), field('rq-d', 'Présentation du groupe (obligatoire)', desc, 'Les administrateurs autorisés voient cette présentation.'), field('rq-w', 'Raisons ou motivations', why),
+    h('p', { class: 'notice-info small' }, icon('shield'), ' En cas de force majeure, le Fondateur de l\'École ou un administrateur autorisé peut supprimer un groupe, même sans en faire partie. Il voit seulement son nom et sa présentation, jamais vos messages.'),
     h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Personnes à inviter (facultatif)'), picker.node),
     err, h('div', { class: 'row end' }, send)), { wide: true });
 }
@@ -94,12 +102,13 @@ function peoplePicker(dir, exclude = new Set()) {
 async function groupForm(g, ctx) {
   const dir = g ? [] : await api.directory().catch(() => []);
   const name = h('input', { id: 'gf-n', maxlength: 80, value: g?.name || '', placeholder: 'Ex. Prière du matin, Couple en Christ…' });
-  const desc = h('textarea', { id: 'gf-d', rows: 2, maxlength: 300, placeholder: 'À quoi sert ce groupe ? (facultatif)' }); desc.value = g?.description || '';
+  const desc = h('textarea', { id: 'gf-d', rows: 3, maxlength: 300, required: true, placeholder: 'Présente le groupe : à quoi sert-il ?' }); desc.value = g?.description || '';
   const picker = g ? null : peoplePicker(dir);
   const err = h('p', { class: 'err', role: 'alert' });
   const save = h('button', { class: 'btn primary', type: 'button', onclick: () => busy(save, async () => {
     err.textContent = '';
     if (!name.value.trim()) { err.textContent = 'Donne un nom au groupe.'; return; }
+    if (desc.value.trim().length < 10) { err.textContent = 'Écris une présentation du groupe (10 caractères minimum).'; return; }
     try {
       if (g) { await api.updateGroup(g.id, name.value, desc.value); close(); toast('Groupe modifié'); ctx.rerender(); }
       else { const id = await api.createGroup(name.value, desc.value, picker.selected()); close(); toast(picker.selected().length ? 'Groupe créé : les invitations sont envoyées 🙏' : 'Groupe créé'); location.hash = `#/groupes/${id}`; }
@@ -107,7 +116,8 @@ async function groupForm(g, ctx) {
   }) }, icon('check'), g ? 'Enregistrer' : 'Créer le groupe');
   const close = openModal(g ? 'Modifier le groupe' : 'Créer un groupe', h('div', { class: 'stack' },
     h('div', { class: 'field' }, h('label', { for: 'gf-n' }, 'Nom du groupe'), name),
-    h('div', { class: 'field' }, h('label', { for: 'gf-d' }, 'Description'), desc),
+    h('div', { class: 'field' }, h('label', { for: 'gf-d' }, 'Présentation du groupe (obligatoire)'), desc),
+    h('p', { class: 'notice-info small' }, icon('shield'), ' En cas de force majeure, le Fondateur de l\'École ou un administrateur autorisé peut supprimer un groupe, même sans en faire partie. Il voit seulement son nom et sa présentation, jamais vos messages.'),
     picker ? h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Inviter des personnes'), picker.node) : null,
     picker ? h('p', { class: 'hint' }, 'Chaque personne reçoit une invitation et choisit de rejoindre ou non.') : null,
     err, h('div', { class: 'row end' }, save)), { wide: true });
@@ -130,6 +140,7 @@ async function groupChat(ctx, gid) {
     const body = h('div', { class: 'stack' });
     const act = async (fn, msg, after) => { try { await fn(); toast(msg); close(); after ? after() : settings(); } catch (e) { toast(e.message, true); } };
     if (g.description) body.append(h('p', { class: 'muted' }, g.description));
+    body.append(h('p', { class: 'muted small' }, icon('shield'), ' En cas de force majeure, le Fondateur de l\'École ou un administrateur autorisé peut supprimer un groupe, même sans en faire partie. Il voit seulement son nom et sa présentation, jamais vos messages.'));
     if (admin) {
       const pick = peoplePicker(dir, new Set(people.map((p) => p.id)));
       body.append(h('details', { class: 'card' }, h('summary', { class: 'strong' }, icon('plus'), ' Inviter des personnes'), h('div', { class: 'stack', }, pick.node,
@@ -149,6 +160,7 @@ async function groupChat(ctx, gid) {
   await chat.reload(true);
   ctx.refreshCounters && ctx.refreshCounters();
   return chatScreen({ back: '#/groupes', lead: groupAvatar(g.name, 'sm'), title: g.name, chat: chat.node,
+    notice: g.warn_at ? `Attention : l'administration de l'École a prévenu que ce groupe risque d'être supprimé prochainement. Motif : ${g.warn_reason || ''}` : null,
     sub: `${g.members} membre${g.members > 1 ? 's' : ''} · touche ⚙ pour les voir`,
     actions: [backgroundButton({ kind: 'mgroup', target: gid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Paramètres du groupe', title: 'Membres et paramètres', onclick: settings }, icon(admin ? 'gear' : 'users'))] }).node;
 }

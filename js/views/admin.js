@@ -151,10 +151,55 @@ export async function adminView(ctx) {
         r.status === 'pending' ? h('div', { class: 'stack sm' }, reply, h('div', { class: 'row end' }, no, yes))
           : h('div', { class: 'muted small' }, r.status === 'approved' ? 'Acceptée' : 'Refusée', r.reply ? ` · « ${r.reply} »` : ''));
     };
+    const all = await api.adminGroups().catch(() => []);
+    const removeGroup = (g) => {
+      const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'Motif (les membres le recevront)', 'aria-label': 'Motif de la suppression' });
+      const err = h('p', { class: 'err', role: 'alert' });
+      const go = h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+        err.textContent = '';
+        if (why.value.trim().length < 5) { err.textContent = 'Indique le motif de la suppression.'; return; }
+        if (!(await confirmBox(`Supprimer définitivement le groupe « ${g.name} » et tous ses messages ? Les ${g.members} membre(s) seront prévenus avec le motif.`, 'Supprimer'))) return;
+        busy(go, async () => { try { await api.adminDeleteGroup(g.id, why.value); close(); toast('Groupe supprimé, les membres sont prévenus'); show(); } catch (e) { err.textContent = e.message; } });
+      } }, icon('trash'), 'Supprimer le groupe');
+      const close = openModal('Supprimer un groupe (force majeure)', h('div', { class: 'stack' },
+        h('p', null, h('strong', null, `« ${g.name} »`), ` · créé par ${g.owner || 'un membre'} · ${g.members} membre${g.members > 1 ? 's' : ''}`),
+        h('p', { class: 'muted small' }, 'À utiliser seulement en cas de force majeure. Le groupe, ses messages et ses fichiers seront effacés pour tous ses membres.'),
+        why, err, h('div', { class: 'row end' }, go)));
+    };
+    const groupCard = (g) => h('article', { class: 'card stack sm' },
+      h('div', { class: 'row between' }, h('strong', null, `« ${g.name} »`), h('span', { class: 'muted small' }, `${g.members} membre${g.members > 1 ? 's' : ''}`)),
+      h('div', { class: 'muted small' }, [`Créé par ${g.owner || 'un membre'}`, `le ${fmtShort(g.created_at)}`, g.last_at ? `dernière activité ${fmtShort(g.last_at)}` : null, g.i_am_member ? 'tu en fais partie' : null].filter(Boolean).join(' · ')),
+      h('p', { class: 'small' }, g.description || h('em', { class: 'muted' }, 'Aucune présentation (groupe créé avant la règle)')),
+      g.motivation ? h('blockquote', { class: 'req-why' }, g.motivation) : null,
+      g.warn_at ? h('div', { class: 'notice-warn small' }, icon('shield'), ` Alerte de suppression envoyée le ${fmtShort(g.warn_at)}${g.warn_by ? ' par ' + g.warn_by : ''}. Motif : ${g.warn_reason || ''}`) : null,
+      h('div', { class: 'row end wrap' }, g.warn_at
+        ? [h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
+            if (!(await confirmBox(`Retirer l'alerte de suppression du groupe « ${g.name} » ? Les membres seront prévenus que le groupe continue.`, 'Retirer l\'alerte'))) return;
+            try { await api.adminCancelWarnGroup(g.id); toast('Alerte retirée, les membres sont prévenus'); show(); } catch (e) { toast(e.message, true); }
+          } }, icon('check'), 'Retirer l\'alerte'),
+          h('button', { class: 'btn sm danger', type: 'button', onclick: () => removeGroup(g) }, icon('trash'), 'Supprimer le groupe')]
+        : h('button', { class: 'btn sm ghost danger', type: 'button', onclick: () => warnGroup(g) }, icon('bell'), 'Prévenir : risque de suppression')));
+    const warnGroup = (g) => {
+      const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'Pourquoi ce groupe risque d\'être supprimé ? (les membres le liront)', 'aria-label': 'Motif de l\'alerte' });
+      const err = h('p', { class: 'err', role: 'alert' });
+      const go = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+        err.textContent = '';
+        if (why.value.trim().length < 5) { err.textContent = 'Indique le motif de l\'alerte.'; return; }
+        if (!(await confirmBox(`Prévenir le créateur et les ${g.members} membre(s) du groupe « ${g.name} » qu'il risque d'être supprimé ?`, 'Prévenir'))) return;
+        busy(go, async () => { try { await api.adminWarnGroup(g.id, why.value); close(); toast('Alerte envoyée au groupe'); show(); } catch (e) { err.textContent = e.message; } });
+      } }, icon('bell'), 'Envoyer l\'alerte');
+      const close = openModal('Prévenir le groupe', h('div', { class: 'stack' },
+        h('p', null, h('strong', null, `« ${g.name} »`), ` · créé par ${g.owner || 'un membre'}`),
+        h('p', { class: 'muted small' }, 'Première étape avant toute suppression : le créateur et les membres reçoivent une notification avec ton motif, et voient l\'alerte dans le groupe. Tu pourras ensuite retirer l\'alerte ou supprimer le groupe.'),
+        why, err, h('div', { class: 'row end' }, go)));
+    };
     return h('div', { class: 'stack' },
       h('p', { class: 'muted' }, 'Les membres demandent la création d\'un groupe. Accepte pour créer le groupe, ou refuse avec un message.'),
       pend.length ? h('div', { class: 'stack' }, pend.map(card)) : empty('Aucune demande en attente.'),
-      list.length > pend.length ? h('details', null, h('summary', null, 'Demandes déjà traitées'), h('div', { class: 'stack' }, list.filter((r) => r.status !== 'pending').map(card))) : null);
+      list.length > pend.length ? h('details', null, h('summary', null, 'Demandes déjà traitées'), h('div', { class: 'stack' }, list.filter((r) => r.status !== 'pending').map(card))) : null,
+      h('div', { class: 'section-label' }, `Tous les groupes (${all.length})`),
+      h('p', { class: 'muted small' }, 'Les groupes restent confidentiels : tu vois leur présentation, pas leurs messages ni leurs membres. Pour y entrer, il faut être invité par un responsable du groupe.'),
+      all.length ? h('div', { class: 'stack' }, all.map(groupCard)) : empty('Aucun groupe pour l\'instant.'));
   };
 
   const defs = [];
