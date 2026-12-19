@@ -1,0 +1,287 @@
+/* ==========================================================================
+   École des Lumières · Thème « Lumière » (v3)
+   Couleurs plus riches, mode nuit étoilée, animations douces, polices :
+   Cinzel (marque), Nunito (interface), Lora (Écriture et versets).
+   Ce fichier est chargé après style.css : le retirer de index.html rend l'ancien design.
+   ========================================================================== */
+
+:root {
+  --bg: #f7f3ec;
+  --bg-2: #efe8dc;
+  --surface: #ffffff;
+  --surface-2: #f6f1e8;
+  --line: #e9dfcf;
+  --fg: #211f2b;
+  --muted: #6b6676;
+  --primary: #3d4fc4;
+  --primary-2: #2f3fa6;
+  --accent: #7b4fd1;
+  --gold: #e2a03a;
+  --gold-2: #f6c76a;
+  --gold-soft: #fdf0d6;
+  --grad-primary: linear-gradient(135deg, #4a5fdc 0%, #6a4fd3 100%);
+  --grad-gold: linear-gradient(135deg, #f6c76a 0%, #e2913a 100%);
+  --shadow-sm: 0 1px 2px rgba(48, 36, 90, .05), 0 2px 6px -2px rgba(48, 36, 90, .06);
+  --shadow: 0 18px 40px -18px rgba(48, 36, 90, .28), 0 4px 10px -4px rgba(48, 36, 90, .08);
+  --shadow-lift: 0 24px 48px -20px rgba(48, 36, 90, .35), 0 6px 14px -6px rgba(48, 36, 90, .12);
+  --font-scripture: "Lora", Georgia, "Times New Roman", serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.2, 1.3, .4, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1020; --bg-2: #0f1528; --surface: #141b2e; --surface-2: #1b2339; --line: #263150;
+    --fg: #eef0fa; --muted: #9aa3bd; --primary: #8ea4ff; --primary-2: #a9b9ff; --on-primary: #0b1020; --accent: #b79cff;
+    --gold: #f3c164; --gold-2: #ffd98a; --gold-soft: #2e2615;
+    --grad-primary: linear-gradient(135deg, #7c93ff 0%, #a98bff 100%);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35); --shadow: 0 18px 40px -16px rgba(0, 0, 0, .7); --shadow-lift: 0 26px 50px -18px rgba(0, 0, 0, .8);
+    --chat-bg: #0a0f1d; --bubble-in: #1a2236; --bubble-out: #1b4636;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1020; --bg-2: #0f1528; --surface: #141b2e; --surface-2: #1b2339; --line: #263150;
+  --fg: #eef0fa; --muted: #9aa3bd; --primary: #8ea4ff; --primary-2: #a9b9ff; --on-primary: #0b1020; --accent: #b79cff;
+  --gold: #f3c164; --gold-2: #ffd98a; --gold-soft: #2e2615;
+  --grad-primary: linear-gradient(135deg, #7c93ff 0%, #a98bff 100%);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35); --shadow: 0 18px 40px -16px rgba(0, 0, 0, .7); --shadow-lift: 0 26px 50px -18px rgba(0, 0, 0, .8);
+  --chat-bg: #0a0f1d; --bubble-in: #1a2236; --bubble-out: #1b4636;
+}
+
+/* Fond : lueur dorée du matin (clair), ciel étoilé (nuit) */
+body {
+  background:
+    radial-gradient(900px 500px at 100% -10%, rgba(246, 199, 106, .22), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(106, 79, 211, .10), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body {
+    background:
+      radial-gradient(1.2px 1.2px at 20% 30%, rgba(255, 255, 255, .5), transparent 100%),
+      radial-gradient(1px 1px at 70% 20%, rgba(255, 255, 255, .45), transparent 100%),
+      radial-gradient(1.4px 1.4px at 85% 65%, rgba(255, 236, 190, .5), transparent 100%),
+      radial-gradient(1px 1px at 35% 80%, rgba(255, 255, 255, .35), transparent 100%),
+      radial-gradient(900px 600px at 100% -10%, rgba(122, 102, 255, .18), transparent 60%),
+      radial-gradient(800px 600px at -10% 110%, rgba(243, 193, 100, .08), transparent 60%),
+      var(--bg);
+    background-size: 340px 340px, 420px 420px, 380px 380px, 300px 300px, auto, auto, auto;
+    background-attachment: fixed;
+  }
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(1.2px 1.2px at 20% 30%, rgba(255, 255, 255, .5), transparent 100%),
+    radial-gradient(1px 1px at 70% 20%, rgba(255, 255, 255, .45), transparent 100%),
+    radial-gradient(1.4px 1.4px at 85% 65%, rgba(255, 236, 190, .5), transparent 100%),
+    radial-gradient(1px 1px at 35% 80%, rgba(255, 255, 255, .35), transparent 100%),
+    radial-gradient(900px 600px at 100% -10%, rgba(122, 102, 255, .18), transparent 60%),
+    radial-gradient(800px 600px at -10% 110%, rgba(243, 193, 100, .08), transparent 60%),
+    var(--bg);
+  background-size: 340px 340px, 420px 420px, 380px 380px, 300px 300px, auto, auto, auto;
+  background-attachment: fixed;
+}
+
+/* Changement de thème en douceur */
+.theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after { transition: background-color .45s ease, color .45s ease, border-color .45s ease, fill .45s ease !important; }
+
+/* Titres */
+h1 { letter-spacing: -.02em; }
+.page-head h1 { font-size: clamp(1.5rem, 4vw, 2rem); }
+.section-title, .section-label { letter-spacing: .02em; }
+
+/* ---------- Boutons ---------- */
+.btn { transition: transform .18s var(--ease), box-shadow .2s var(--ease), background .2s, border-color .2s, color .2s; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--grad-primary); border-color: transparent; box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--primary) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, .18); }
+.btn.primary:hover { background: var(--grad-primary); filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--primary) 95%, transparent); }
+.icon-btn { transition: background .2s, transform .18s var(--ease), color .2s; }
+.icon-btn:active { transform: scale(.92); }
+
+/* ---------- Cartes ---------- */
+.card, .post, .empty-state, .meeting, .bible-page { border-color: color-mix(in srgb, var(--line) 80%, transparent); }
+@media (hover: hover) {
+  .card:not(.hero):hover, .post:hover, a.tile:hover, .quick:hover, .conv:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .card, .post, a.tile, .quick, .conv { transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+}
+
+/* Apparition en cascade des blocs d'une page */
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.view-enter > .stack > *, .view-enter.stack > * { animation: riseIn .5s var(--ease) both; }
+.view-enter.stack > *:nth-child(2) { animation-delay: .05s; }
+.view-enter.stack > *:nth-child(3) { animation-delay: .1s; }
+.view-enter.stack > *:nth-child(4) { animation-delay: .15s; }
+.view-enter.stack > *:nth-child(5) { animation-delay: .2s; }
+.view-enter.stack > *:nth-child(6) { animation-delay: .25s; }
+.view-enter.stack > *:nth-child(n+7) { animation-delay: .3s; }
+.tiles > * { animation: riseIn .5s var(--ease) both; }
+.tiles > *:nth-child(2) { animation-delay: .08s; }
+.tiles > *:nth-child(3) { animation-delay: .16s; }
+
+/* ---------- Barre du haut, menu, barre du bas ---------- */
+.topbar { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.top-theme { margin-left: auto; position: relative; overflow: hidden; }
+.top-theme + .top-reload { margin-left: 0; }
+.top-theme .ti-sun, .top-theme .ti-moon { display: grid; place-items: center; transition: transform .45s var(--ease-spring), opacity .3s; }
+.top-theme .ti-moon { position: absolute; inset: 0; }
+.top-theme .ti-sun { color: var(--gold); }
+.top-theme .ti-moon { color: var(--primary); transform: translateY(120%) rotate(-40deg); opacity: 0; }
+:root[data-theme="dark"] .top-theme .ti-sun { transform: translateY(-120%) rotate(40deg); opacity: 0; }
+:root[data-theme="dark"] .top-theme .ti-moon { transform: none; opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .top-theme .ti-sun { transform: translateY(-120%) rotate(40deg); opacity: 0; }
+  :root:not([data-theme="light"]) .top-theme .ti-moon { transform: none; opacity: 1; }
+}
+.nav a[aria-current=page] { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 14%, transparent), transparent); }
+.nav a[aria-current=page] .nav-ico { background: var(--grad-primary); box-shadow: 0 6px 14px -6px var(--primary); }
+.tabbar .tab[aria-current=page] .tab-ico, .tabbar a[aria-current=page] .tab-ico { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+
+/* Sélecteur de thème (menu et écran de connexion) */
+.theme-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.theme-switch button { display: inline-flex; align-items: center; gap: .3rem; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 800; padding: .35rem .65rem; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+.theme-switch button .ico { width: 15px; height: 15px; }
+.theme-switch button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+.gate-prefs { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1rem; }
+.gate-prefs .lang-switch { margin-top: 0; }
+.side-foot .theme-switch { align-self: flex-start; }
+
+/* Écran de connexion */
+.gate-logo { animation: logoGlow 6s ease-in-out infinite; }
+@keyframes logoGlow { 0%, 100% { box-shadow: 0 10px 40px -10px rgba(226, 160, 58, .45); } 50% { box-shadow: 0 10px 60px -6px rgba(226, 160, 58, .75); } }
+.gate h1 { font-family: var(--font-brand); font-weight: 700; letter-spacing: .02em; }
+
+/* ==========================================================================
+   Verset en tête de l'accueil : couleurs vivantes qui changent chaque jour, lumière animée
+   ========================================================================== */
+.hello { isolation: isolate; padding: 1.4rem 1.25rem 1.25rem; border-radius: 28px; background: none; box-shadow: var(--shadow-lift); }
+.hello::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--pal); background-size: 160% 160%; animation: palShift 16s ease-in-out infinite alternate; }
+.hello::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .16) 45%, transparent 60%); background-size: 250% 100%; animation: sheen 7s ease-in-out infinite; pointer-events: none; }
+@keyframes palShift { 0% { background-position: 0% 30%; } 100% { background-position: 100% 70%; } }
+@keyframes sheen { 0%, 55% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+.hello.pal-0 { --pal: linear-gradient(135deg, #1f2f86 0%, #4b3bb8 40%, #8a3fb0 70%, #d9567a 100%); --pal-hi: #ffd98a; }
+.hello.pal-1 { --pal: linear-gradient(135deg, #053b5e 0%, #0b6e8f 40%, #15a3a8 75%, #63d6b4 100%); --pal-hi: #fff1b8; }
+.hello.pal-2 { --pal: linear-gradient(135deg, #3b0f4f 0%, #7a1f6e 45%, #c2366b 75%, #f08a4b 100%); --pal-hi: #ffe2a0; }
+.hello.pal-3 { --pal: linear-gradient(135deg, #0d3b2e 0%, #17694a 40%, #2c9a5e 70%, #c9b44a 100%); --pal-hi: #fff4c2; }
+.hello.pal-4 { --pal: linear-gradient(135deg, #2a1b0e 0%, #7a3a12 40%, #c8641d 70%, #f2b84b 100%); --pal-hi: #fff3d0; }
+.hello.pal-5 { --pal: linear-gradient(135deg, #0b1035 0%, #24339a 38%, #5a45c8 68%, #e0953f 100%); --pal-hi: #ffe3a6; }
+.hello .eyebrow, .verse-card cite, .verse-card .vc-label { color: var(--pal-hi, #ffe3a6); }
+.hello h1 { font-size: clamp(1.4rem, 5vw, 1.95rem); text-shadow: 0 2px 18px rgba(0, 0, 0, .18); }
+.hello-sun { display: none; }
+.orb { position: absolute; z-index: -1; border-radius: 50%; filter: blur(2px); pointer-events: none; mix-blend-mode: screen; }
+.orb.o1 { width: 180px; height: 180px; right: -50px; top: -60px; background: radial-gradient(circle, rgba(255, 228, 160, .95), rgba(255, 210, 120, .3) 45%, transparent 70%); animation: drift1 14s ease-in-out infinite; }
+.orb.o2 { width: 120px; height: 120px; left: -30px; bottom: -40px; background: radial-gradient(circle, rgba(255, 255, 255, .35), transparent 70%); animation: drift2 18s ease-in-out infinite; }
+.orb.o3 { width: 70px; height: 70px; right: 22%; bottom: 12%; background: radial-gradient(circle, rgba(255, 240, 200, .45), transparent 70%); animation: drift3 11s ease-in-out infinite; }
+@keyframes drift1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-24px, 18px) scale(1.12); } }
+@keyframes drift2 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(30px, -20px); } }
+@keyframes drift3 { 0%, 100% { transform: translate(0, 0); opacity: .7; } 50% { transform: translate(-18px, -26px); opacity: 1; } }
+.sparkle { position: absolute; z-index: -1; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px rgba(255, 240, 200, .8); opacity: 0; animation: twinkle 4s ease-in-out infinite; pointer-events: none; }
+.sparkle.s1 { left: 12%; top: 22%; animation-delay: .4s; }
+.sparkle.s2 { left: 64%; top: 14%; animation-delay: 1.6s; }
+.sparkle.s3 { left: 82%; top: 58%; animation-delay: 2.7s; }
+.sparkle.s4 { left: 38%; top: 72%; animation-delay: 3.3s; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+
+.verse-card { background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .25); border-radius: 18px; padding: .9rem 1rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.verse-card p { font-family: var(--font-scripture); font-style: italic; font-weight: 500; font-size: 1.04rem; line-height: 1.6; }
+.verse-card.is-week p { font-size: clamp(1.08rem, 3.6vw, 1.22rem); }
+.verse-card p { animation: verseIn 1.1s var(--ease) both .15s; }
+.verse-card cite { animation: verseIn 1s var(--ease) both .55s; font-size: .85rem; letter-spacing: .02em; }
+@keyframes verseIn { from { opacity: 0; transform: translateY(8px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---------- Tuiles et raccourcis ---------- */
+.tile, .quick { border-radius: 22px; }
+.tile-ico, .quick-ico, .act-ico { box-shadow: 0 8px 18px -10px var(--tone, var(--primary)); }
+
+/* ---------- Réunion du samedi ---------- */
+.weekly { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 9%, var(--surface)), var(--surface) 60%); }
+.weekly.has-link .pill.ok { animation: pulseOk 2.4s ease-in-out infinite; }
+@keyframes pulseOk { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 35%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
+
+/* ==========================================================================
+   La Bible : une vraie expérience de lecture
+   ========================================================================== */
+.bible-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: 26px; padding: 1.3rem 1.25rem; color: #fff; box-shadow: var(--shadow-lift); }
+.bible-hero::before { content: ''; position: absolute; inset: 0; z-index: -2; background: linear-gradient(135deg, #1a1446 0%, #3a2a8a 45%, #7a3f9e 75%, #c66b4a 100%); background-size: 200% 200%; animation: palShift 18s ease-in-out infinite alternate; }
+.bible-hero .orb.o1 { width: 220px; height: 220px; }
+.bible-hero h1 { font-family: var(--font-brand); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.1rem); letter-spacing: .03em; }
+.bible-hero .bh-sub { color: rgba(255, 255, 255, .85); font-size: .92rem; margin-top: .2rem; }
+.bh-daily { margin-top: 1rem; padding: .85rem 1rem; border-radius: 16px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); }
+.bh-daily .bh-label { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #ffd98a; }
+.bh-daily p { font-family: var(--font-scripture); font-style: italic; font-size: 1.05rem; line-height: 1.55; margin-top: .3rem; }
+.bh-daily cite { display: block; margin-top: .35rem; font-style: normal; font-weight: 800; font-size: .84rem; color: #ffd98a; }
+.bh-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.bh-actions .btn { background: rgba(255, 255, 255, .16); color: #fff; border-color: rgba(255, 255, 255, .28); }
+.bh-actions .btn.light { background: #fff; color: #2a1f6e; border-color: #fff; }
+
+.bible-nav-pill { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.bnp-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-weight: 800; cursor: pointer; box-shadow: var(--shadow-sm); transition: transform .18s var(--ease), box-shadow .2s; }
+.bnp-btn:hover { box-shadow: var(--shadow); }
+.bnp-btn:active { transform: scale(.97); }
+.bnp-btn .ico { width: 16px; height: 16px; color: var(--primary); }
+.bnp-btn.ver { color: var(--primary); }
+
+.bible-page { position: relative; border-radius: 26px; padding: clamp(1.2rem, 5vw, 2.4rem) clamp(1.1rem, 5vw, 2.6rem); transition: background .35s, color .35s; }
+.bible-page.rt-sepia { background: #f6eedb; color: #3b2f1e; border-color: #e6d7b5; }
+.bible-page.rt-sepia .bible-text { color: #3b2f1e; }
+.bible-page.rt-night { background: #0f1424; color: #e3e6f2; border-color: #222b45; }
+.bible-page.rt-night .bible-text { color: #e3e6f2; }
+.bible-page.rt-night .bible-title { color: #ffd98a; }
+.bible-book-label { text-align: center; font-size: .74rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.bible-title { font-family: var(--font-brand); font-weight: 700; font-size: clamp(1.6rem, 6vw, 2.2rem); margin: .15rem 0 .2rem; letter-spacing: .02em; }
+.bible-ornament { display: flex; align-items: center; justify-content: center; gap: .6rem; color: var(--gold); margin: .3rem 0 1.2rem; }
+.bible-ornament::before, .bible-ornament::after { content: ''; height: 1px; width: 60px; background: linear-gradient(90deg, transparent, currentColor, transparent); }
+.bible-text { font-family: var(--font-scripture); font-size: var(--bfs, 1.14rem); line-height: var(--blh, 1.95); text-align: left; }
+@media (min-width: 640px) { .bible-text { text-align: justify; hyphens: auto; -webkit-hyphens: auto; } }
+.bible-text .vs sup { font-family: var(--font-body); color: var(--gold); font-weight: 900; font-size: .58em; vertical-align: super; }
+.bible-text::first-letter { float: left; font-family: var(--font-brand); font-size: 3.1em; line-height: .85; padding: .08em .1em 0 0; color: var(--primary); }
+.bible-text .vs:first-child sup { display: none; }
+.bible-text .vs.sel { background: color-mix(in srgb, var(--primary) 14%, transparent); text-decoration: none; box-shadow: inset 0 -2px 0 var(--primary); }
+.bible-text.turn { animation: pageIn .45s var(--ease) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateX(var(--turn-x, 20px)); } to { opacity: 1; transform: none; } }
+.bible-progress { position: sticky; top: calc(52px + env(safe-area-inset-top, 0px)); z-index: 15; height: 3px; border-radius: 3px; background: transparent; margin: -.4rem 0 0; }
+.bible-progress span { display: block; height: 100%; width: var(--p, 0%); border-radius: 3px; background: var(--grad-gold); transition: width .1s linear; }
+
+.reader-tools { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.rt-group { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.rt-group button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: .82rem; padding: .3rem .6rem; border-radius: 999px; cursor: pointer; min-width: 34px; }
+.rt-group button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+.rt-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; vertical-align: middle; border: 1px solid rgba(0, 0, 0, .15); }
+.rt-dot.d-light { background: #fff; } .rt-dot.d-sepia { background: #f1e4c4; } .rt-dot.d-night { background: #141a2e; }
+
+/* Choix du livre et du chapitre */
+.book-picker { display: grid; gap: 1rem; }
+.bp-testament { display: grid; gap: .5rem; }
+.bp-testament h3 { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.bp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: .4rem; }
+.bp-book { text-align: left; border: 1px solid var(--line); border-left: 4px solid var(--bk, var(--primary)); background: var(--surface); color: var(--fg); border-radius: 12px; padding: .5rem .6rem; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; transition: transform .15s var(--ease), background .15s; }
+.bp-book:hover { background: var(--surface-2); transform: translateY(-1px); }
+.bp-book[aria-current="true"] { background: color-mix(in srgb, var(--bk, var(--primary)) 14%, var(--surface)); }
+.bp-legend { display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-size: .75rem; color: var(--muted); }
+.bp-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .3rem; background: var(--bk); vertical-align: -1px; }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: .4rem; }
+.ch-btn { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; font-weight: 800; cursor: pointer; transition: transform .15s var(--ease), background .15s; }
+.ch-btn:hover { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); transform: scale(1.05); }
+.ch-btn[aria-current="true"] { background: var(--grad-primary); color: #fff; border-color: transparent; }
+.k-loi { --bk: #c8641d; } .k-hist { --bk: #2c9a5e; } .k-poe { --bk: #d6527a; } .k-proph { --bk: #7b4fd1; } .k-evang { --bk: #e2a03a; } .k-actes { --bk: #1b9aa1; } .k-epit { --bk: #3d4fc4; } .k-apo { --bk: #b0303a; }
+
+/* ---------- Posts ---------- */
+.post { border-radius: 24px; }
+.post-title { font-size: 1.08rem; }
+
+/* ---------- Réduire les animations si l'appareil le demande ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Bandeau d'installation : chaud et très lisible, différent du verset */
+.install-banner { color: #2a1d08; background: linear-gradient(135deg, #fff6df 0%, #ffe6b3 60%, #ffd48a 100%); box-shadow: 0 14px 34px -16px rgba(180, 110, 20, .45); border: 1px solid #f3d08e; }
+.install-banner::after { background: radial-gradient(circle, rgba(255, 255, 255, .7), transparent 70%); }
+.ib-head span:not(.ib-ico) { color: #5a4420; }
+.ib-ico { background: #2f3fa6; color: #ffd98a; }
+.ib-steps li { background: rgba(255, 255, 255, .7); color: #2a1d08; }
+.ib-steps b { background: #2f3fa6; color: #fff; }
+.ib-btn { background: #2f3fa6; color: #fff; }
+.ib-btn:hover { background: #24328a; }
+.ib-link { color: #2f3fa6; }
+.ib-x { color: #5a4420; }

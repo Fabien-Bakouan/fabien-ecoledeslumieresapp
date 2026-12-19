@@ -219,6 +219,7 @@ const VERSES_EN = [
   ['Christ also suffered for us, leaving us an example, that ye should follow his steps.', '1 Peter 2:21'],
   ['Whosoever heareth these sayings of mine, and doeth them, I will liken him unto a wise man, which built his house upon a rock.', 'Matthew 7:24'],
 ];
+export const dailyVerse = () => { const d = Math.floor(Date.now() / 864e5); return (LANG === 'en' ? VERSES_EN : VERSES)[d % VERSES.length]; };
 const randomVerse = () => { const i = Math.floor(Math.random() * VERSES.length); return (LANG === 'en' ? VERSES_EN : VERSES)[i]; };
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir'; };
 
@@ -255,6 +256,10 @@ function installBanner() {
     h('div', { class: 'ib-foot' }, go, h('a', { class: 'ib-link', href: '#/installer' }, 'Guide complet')));
 }
 
+/* Le verset d'en-tête change de couleurs chaque jour, avec une lumière qui bouge doucement. */
+export const dayPalette = () => Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 864e5) % 6;
+export const heroLights = () => ['orb o1', 'orb o2', 'orb o3', 'sparkle s1', 'sparkle s2', 'sparkle s3', 'sparkle s4'].map((c) => h('span', { class: c, 'aria-hidden': 'true' }));
+
 /* ---------------- vues ---------------- */
 export async function homeView(ctx) {
   const [meetings, anns, lib, daily] = await Promise.all([api.listMeetings(), api.listAnnouncements(), api.listLibrary().catch(() => []), loadDaily()]);
@@ -277,7 +282,7 @@ export async function homeView(ctx) {
     h('span', { class: 'tile-label' }, label), h('span', { class: 'tile-big' }, big), h('span', { class: 'tile-small' }, small));
 
   return h('div', { class: 'stack lg home' },
-    h('section', { class: 'hello' },
+    h('section', { class: `hello pal-${dayPalette()}` }, ...heroLights(),
       h('div', { class: 'hello-txt' }, h('p', { class: 'eyebrow' }, `${greet()} ${who}`), h('h1', null, 'Que ta lumière brille aujourd\'hui'),
         (() => {
           const openImg = () => openVerseImage({ text: vt, ref: vr, label: vw ? 'Verset de la semaine' : 'Verset du jour', download: vw ? vw.allow_download !== false : true });

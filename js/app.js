@@ -31,6 +31,7 @@ setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
 import { installView } from './views/install.js';
 import { startUpdates } from './updates.js';
+import { themeSwitch, themeToggle } from './theme.js';
 import { registerSW, syncPush, forgetPushOnSignOut, enablePush, permission as pushPermission } from './push.js';
 
 const root = document.getElementById('root');
@@ -74,7 +75,7 @@ function gate(...content) {
   const reload = h('button', { class: 'gate-reload', type: 'button', 'aria-label': 'Actualiser la page', onclick: () => hardRefresh(reload) }, icon('refresh'), h('span', null, 'Actualiser'));
   clear(root).append(h('div', { class: 'gate' }, reload, h('div', { class: 'gate-card' },
     h('img', { class: 'gate-logo', src: LOGO, alt: 'Logo de l\'École des Lumières' }),
-    h('h1', null, 'École des Lumières'), ...content, langSwitch())));
+    h('h1', null, 'École des Lumières'), ...content, h('div', { class: 'gate-prefs' }, langSwitch(), themeSwitch()))));
 }
 
 function renderSetup() {
@@ -257,11 +258,11 @@ function renderShell() {
     h('div', { class: 'side-top' }, h('a', { class: 'brand', href: '#/accueil' }, h('img', { src: LOGO, alt: '' }), h('b', null, 'École des', h('br'), 'Lumières')),
       h('button', { class: 'icon-btn side-close', type: 'button', 'aria-label': 'Fermer le menu', onclick: () => toggle(false) }, icon('x'))),
     nav,
-    h('div', { class: 'side-foot' }, me, langSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: (e) => hardRefresh(e.currentTarget) }, icon('refresh'), 'Actualiser l\'application'), h('button', { class: 'btn ghost sm', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter')));
+    h('div', { class: 'side-foot' }, me, langSwitch(), themeSwitch(), h('button', { class: 'btn ghost sm', type: 'button', onclick: (e) => hardRefresh(e.currentTarget) }, icon('refresh'), 'Actualiser l\'application'), h('button', { class: 'btn ghost sm', type: 'button', onclick: signOutHere }, icon('logout'), 'Se déconnecter')));
   const view = h('main', { id: 'main', tabindex: '-1' });
   clear(root).append(h('div', { class: 'app' }, side,
     h('div', { class: 'main-col' },
-      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, reload, bell, topMe), view),
+      h('header', { class: 'topbar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Ouvrir le menu', 'aria-controls': 'sidebar', onclick: () => toggle(true) }, icon('menu'), h('span', { class: 'dot', hidden: true })), h('img', { src: LOGO, alt: '', width: 30, height: 30, class: 'top-logo' }), title, themeToggle(), reload, bell, topMe), view),
     tabs,
     h('div', { class: 'scrim', onclick: () => toggle(false), hidden: true })));
   const scrim = root.querySelector('.scrim');
