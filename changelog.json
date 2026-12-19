@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219194522",
+    "date": "2026-12-19",
+    "title": "Barre du bas fixe",
+    "items": [
+      [
+        "check",
+        "La barre du bas reste fixe : la page ne glisse plus sur le côté, même avec des noms longs."
+      ]
+    ]
+  },
+  {
     "v": "20261219183806",
     "date": "2026-12-19",
     "title": "Tri par nom corrigé",

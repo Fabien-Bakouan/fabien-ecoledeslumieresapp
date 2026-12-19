@@ -1266,3 +1266,10 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .ig-ba legend { font-weight: 800; padding: 0 .3rem; }
 .ig-choice { min-height: 44px; padding-right: 1rem; }
 .ig-witness { margin: .5rem 0 0; font-style: italic; color: var(--primary); font-weight: 700; }
+
+/* Rien ne doit dépasser en largeur : sinon, sur iPhone, la page glisse et la barre du bas bouge avec elle. */
+html, body { overflow-x: clip; }
+.stack > *, .people > * { min-width: 0; }
+.person { min-width: 0; max-width: 100%; }
+.person .pills { flex-shrink: 0; }
+.person > .pills { flex-direction: column; align-items: flex-end; gap: .3rem; }
