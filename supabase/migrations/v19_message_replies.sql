@@ -1,0 +1,4 @@
+-- v19 : réponses aux messages (colonne reply jsonb sur dm_messages, mgroup_messages, commission_messages),
+-- fonction public.set_message_reply(kind, mid, reply_kind, reply_id), et 'reply' ajouté aux fonctions de lecture.
+-- v18 : bible_highlights.version accepte aussi 'darby' et 'martin'.
+-- Code complet : voir ../functions-snapshot.sql (à régénérer).

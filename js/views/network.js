@@ -87,7 +87,7 @@ async function chatView(ctx, otherId) {
   const chat = chatPanel({
     kind: 'dm', senderName: () => fullName(other), load: async () => { const r = await api.conversation(otherId); if (!document.hidden && document.body.contains(scr.node)) api.markDmRead(otherId).catch(() => {}); return r; },
     onPlayed: (m) => api.markDmPlayed(m.id).catch(() => {}), uploadPrefix: () => `dm/${pairKey(state.userId, otherId)}/`,
-    send: async (body, att) => { await api.sendDm(otherId, body, att); await refreshMeta(); },
+    send: async (body, att) => { const id = await api.sendDm(otherId, body, att); await refreshMeta(); return id; },
     onChanged: () => ctx.refreshCounters && ctx.refreshCounters(), emptyText: 'Aucun message pour l\'instant. Dis bonjour 👋',
   });
   const actions = h('div', { class: 'row nowrap' });
@@ -106,6 +106,7 @@ async function chatView(ctx, otherId) {
   }
   async function refreshMeta() { meta = await api.dmMeta(otherId); paint(); }
   paint(); await chat.reload(true);
+  if (state.pendingReply && state.pendingReply.to === otherId) { chat.setReply(state.pendingReply); state.pendingReply = null; }
   api.markDmRead(otherId).then(() => ctx.refreshCounters && ctx.refreshCounters());
   return scr.node;
 }

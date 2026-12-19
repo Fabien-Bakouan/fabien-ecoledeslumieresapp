@@ -1,5 +1,20 @@
 [
   {
+    "v": "20261219144917",
+    "date": "2026-12-19",
+    "title": "Répondre à un message",
+    "items": [
+      [
+        "reply",
+        "Glisse un message vers la droite, ou fais un appui long puis « Répondre », pour y répondre directement. Le message cité apparaît au-dessus de ta réponse."
+      ],
+      [
+        "lock",
+        "Dans un groupe, « Répondre en privé » t’emmène dans une discussion privée avec la personne, le message cité en haut. Les autres membres du groupe ne le voient pas."
+      ]
+    ]
+  },
+  {
     "v": "20261219144620",
     "date": "2026-12-19",
     "title": "Plus simple et plus doux",

@@ -47,7 +47,8 @@ const MORE_RX = ['🔥', '👏', '🙌', '💯', '🥰', '😍', '🤗', '😊',
 const RX_KINDS = ['dm', 'mgroup', 'group'];
 
 export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, senderName, canModerate = false, canGroupPin = false, onChanged, onPlayed, emptyText = 'Aucun message pour l\'instant.' }) {
-  let msgs = [], lastSig = '', editing = null, locked = null;
+  let msgs = [], lastSig = '', editing = null, locked = null, replyTo = null;
+  const canReply = RX_KINDS.includes(kind);
   const list = h('div', { class: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' });
   const pinbar = h('div', { class: 'chat-pinbar', hidden: true });
   const composer = h('div', { class: 'chat-composer' });
@@ -98,6 +99,8 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     closeMenu();
     const it = (label, ic, fn, cls = '') => h('button', { type: 'button', class: 'menu-item ' + cls, role: 'menuitem', onclick: () => { closeMenu(); fn(); } }, icon(ic), label);
     const items = [];
+    if (canReply && !m.deleted) items.push(it('Répondre', 'reply', () => startReply(m)));
+    if ((kind === 'mgroup' || kind === 'group') && !m.mine && !m.deleted && m.sender && m.sender.id) items.push(it('Répondre en privé', 'lock', () => replyPrivately(m)));
     if (m.body) items.push(it('Copier le texte', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('Copié'); } catch { toast('Copie impossible ici', true); } }));
     items.push(it(m.pinned ? 'Retirer mon épingle' : 'Épingler (pour moi)', 'pin', () => mark(m, { pin: !m.pinned })));
     if (kind === 'dm' && !m.deleted) items.push(it(m.group_pinned ? 'Désépingler pour nous deux' : 'Épingler pour nous deux', 'pin', () => note(() => api.pinDmMessage(m.id, !m.group_pinned), m.group_pinned ? 'Désépinglé pour vous deux' : 'Épinglé pour vous deux')));
@@ -165,9 +168,50 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     bubble.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
     bubble.addEventListener('contextmenu', (e) => { if (e.target.closest('input, textarea')) return; e.preventDefault(); cancel(); menu(m, anchor, body); });
   }
+  /* ---- répondre à un message ---- */
+  const snapOf = (m) => { const a = (m.attachments || [])[0];
+    return { kind, id: m.id, who: m.mine ? 'Toi' : m.sender ? fullName(m.sender) : senderName ? senderName(m) : '', text: (m.body || '').slice(0, 160), mime: a ? a.mime : null, dur: a ? a.dur : null }; };
+  const quoteText = (q) => q.text || (q.mime ? attachmentChip({ mime: q.mime, name: '', dur: q.dur }) : '');
+  function startReply(m) { replyTo = snapOf(m); paintReply(); text.focus(); }
+  function replyPrivately(m) {
+    state.pendingReply = { ...snapOf(m), to: m.sender.id, place: null };
+    location.hash = `#/reseau/${m.sender.id}`;
+  }
+  const replyBar = h('div', { class: 'reply-bar', hidden: true });
+  function paintReply() {
+    replyBar.hidden = !replyTo;
+    if (!replyTo) { replyBar.replaceChildren(); return; }
+    replyBar.replaceChildren(h('div', { class: 'reply-quote grow' },
+      h('strong', null, replyTo.place ? `${replyTo.who} · ${replyTo.place}` : (replyTo.who || 'Message')), h('span', { class: 'ell' }, quoteText(replyTo))),
+      h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Annuler la réponse', onclick: () => { replyTo = null; paintReply(); } }, icon('x')));
+  }
+  function quoteOf(m) {
+    const q = m.reply; if (!q) return null;
+    const jump = () => { const el = q.kind === kind && list.querySelector(`#msg-${CSS.escape(q.id)}`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } };
+    const who = q.sender && q.sender === state.userId ? 'Toi' : q.who;
+    return h('button', { type: 'button', class: 'msg-quote', onclick: (e) => { e.stopPropagation(); jump(); } },
+      h('strong', null, q.place ? `${who} · ${q.place}` : who), h('span', { class: 'ell' }, quoteText(q)));
+  }
+  /* Glisser une bulle vers la droite pour y répondre (comme WhatsApp). */
+  function swipeToReply(bubble, m) {
+    if (!canReply) return;
+    let x0 = null, y0 = 0, dx = 0, horiz = false;
+    bubble.addEventListener('touchstart', (e) => { if (e.touches.length !== 1 || e.target.closest('input[type=range]')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, { passive: true });
+    bubble.addEventListener('touchmove', (e) => {
+      if (x0 === null) return;
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!horiz) { if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { x0 = null; return; } if (mx > 12) { horiz = true; bubble.dispatchEvent(new Event('pointercancel')); } else return; }
+      dx = Math.max(0, Math.min(mx, 90));
+      bubble.style.setProperty('--sw', dx + 'px'); bubble.classList.add('swiping'); bubble.classList.toggle('swipe-ready', dx >= 60);
+    }, { passive: true });
+    const end = () => { if (x0 !== null && horiz && dx >= 60) { if (navigator.vibrate) { try { navigator.vibrate(10); } catch {} } startReply(m); }
+      x0 = null; horiz = false; dx = 0; bubble.classList.remove('swiping', 'swipe-ready'); bubble.style.setProperty('--sw', '0px'); };
+    bubble.addEventListener('touchend', end); bubble.addEventListener('touchcancel', end);
+  }
   const bubbleOf = (m) => {
     const b = h('div', { class: 'bubble-body' });
     if (m.deleted) { b.append(h('em', { class: 'muted' }, icon('lock'), ' Ce message a été supprimé')); return b; }
+    const qt = quoteOf(m); if (qt) b.append(qt);
     const at = attachmentsView(m.attachments, 'chat', { onPlay: !m.mine && onPlayed ? () => onPlayed(m) : null }); if (at) b.append(at);
     if (m.body) b.append(h('div', { class: 'msg-text' }, ...linkify(m.body)));
     return b;
@@ -187,7 +231,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
       const row = h('div', { class: 'msg' + (m.mine ? ' mine' : '') + (cont ? ' cont' : ''), id: 'msg-' + m.id, dataset: { id: m.id } },
         showSender && !m.mine ? (cont ? h('span', { class: 'avatar-gap' }) : m.sender ? avatar(m.sender, 'sm') : null) : null,
         h('div', { class: 'bubble2' + media + (m.rx ? ' has-rx' : '') }, who, body, meta, m.deleted ? null : more, m.deleted ? null : rxChips(m)));
-      if (!m.deleted) holdToOpen(row.querySelector('.bubble2'), m, body, more);
+      if (!m.deleted) { holdToOpen(row.querySelector('.bubble2'), m, body, more); swipeToReply(row.querySelector('.bubble2'), m); }
       list.append(row);
     });
     const pins = msgs.filter((m) => (m.pinned || m.group_pinned) && !m.deleted);
@@ -220,7 +264,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
       const rx = await api.messageReactions(kind, msgs.filter((m) => !m.deleted).map((m) => m.id)).catch(() => ({}));
       msgs.forEach((m) => { m.rx = rx[m.id] || null; });
     }
-    const sig = JSON.stringify(msgs.map((m) => [m.id, m.edited_at, m.deleted, m.pinned, m.starred, m.group_pinned, m.status, m.played, m.rx]));
+    const sig = JSON.stringify(msgs.map((m) => [m.id, m.edited_at, m.deleted, m.pinned, m.starred, m.group_pinned, m.status, m.played, m.rx, m.reply && m.reply.id]));
     if (sig === lastSig && !force) return;
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80, first = !lastSig;
     lastSig = sig; draw();
@@ -288,14 +332,16 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     sendBtn.disabled = true; node.classList.add('sending');
     try {
       const att = files.length ? await uploadAll(uploadPrefix(), files) : [];
-      await send(body, att); text.value = ''; grow(); picker.clear(); pop.hidden = true; paintSendMic(); await reload(true); list.scrollTop = list.scrollHeight; onChanged && onChanged();
+      const mid = await send(body, att);
+      if (replyTo && mid && typeof mid === 'string') { const r = replyTo; replyTo = null; paintReply(); await api.setMessageReply(kind, mid, r.kind, r.id).catch(() => {}); }
+      text.value = ''; grow(); picker.clear(); pop.hidden = true; paintSendMic(); await reload(true); list.scrollTop = list.scrollHeight; onChanged && onChanged();
     } catch (e) { toast(e.message, true); } finally { sendBtn.disabled = false; node.classList.remove('sending'); }
   }
   function paintComposer() {
     if (locked) { composer.replaceChildren(h('p', { class: 'chat-locked' }, icon('lock'), h('span', null, locked))); return; }
-    composer.replaceChildren(pop, picker.list, recBar, row); paintSendMic();
+    composer.replaceChildren(replyBar, pop, picker.list, recBar, row); paintSendMic();
   }
   paintComposer();
   const timer = setInterval(() => { if (!document.body.contains(node)) { clearInterval(timer); if (rec) { try { rec.r.cancel(); } catch {} } return; } reload(false).catch(() => {}); }, 7000);
-  return { node, reload, setLocked: (msg) => { locked = msg || null; paintComposer(); } };
+  return { node, reload, setLocked: (msg) => { locked = msg || null; paintComposer(); }, setReply: (q) => { replyTo = q; paintReply(); text.focus(); } };
 }
