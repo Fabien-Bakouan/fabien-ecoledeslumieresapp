@@ -18,7 +18,11 @@ import { guideView, privacyGate, openPolicy } from './views/guide.js';
 import { favoritesView } from './views/favorites.js';
 import { postsView } from './views/posts.js';
 import { whatsappView } from './views/whatsapp.js';
-import { meditationDayView } from './views/daily.js';
+import { meditationDayView, setVersePicker } from './views/daily.js';
+import { bibleView } from './views/bible.js';
+import { meditationsView } from './views/meditations.js';
+import { bibleVersePicker } from './bible.js';
+setVersePicker(bibleVersePicker);
 import { noticesView } from './views/notices.js';
 
 const root = document.getElementById('root');
@@ -28,15 +32,17 @@ const ROUTES = [
   { id: 'reunions', label: 'Réunions', icon: 'calendar', view: meetingsView, group: 'École' },
   { id: 'annonces', label: 'Annonces', icon: 'megaphone', view: announcementsView, group: 'École' },
   { id: 'posts', label: 'Posts', icon: 'image', view: postsView, group: 'École' },
-  { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'feather', view: meditationDayView, group: 'École' },
   { id: 'priere', label: 'Sujets de prière', icon: 'heart', view: prayerView, group: 'École' },
+  { id: 'bible', label: 'La Bible', icon: 'book', view: bibleView, group: 'Parole' },
+  { id: 'meditations', label: 'Mes méditations', icon: 'feather', view: meditationsView, group: 'Parole' },
+  { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'sun', view: meditationDayView, group: 'Parole' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) },
   { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },
   { id: 'commissions', label: 'Commissions', icon: 'layers', view: commissionsView, group: 'Échanger' },
   { id: 'membres', label: 'Mes frères et sœurs en Christ', icon: 'users', view: directoryView, group: 'Échanger' },
   { id: 'whatsapp', label: 'Groupe WhatsApp', icon: 'whatsapp', view: whatsappView, group: 'Échanger' },
   { id: 'assistance', label: 'Assistance', icon: 'lifebuoy', view: supportView, group: 'Échanger', badge: (c) => c.support_unread || 0 },
-  { id: 'documents', label: 'Documents', icon: 'book', view: libraryView, group: 'Ressources' },
+  { id: 'documents', label: 'Documents', icon: 'file', view: libraryView, group: 'Ressources' },
   { id: 'favoris', label: 'Favoris', icon: 'star', view: favoritesView, group: 'Ressources' },
   { id: 'ecole', label: 'L\'École', icon: 'info', view: aboutView, group: 'Ressources' },
   { id: 'guide', label: 'Découvrir la plateforme', icon: 'sun', view: guideView, group: 'Ressources' },

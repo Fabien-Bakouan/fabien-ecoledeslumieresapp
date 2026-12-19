@@ -183,3 +183,20 @@ export const deleteBroadcast = async (id) => ok(await sb.from('broadcasts').dele
 export const reportContent = async (kind, ref, reason) => ok(await sb.rpc('report_content', { kind, ref, reason }));
 export const listReports = async () => ok(await sb.from('reports').select('*').order('created_at', { ascending: false }).limit(100)) || [];
 export const setReportStatus = async (id, status) => ok(await sb.from('reports').update({ status }).eq('id', id));
+
+/* ---- étape 2 : méditations personnelles, partage, surlignages ---- */
+export const listMeditations = async () => ok(await sb.from('meditations').select('id, owner_id, title, body, created_at, updated_at').order('updated_at', { ascending: false })) || [];
+export const getMeditation = async (id) => ok(await sb.from('meditations').select('*').eq('id', id).maybeSingle());
+export const saveMeditation = async (m) => (m.id
+  ? ok(await sb.from('meditations').update({ title: m.title, body: m.body, updated_at: new Date().toISOString() }).eq('id', m.id).select('id').single())
+  : ok(await sb.from('meditations').insert({ title: m.title, body: m.body, owner_id: m.owner_id }).select('id').single()));
+export const deleteMeditation = async (id) => ok(await sb.from('meditations').delete().eq('id', id));
+export const meditationShares = async (id) => ok(await sb.from('meditation_shares').select('user_id, created_at').eq('meditation_id', id)) || [];
+export const shareMeditation = async (id, users) => ok(await sb.rpc('share_meditation', { mid: id, users }));
+export const unshareMeditation = async (id, user) => ok(await sb.from('meditation_shares').delete().eq('meditation_id', id).eq('user_id', user));
+export const chapterHighlights = async (version, book, chapter) => ok(await sb.from('bible_highlights').select('verse, color').eq('version', version).eq('book', book).eq('chapter', chapter)) || [];
+export const setHighlights = async (version, book, chapter, verses, color) => {
+  if (!color) return ok(await sb.from('bible_highlights').delete().eq('version', version).eq('book', book).eq('chapter', chapter).in('verse', verses));
+  return ok(await sb.from('bible_highlights').upsert(verses.map((verse) => ({ version, book, chapter, verse, color }))));
+};
+export const myHighlights = async () => ok(await sb.from('bible_highlights').select('version, book, chapter, verse, color, created_at').order('created_at', { ascending: false }).limit(300)) || [];

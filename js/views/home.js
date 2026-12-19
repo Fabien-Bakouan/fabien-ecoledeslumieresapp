@@ -218,6 +218,9 @@ export async function homeView(ctx) {
       tile('#/annonces', 't-coral', 'megaphone', 'Dernière annonce', lastAnn ? lastAnn.title : 'Aucune', lastAnn ? fmtShort(lastAnn.created_at) : 'Pour l\'instant'),
       tile('#/posts', 't-green', 'image', 'Posts', posts.length ? `${posts.length} publication${posts.length > 1 ? 's' : ''}` : 'Bientôt', 'Photos, vidéos, documents', img ? thumb : null)),
     meditationDayCard(daily.meditation_day, ctx.rerender),
+    h('div', { class: 'quick-row' },
+      h('a', { class: 'quick t-blue', href: '#/bible' }, h('span', { class: 'quick-ico' }, icon('book')), h('span', null, h('strong', null, 'La Bible'), h('small', null, 'Segond 1910 · King James'))),
+      h('a', { class: 'quick t-green', href: '#/meditations' }, h('span', { class: 'quick-ico' }, icon('feather')), h('span', null, h('strong', null, 'Mes méditations'), h('small', null, 'Écrire, partager, exporter')))),
     verseWeekCard(daily.verse_week, ctx.rerender),
     weeklyCard(),
     whatsappCard({ onChange: ctx.rerender }));
