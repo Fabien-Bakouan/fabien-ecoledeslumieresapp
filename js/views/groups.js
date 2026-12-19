@@ -159,8 +159,10 @@ async function groupChat(ctx, gid) {
   };
   await chat.reload(true);
   ctx.refreshCounters && ctx.refreshCounters();
-  return chatScreen({ back: '#/groupes', lead: groupAvatar(g.name, 'sm'), title: g.name, chat: chat.node,
-    notice: g.warn_at ? `Attention : l'administration de l'École a prévenu que ce groupe risque d'être supprimé prochainement. Motif : ${g.warn_reason || ''}` : null,
+  const scr = chatScreen({ back: '#/groupes', lead: groupAvatar(g.name, 'sm'), title: g.name, chat: chat.node,
+    notice: g.warn_at ? `⚠️ Attention : l'administration de l'École a prévenu que ce groupe risque d'être supprimé prochainement. Motif : ${g.warn_reason || ''}` : null,
     sub: `${g.members} membre${g.members > 1 ? 's' : ''} · touche ⚙ pour les voir`,
-    actions: [backgroundButton({ kind: 'mgroup', target: gid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Paramètres du groupe', title: 'Membres et paramètres', onclick: settings }, icon(admin ? 'gear' : 'users'))] }).node;
+    actions: [backgroundButton({ kind: 'mgroup', target: gid, apply: chat.setBackground }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Paramètres du groupe', title: 'Membres et paramètres', onclick: settings }, icon(admin ? 'gear' : 'users'))] });
+  if (g.warn_at) scr.node.querySelector('.cs-notice').classList.add('danger');
+  return scr.node;
 }

@@ -1203,3 +1203,28 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .chat-selbar .btn { flex: none; }
 .chat.selecting .chat-down { display: none; }
 @media (max-width: 380px) { .chat-selbar .btn { padding-inline: .55rem; font-size: .82rem; } }
+/* Alertes rouges (risque de suppression d'un groupe) */
+.cs-notice.danger { background: #fdecec; color: #b42318; font-weight: 700; border-bottom: 1px solid #f5c2c0; padding: .55rem .9rem; }
+:root[data-theme="dark"] .cs-notice.danger { background: #3a1716; color: #ffb4ab; border-color: #5c2523; }
+.alert-danger { display: grid; gap: .2rem; padding: .7rem .85rem; border-radius: 12px; background: #fdecec; color: #8f1d14; border: 1px solid #f5c2c0; font-size: .88rem; line-height: 1.45; }
+.alert-danger strong { color: #b42318; display: inline-flex; align-items: center; gap: .3rem; }
+:root[data-theme="dark"] .alert-danger { background: #3a1716; color: #ffd4cf; border-color: #5c2523; }
+:root[data-theme="dark"] .alert-danger strong { color: #ffb4ab; }
+/* Administration › Groupes : cartes de groupes */
+.ag-grid { display: grid; gap: .8rem; }
+@media (min-width: 760px) { .ag-grid { grid-template-columns: 1fr 1fr; } }
+.ag-card { display: grid; gap: .7rem; padding: .95rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); align-content: start; }
+.ag-card.warned { border-color: #e5484d; box-shadow: 0 0 0 1px #e5484d inset, var(--shadow); }
+.ag-head { display: flex; align-items: center; gap: .7rem; }
+.ag-title { display: grid; min-width: 0; flex: 1; }
+.ag-name { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-sub { font-size: .8rem; color: var(--muted); }
+.ag-lock { color: var(--muted); display: inline-flex; }
+.ag-lock svg { width: 16px; height: 16px; }
+.ag-body { display: grid; gap: .3rem; }
+.ag-label { font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ag-desc { margin: 0 0 .3rem; line-height: 1.5; }
+.ag-foot { display: grid; gap: .55rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+.ag-meta { font-size: .78rem; color: var(--muted); display: inline-flex; align-items: center; gap: .25rem; }
+.ag-meta svg { width: 14px; height: 14px; }
+.ag-actions { justify-content: flex-end; }

@@ -1,5 +1,28 @@
 [
   {
+    "v": "20261219172713",
+    "date": "2026-12-19",
+    "title": "Messages et groupes",
+    "items": [
+      [
+        "check",
+        "Sélectionne plusieurs messages pour les transférer ou les supprimer d’un coup"
+      ],
+      [
+        "send",
+        "Transfère un message vers une personne, un groupe ou une commission"
+      ],
+      [
+        "users",
+        "Commissions : le Fondateur peut s’afficher comme membre"
+      ],
+      [
+        "shield",
+        "Alerte de suppression d’un groupe bien visible en rouge"
+      ]
+    ]
+  },
+  {
     "v": "20261219172143",
     "date": "2026-12-19",
     "title": "Groupes et commissions",

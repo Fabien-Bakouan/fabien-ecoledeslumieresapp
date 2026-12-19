@@ -4,7 +4,7 @@ import { state, can } from '../state.js';
 import * as api from '../api.js';
 import { PERMS } from '../data.js';
 import { reportsPanel } from './reports.js';
-import { avatar, pageHead } from '../ui.js';
+import { avatar, pageHead, groupAvatar } from '../ui.js';
 import { profileForm } from './profile.js';
 import { staffPanel } from './staff.js';
 import { exportPanel, exportAuditPanel } from './export.js';
@@ -166,19 +166,26 @@ export async function adminView(ctx) {
         h('p', { class: 'muted small' }, 'À utiliser seulement en cas de force majeure. Le groupe, ses messages et ses fichiers seront effacés pour tous ses membres.'),
         why, err, h('div', { class: 'row end' }, go)));
     };
-    const groupCard = (g) => h('article', { class: 'card stack sm' },
-      h('div', { class: 'row between' }, h('strong', null, `« ${g.name} »`), h('span', { class: 'muted small' }, `${g.members} membre${g.members > 1 ? 's' : ''}`)),
-      h('div', { class: 'muted small' }, [`Créé par ${g.owner || 'un membre'}`, `le ${fmtShort(g.created_at)}`, g.last_at ? `dernière activité ${fmtShort(g.last_at)}` : null, g.i_am_member ? 'tu en fais partie' : null].filter(Boolean).join(' · ')),
-      h('p', { class: 'small' }, g.description || h('em', { class: 'muted' }, 'Aucune présentation (groupe créé avant la règle)')),
-      g.motivation ? h('blockquote', { class: 'req-why' }, g.motivation) : null,
-      g.warn_at ? h('div', { class: 'notice-warn small' }, icon('shield'), ` Alerte de suppression envoyée le ${fmtShort(g.warn_at)}${g.warn_by ? ' par ' + g.warn_by : ''}. Motif : ${g.warn_reason || ''}`) : null,
-      h('div', { class: 'row end wrap' }, g.warn_at
-        ? [h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
-            if (!(await confirmBox(`Retirer l'alerte de suppression du groupe « ${g.name} » ? Les membres seront prévenus que le groupe continue.`, 'Retirer l\'alerte'))) return;
-            try { await api.adminCancelWarnGroup(g.id); toast('Alerte retirée, les membres sont prévenus'); show(); } catch (e) { toast(e.message, true); }
-          } }, icon('check'), 'Retirer l\'alerte'),
-          h('button', { class: 'btn sm danger', type: 'button', onclick: () => removeGroup(g) }, icon('trash'), 'Supprimer le groupe')]
-        : h('button', { class: 'btn sm ghost danger', type: 'button', onclick: () => warnGroup(g) }, icon('bell'), 'Prévenir : risque de suppression')));
+    const groupCard = (g) => h('article', { class: 'ag-card' + (g.warn_at ? ' warned' : '') },
+      h('header', { class: 'ag-head' }, groupAvatar(g.name),
+        h('div', { class: 'ag-title' }, h('strong', { class: 'ag-name' }, g.name),
+          h('span', { class: 'ag-sub' }, `${g.members} membre${g.members > 1 ? 's' : ''} · créé par ${g.owner || 'un membre'}`)),
+        h('span', { class: 'ag-lock', title: 'Confidentiel : accès sur invitation' }, icon('lock'))),
+      g.warn_at ? h('div', { class: 'alert-danger' }, h('strong', null, icon('shield'), ' Alerte de suppression envoyée'),
+        h('span', null, `Le ${fmtShort(g.warn_at)}${g.warn_by ? ' par ' + g.warn_by : ''}. Motif : ${g.warn_reason || ''}`)) : null,
+      h('div', { class: 'ag-body' },
+        h('div', { class: 'ag-label' }, 'Présentation'),
+        h('p', { class: 'ag-desc' }, g.description || h('em', { class: 'muted' }, 'Aucune présentation (groupe créé avant la règle)')),
+        g.motivation ? [h('div', { class: 'ag-label' }, 'Motif de la demande'), h('blockquote', { class: 'req-why' }, g.motivation)] : null),
+      h('footer', { class: 'ag-foot' },
+        h('span', { class: 'ag-meta' }, icon('clock'), ` Créé le ${fmtShort(g.created_at)}${g.last_at ? ' · actif le ' + fmtShort(g.last_at) : ''}${g.i_am_member ? ' · tu en fais partie' : ''}`),
+        h('div', { class: 'row wrap ag-actions' }, g.warn_at
+          ? [h('button', { class: 'btn sm', type: 'button', onclick: async () => {
+              if (!(await confirmBox(`Retirer l'alerte de suppression du groupe « ${g.name} » ? Les membres seront prévenus que le groupe continue.`, 'Retirer l\'alerte'))) return;
+              try { await api.adminCancelWarnGroup(g.id); toast('Alerte retirée, les membres sont prévenus'); show(); } catch (e) { toast(e.message, true); }
+            } }, icon('check'), 'Retirer l\'alerte'),
+            h('button', { class: 'btn sm danger', type: 'button', onclick: () => removeGroup(g) }, icon('trash'), 'Supprimer le groupe')]
+          : h('button', { class: 'btn sm ghost danger', type: 'button', onclick: () => warnGroup(g) }, icon('bell'), 'Prévenir : risque de suppression'))));
     const warnGroup = (g) => {
       const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'Pourquoi ce groupe risque d\'être supprimé ? (les membres le liront)', 'aria-label': 'Motif de l\'alerte' });
       const err = h('p', { class: 'err', role: 'alert' });
@@ -199,7 +206,7 @@ export async function adminView(ctx) {
       list.length > pend.length ? h('details', null, h('summary', null, 'Demandes déjà traitées'), h('div', { class: 'stack' }, list.filter((r) => r.status !== 'pending').map(card))) : null,
       h('div', { class: 'section-label' }, `Tous les groupes (${all.length})`),
       h('p', { class: 'muted small' }, 'Les groupes restent confidentiels : tu vois leur présentation, pas leurs messages ni leurs membres. Pour y entrer, il faut être invité par un responsable du groupe.'),
-      all.length ? h('div', { class: 'stack' }, all.map(groupCard)) : empty('Aucun groupe pour l\'instant.'));
+      all.length ? h('div', { class: 'ag-grid' }, all.map(groupCard)) : empty('Aucun groupe pour l\'instant.'));
   };
 
   const defs = [];
