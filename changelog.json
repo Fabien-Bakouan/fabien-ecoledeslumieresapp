@@ -1,5 +1,32 @@
 [
   {
+    "v": "20261219170224",
+    "date": "2026-12-19",
+    "title": "Discussions et administration",
+    "items": [
+      [
+        "pin",
+        "Épingle une discussion en haut : appui long sur la discussion"
+      ],
+      [
+        "image",
+        "Mets ta propre photo de fond dans chaque discussion et chaque groupe (bouton en haut de la discussion)"
+      ],
+      [
+        "users",
+        "Les responsables peuvent mettre une photo de fond pour tout le groupe"
+      ],
+      [
+        "shield",
+        "Administration : alerte d’inscription gardée jusqu’à la validation, avec rappel"
+      ],
+      [
+        "trash",
+        "Fondateur : outil « Libérer de l’espace »"
+      ]
+    ]
+  },
+  {
     "v": "20261219163009",
     "date": "2026-12-19",
     "title": "Chargement plus rapide",
