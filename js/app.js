@@ -23,6 +23,7 @@ import { whatsappView } from './views/whatsapp.js';
 import { meditationDayView, setVersePicker } from './views/daily.js';
 import { bibleView } from './views/bible.js';
 import { teachingsView } from './views/teachings.js';
+import { podcastsView } from './views/podcasts.js';
 import { worshipView } from './views/worship.js';
 import { groupsView } from './views/groups.js';
 import { meditationsView } from './views/meditations.js';
@@ -46,6 +47,7 @@ const ROUTES = [
   { id: 'meditations', label: 'Mes méditations', icon: 'feather', view: meditationsView, group: 'Parole' },
   { id: 'meditation-du-jour', label: 'Méditation du jour', icon: 'sun', view: meditationDayView, group: 'Parole' },
   { id: 'enseignements', label: 'Enseignements', icon: 'video', view: teachingsView, group: 'Parole' },
+  { id: 'podcasts', label: 'Podcasts', icon: 'mic', view: podcastsView, group: 'Parole' },
   { id: 'louange', label: 'Louange et adoration', icon: 'mic', view: worshipView, group: 'Parole' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', view: noticesView, group: 'Échanger', badge: (c) => (c.broadcasts || 0) + (c.activity || 0) },
   { id: 'reseau', label: 'Discussions', icon: 'chat', view: networkView, group: 'Échanger', badge: (c) => (c.invites || 0) + (c.dm_unread || 0) },
@@ -294,7 +296,7 @@ function paintNav() {
 }
 const otherBadges = () => ROUTES.filter((r) => !TABS.some(([id]) => id === r.id) && (!r.admin || state.me.role === 'admin')).reduce((s, r) => s + (badgeFor(r) || 0), 0);
 function badgeFor(r) {
-  if (r.id === 'admin') return ((can('members_approve') ? state.pendingCount || 0 : 0) + (state.counters.staff_waiting || 0) + (can('moderation') ? state.counters.reports || 0 : 0) + (can('groups') ? state.counters.group_requests || 0 : 0)) || 0;
+  if (r.id === 'admin') return ((can('members_approve') ? (state.counters.pending_signups ?? state.pendingCount ?? 0) : 0) + (state.counters.staff_waiting || 0) + (can('moderation') ? state.counters.reports || 0 : 0) + (can('groups') ? state.counters.group_requests || 0 : 0)) || 0;
   if (r.id === 'notifications') return (state.counters.broadcasts || 0) + (state.counters.notifs || 0) + (state.counters.activity || 0);
   return r.badge ? r.badge(state.counters) : 0;
 }
@@ -339,6 +341,8 @@ async function route() {
   } catch (e) { clearTimeout(spin); document.body.classList.remove('chat-mode'); if (token === SHELL.token) SHELL.viewEl.replaceChildren(errorBox(e)); console.error(e); }
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { if (state.me && state.me.status === 'approved') refreshCounters(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.me && state.me.status === 'approved') refreshCounters(); });
 
 /* Nom, prénom(s) et « né de nouveau » sont obligatoires : tant qu'ils manquent, on ne va pas plus loin. */
 const needsIdentity = (me) => !String(me.nom || '').trim() || !String(me.prenoms || '').trim() || !me.born_again;

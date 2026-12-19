@@ -226,6 +226,10 @@ export const myHighlights = async () => ok(await sb.from('bible_highlights').sel
 /* ---- étape 3 : enseignements, louange ---- */
 export const listTeachings = async () => ok(await sb.from('teachings').select('*').order('published_at', { ascending: false })) || [];
 export const saveTeaching = async (t) => (t.id ? ok(await sb.from('teachings').update(t).eq('id', t.id)) : ok(await sb.from('teachings').insert(t)));
+export const listPodcasts = async () => ok(await sb.from('podcasts').select('*').order('published_at', { ascending: false })) || [];
+export const savePodcast = async (p) => (p.id ? ok(await sb.from('podcasts').update(p).eq('id', p.id)) : ok(await sb.from('podcasts').insert(p)));
+export const deletePodcast = async (id) => ok(await sb.from('podcasts').delete().eq('id', id));
+export const markAllNoticesSeen = async () => ok(await sb.rpc('mark_all_notices_seen'));
 export const deleteTeaching = async (id) => ok(await sb.from('teachings').delete().eq('id', id));
 export const listSongs = async () => ok(await sb.from('songs').select('*').order('title')) || [];
 export const saveSong = async (s) => (s.id ? ok(await sb.from('songs').update(s).eq('id', s.id)) : ok(await sb.from('songs').insert(s)));

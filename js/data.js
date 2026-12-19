@@ -76,12 +76,13 @@ PERMS.push(
   ['gifts', 'Voir les dons signalés par les membres et les remercier'],
   ['groups', 'Valider les demandes de création de groupe'],
   ['worship', 'Publier les chants de louange et d\'adoration'],
+  ['podcasts', 'Publier les podcasts (audio et vidéo)'],
 );
 
 // Autorisations rangées par catégorie (Administration › Administrateurs)
 export const PERM_GROUPS = [
   ['Membres', ['members_approve', 'members_edit', 'export', 'messages']],
-  ['Publications', ['announcements', 'daily', 'teachings', 'worship', 'documents', 'broadcast']],
+  ['Publications', ['announcements', 'daily', 'teachings', 'podcasts', 'worship', 'documents', 'broadcast']],
   ['Vie de l\'École', ['meetings', 'prayers', 'commissions', 'groups']],
   ['Sécurité et assistance', ['moderation', 'assistance', 'assistance_manage']],
   ['Dons et réglages', ['gifts', 'donations', 'about', 'settings']],

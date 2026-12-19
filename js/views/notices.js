@@ -26,13 +26,17 @@ export async function noticesView(ctx) {
     api.listActivity().catch(() => []), api.activitySeenAt().catch(() => null)]);
   const seen = seenAt ? new Date(seenAt) : new Date(0);
   const newActs = acts.filter((a) => new Date(a.created_at) > seen && a.actor !== state.userId);
-  if (newActs.length) api.markActivitySeen().then(() => ctx.refreshCounters && ctx.refreshCounters()).catch(() => {});
+
   const read = new Set(reads.map((r) => r.broadcast_id));
   const mine = list.filter((b) => b.recipients === null || (b.recipients || []).includes(state.userId) || b.sender_id === state.userId);
   const unseen = mine.filter((b) => !read.has(b.id) && b.sender_id !== state.userId).map((b) => b.id);
-  if (unseen.length) api.markBroadcastsRead(unseen, state.userId).then(() => ctx.refreshCounters && ctx.refreshCounters()).catch(() => {});
+
   const sysUnread = sys.filter((n) => !n.read_at);
-  if (sysUnread.length) api.markNotificationsRead().then(() => ctx.refreshCounters && ctx.refreshCounters()).catch(() => {});
+  // Tout marquer comme vu côté base (même ce qui n'est pas dans les listes affichées), puis effacer le compteur de la cloche.
+  state.counters = { ...(state.counters || {}), notifs: 0, broadcasts: 0, activity: 0 };
+  api.markAllNoticesSeen().catch(async () => {
+    await Promise.all([newActs.length && api.markActivitySeen(), unseen.length && api.markBroadcastsRead(unseen, state.userId), sysUnread.length && api.markNotificationsRead()].filter(Boolean)).catch(() => {});
+  }).finally(() => ctx.refreshCounters && ctx.refreshCounters());
   const sender = can('broadcast');
 
   const card = (b) => {

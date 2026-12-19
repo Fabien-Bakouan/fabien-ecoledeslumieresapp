@@ -79,6 +79,7 @@ export async function openMemberEditor(id, onDone) {
 export async function adminView(ctx) {
   if (!state.me || state.me.role !== 'admin' || state.me.status !== 'approved') { location.hash = '#/accueil'; return h('div'); }
   const sup = !!state.me.is_super;
+  if (ctx.refreshCounters) ctx.refreshCounters();
   const needProfiles = can('members_approve') || can('members_edit');
   const [profiles, settings] = await Promise.all([needProfiles ? api.listProfiles() : Promise.resolve([]), can('settings') ? api.loadSettings() : Promise.resolve(state.settings)]);
   await api.signedUrls(profiles.map((x) => x.photo_path));

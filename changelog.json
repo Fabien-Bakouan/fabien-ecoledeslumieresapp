@@ -1,5 +1,20 @@
 [
   {
+    "v": "20261219200044",
+    "date": "2026-12-19",
+    "title": "Podcasts et notifications",
+    "items": [
+      [
+        "video",
+        "Nouvelle section Podcasts (menu Parole) : épisodes audio ou vidéo, sans limite de durée. Les administrateurs qui ont le droit « podcasts » peuvent publier."
+      ],
+      [
+        "bell",
+        "Le compteur de la cloche s’efface dès que tu ouvres les notifications, et celui de l’Administration se met à jour tout seul."
+      ]
+    ]
+  },
+  {
     "v": "20261219195012",
     "date": "2026-12-19",
     "title": "Réunions ciblées et rappels",
