@@ -515,7 +515,7 @@ a.conv:active { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .msg:not(.mine) .msg-menu { right: auto; left: 44px; }
 .msg.menu-open { z-index: 40; animation: none; }
 .msg-menu.up { top: auto; bottom: calc(100% - 26px); }
-.menu-item { display: flex; gap: .65rem; align-items: center; padding: .5rem .7rem; background: none; border: 0; color: var(--fg); font: inherit; font-size: .92rem; border-radius: 9px; text-align: left; cursor: pointer; min-height: 40px; }
+.menu-item { display: flex; gap: .65rem; align-items: center; padding: .5rem .7rem; background: none; border: 0; color: var(--fg); font: inherit; font-size: .92rem; border-radius: 9px; text-align: left; cursor: pointer; min-height: 44px; }
 .menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); }
 .menu-item.danger { color: var(--danger); }
 .chat-composer { position: relative; padding: .45rem max(.45rem, env(safe-area-inset-right, 0px)) calc(.45rem + env(safe-area-inset-bottom, 0px)) max(.45rem, env(safe-area-inset-left, 0px)); display: grid; gap: .35rem; background: transparent; }
@@ -1228,3 +1228,6 @@ path.st-db { stroke: #4f5fd6; } path.st-f { stroke: #e8803a; }
 .ag-meta { font-size: .78rem; color: var(--muted); display: inline-flex; align-items: center; gap: .25rem; }
 .ag-meta svg { width: 14px; height: 14px; }
 .ag-actions { justify-content: flex-end; }
+
+.msg-menu .menu-item + .menu-item, .conv-menu .menu-item + .menu-item { margin-top: 2px; }
+.msg-menu, .conv-menu { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

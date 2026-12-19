@@ -4,6 +4,7 @@ import * as api from './api.js';
 import { state } from './state.js';
 import { avatar } from './ui.js';
 import { forwardMessages } from './forward.js';
+import { guardMenu } from './menu-guard.js';
 import { attachPicker, uploadAll, attachmentsView, attachmentChip, kindOf, mediaView, startVoiceRecorder } from './attach.js';
 
 /* Emojis classés par thème ; les derniers utilisés apparaissent en premier. */
@@ -152,7 +153,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
     if (!own(m) && !m.mine) items.push(it('Signaler à l\'administration', 'shield', () => report(m), 'warn'));
     items.push(it('Supprimer', 'trash', () => del(m), 'danger'));
     const bar = RX_KINDS.includes(kind) && !m.deleted ? rxBar(m) : null;
-    const pop = h('div', { class: 'msg-menu', role: 'menu' }, bar, items);
+    const pop = guardMenu(h('div', { class: 'msg-menu', role: 'menu' }, bar, items));
     const row = anchor.closest('.msg'); row.classList.add('menu-open'); row.append(pop); openMenu = pop;
     // Près du bas de l'écran : le menu s'ouvre vers le haut pour rester visible.
     const lr = list.getBoundingClientRect(), pr = pop.getBoundingClientRect();

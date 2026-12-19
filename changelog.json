@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219173345",
+    "date": "2026-12-19",
+    "title": "Menu des messages plus sûr",
+    "items": [
+      [
+        "check",
+        "Plus de choix au hasard en levant le doigt après l’appui long : une option ne compte que si tu la touches"
+      ]
+    ]
+  },
+  {
     "v": "20261219172713",
     "date": "2026-12-19",
     "title": "Messages et groupes",

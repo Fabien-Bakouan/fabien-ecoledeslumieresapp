@@ -6,6 +6,7 @@ import { avatar, pageHead, chatScreen } from '../ui.js';
 import { chatPanel, tickOf } from '../chat.js';
 import { attachmentChip } from '../attach.js';
 import { backgroundButton } from '../chat-bg.js';
+import { guardMenu } from '../menu-guard.js';
 
 const pairKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 
@@ -77,7 +78,7 @@ export function holdMenu(el, items) {
   let t = null, sx = 0, sy = 0, fired = false;
   const show = (x, y) => {
     closeConvMenu();
-    const pop = h('div', { class: 'conv-menu', role: 'menu' }, items().map(([label, ic, fn]) => h('button', { type: 'button', class: 'menu-item', role: 'menuitem', onclick: () => { closeConvMenu(); fn(); } }, icon(ic), label)));
+    const pop = guardMenu(h('div', { class: 'conv-menu', role: 'menu' }, items().map(([label, ic, fn]) => h('button', { type: 'button', class: 'menu-item', role: 'menuitem', onclick: () => { closeConvMenu(); fn(); } }, icon(ic), label))));
     document.body.append(pop); openConvMenu = pop;
     const r = pop.getBoundingClientRect();
     pop.style.setProperty('left', Math.max(8, Math.min(x - r.width / 2, innerWidth - r.width - 8)) + 'px');
