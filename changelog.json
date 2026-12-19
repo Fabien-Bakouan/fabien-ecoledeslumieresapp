@@ -1,5 +1,16 @@
 [
   {
+    "v": "20261219174526",
+    "date": "2026-12-19",
+    "title": "Correction",
+    "items": [
+      [
+        "check",
+        "Un fichier supprimé disparaît tout de suite des discussions ouvertes (« Fichier expiré »)"
+      ]
+    ]
+  },
+  {
     "v": "20261219173649",
     "date": "2026-12-19",
     "title": "Favoris, médias et liens",

@@ -314,7 +314,7 @@ export function chatPanel({ kind, load, send, uploadPrefix, showSender = false, 
       const rx = await api.messageReactions(kind, msgs.filter((m) => !m.deleted).map((m) => m.id)).catch(() => ({}));
       msgs.forEach((m) => { m.rx = rx[m.id] || null; });
     }
-    const sig = JSON.stringify(msgs.map((m) => [m.id, m.edited_at, m.deleted, m.pinned, m.starred, m.group_pinned, m.status, m.played, m.rx, m.reply && m.reply.id]));
+    const sig = JSON.stringify(msgs.map((m) => [m.id, m.edited_at, m.deleted, m.pinned, m.starred, m.group_pinned, m.status, m.played, m.rx, m.reply && m.reply.id, (m.attachments || []).map((x) => (x.expired ? 'x' : x.path || ''))]));
     if (sig === lastSig && !force) return;
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80, first = !lastSig;
     lastSig = sig; draw();
