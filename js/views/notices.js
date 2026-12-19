@@ -1,3 +1,4 @@
+import { LOGO_SMALL } from '../config.js';
 import { h, icon, toast, busy, openModal, confirmBox, empty, fmtDateTime, fullName, norm, debounce, safeUrl } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -39,7 +40,7 @@ export async function noticesView(ctx) {
     const link = b.link && safeUrl(b.link);
     const to = b.recipients === null ? 'Tous les membres' : `${(b.recipients || []).length} destinataire${(b.recipients || []).length > 1 ? 's' : ''}`;
     return h('article', { class: 'notice' + (isNew ? ' new' : '') },
-      h('header', { class: 'notice-head' }, h('img', { class: 'post-avatar', src: 'assets/logo-192.png', alt: '' }),
+      h('header', { class: 'notice-head' }, h('img', { class: 'post-avatar', src: LOGO_SMALL, alt: '' }),
         h('div', { class: 'grow' }, h('div', { class: 'strong' }, 'École des Lumières'), h('div', { class: 'muted small' }, fmtDateTime(b.created_at), sender ? ` · ${to}` : '')),
         isNew ? h('span', { class: 'pill ok xs' }, 'Nouveau') : null,
         sender ? h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Supprimer cette notification', onclick: async () => {

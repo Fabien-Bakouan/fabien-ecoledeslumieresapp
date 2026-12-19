@@ -1,5 +1,5 @@
 import { configured, sb, getProfile, loadSettings, listCommissions, myMemberships, signedUrl, frError } from './api.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, LOGO } from './config.js';
 import { h, icon, clear, loading, errorBox, toast, safeUrl, fullName, busy, hardRefresh } from './util.js';
 import { state, can } from './state.js';
 import { avatar, joinContactCard } from './ui.js';
@@ -34,7 +34,6 @@ import { startUpdates } from './updates.js';
 import { registerSW, syncPush, forgetPushOnSignOut, enablePush, permission as pushPermission } from './push.js';
 
 const root = document.getElementById('root');
-const LOGO = 'assets/logo.png';
 const ROUTES = [
   { id: 'accueil', label: 'Accueil', icon: 'home', view: homeView, group: 'École' },
   { id: 'reunions', label: 'Réunions', icon: 'calendar', view: meetingsView, group: 'École' },
@@ -72,7 +71,8 @@ const langSwitch = () => h('div', { class: 'lang-switch', role: 'group', 'aria-l
 /* ------------------------------ écrans d'accès ------------------------------ */
 function gate(...content) {
   document.body.classList.remove('nav-open');
-  clear(root).append(h('div', { class: 'gate' }, h('div', { class: 'gate-card' },
+  const reload = h('button', { class: 'gate-reload', type: 'button', 'aria-label': 'Actualiser la page', onclick: () => hardRefresh(reload) }, icon('refresh'), h('span', null, 'Actualiser'));
+  clear(root).append(h('div', { class: 'gate' }, reload, h('div', { class: 'gate-card' },
     h('img', { class: 'gate-logo', src: LOGO, alt: 'Logo de l\'École des Lumières' }),
     h('h1', null, 'École des Lumières'), ...content, langSwitch())));
 }
@@ -163,8 +163,7 @@ function renderAuth(message, startTab = 'in') {
   googleEnabled().then((on) => { if (!on) return; google.hidden = false; google.replaceChildren(
     h('button', { class: 'btn google-btn', type: 'button', onclick: async () => { msg.textContent = ''; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) msg.textContent = frError(error); } }, googleLogo(), 'Continuer avec Google'),
     h('div', { class: 'or-sep' }, h('span', null, 'ou avec ton e-mail'))); });
-  const reloadBtn = h('button', { class: 'btn ghost sm', type: 'button', onclick: (e) => hardRefresh(e.currentTarget) }, icon('refresh'), 'Actualiser');
-  gate(h('div', { class: 'panel stack' }, google, tabs, body, msg, info, reloadBtn), joinContactCard(), h('p', { class: 'verse' }, '« Que votre lumière brille ainsi devant les hommes… » Matthieu 5:16'));
+  gate(h('div', { class: 'panel stack' }, google, tabs, body, msg, info), joinContactCard(), h('p', { class: 'verse' }, '« Que votre lumière brille ainsi devant les hommes… » Matthieu 5:16'));
   setTab(tab);
 }
 
@@ -310,7 +309,8 @@ async function route() {
   if (!SHELL.viewEl || !state.me || state.me.status !== 'approved') return;
   document.body.classList.remove('nav-open');
   let r = currentRoute();
-  if (r.admin && state.me.role !== 'admin') r = ROUTES[0];
+  // Administration : réservée aux administrateurs validés. Un lien direct ne suffit pas (et la base refuse de toute façon).
+  if (r.admin && !(state.me.role === 'admin' && state.me.status === 'approved')) { toast('Cette page est réservée aux administrateurs.', true); history.replaceState(null, '', '#/accueil'); r = ROUTES[0]; }
   paintNav(); SHELL.titleEl.textContent = r.label;
   document.title = `${r.label} · École des Lumières`;
   const token = ++SHELL.token;

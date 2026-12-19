@@ -1,3 +1,4 @@
+import { LOGO_SMALL } from '../config.js';
 import { shrinkImage } from '../image.js';
 import { h, icon, toast, busy, empty, openModal, confirmBox, fmtBytes, fmtShort, safeUrl, slug } from '../util.js';
 import { state, can } from '../state.js';
@@ -95,7 +96,7 @@ export function libraryCard(it, { canEdit = false, onEdit, onDelete, onPin, post
     canEdit && onEdit ? h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Modifier ${it.title}`, onclick: onEdit }, icon('edit')) : null,
     canEdit && onDelete ? h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Supprimer ${it.title}`, onclick: onDelete }, icon('trash')) : null);
   return h('article', { class: 'post' + (k === 'image' || k === 'video' ? ' has-media' : '') },
-    h('header', { class: 'post-head' }, h('img', { class: 'post-avatar', src: 'assets/logo-192.png', alt: '' }),
+    h('header', { class: 'post-head' }, h('img', { class: 'post-avatar', src: LOGO_SMALL, alt: '' }),
       h('div', { class: 'grow' }, h('div', { class: 'strong' }, post ? 'École des Lumières' : it.title), h('div', { class: 'muted small' }, [fmtShort(it.created_at), it.folder && post ? it.folder : null].filter(Boolean).join(' · '))), tools),
     post ? h('h3', { class: 'post-title' }, it.title) : null,
     it.description ? h('p', { class: 'post-text' }, it.description) : null,

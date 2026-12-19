@@ -87,12 +87,12 @@ export function toast(msg, bad = false) {
   const t = h('div', { class: 'toast' + (bad ? ' bad' : '') }, msg);
   toastBox.append(t); setTimeout(() => t.remove(), bad ? 6000 : 3200);
 }
-export function openModal(title, content, { wide = false } = {}) {
+export function openModal(title, content, { wide = false, full = false } = {}) {
   const prev = document.activeElement;
   const overlay = h('div', { class: 'modal-overlay' });
   const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); prev && prev.focus && prev.focus(); };
   const onKey = (ev) => { if (ev.key === 'Escape') close(); };
-  const box = h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+  const box = h('div', { class: 'modal' + (wide ? ' wide' : '') + (full ? ' full' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'modal-head' }, h('h2', null, title),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Fermer', onclick: close }, icon('x'))),
     h('div', { class: 'modal-body' }, content));

@@ -1,10 +1,11 @@
+import { LOGO_SMALL } from './config.js';
 /* Verset en image : dessine une carte carrée (1080 × 1080) à afficher et à enregistrer en PNG. */
 import { h, icon, openModal, toast } from './util.js';
 import { LANG } from './i18n.js';
 
 const SIZE = 1080;
 let logoP = null;
-const loadLogo = () => (logoP ||= new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'assets/logo-192.png'; }));
+const loadLogo = () => (logoP ||= new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = LOGO_SMALL; }));
 
 function wrap(ctx, text, maxW) {
   const words = text.split(/\s+/), lines = [];
@@ -17,38 +18,38 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 
-async function draw(text, ref, label) {
+async function draw(text, ref, label, W = SIZE, H = SIZE) {
   try { await Promise.all([document.fonts.load('italic 48px Nunito'), document.fonts.load('800 40px Nunito'), document.fonts.load('600 40px Cinzel')]); } catch { /* polices système */ }
-  const c = document.createElement('canvas'); c.width = SIZE; c.height = SIZE;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, SIZE, SIZE);
+  const g = x.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#24306b'); g.addColorStop(0.55, '#5a3f9e'); g.addColorStop(1, '#b4507a');
-  x.fillStyle = g; x.fillRect(0, 0, SIZE, SIZE);
-  const sun = x.createRadialGradient(SIZE * 0.85, SIZE * 0.12, 10, SIZE * 0.85, SIZE * 0.12, SIZE * 0.5);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const sun = x.createRadialGradient(W * 0.85, H * 0.12, 10, W * 0.85, H * 0.12, Math.max(W, H) * 0.5);
   sun.addColorStop(0, 'rgba(255,226,150,.75)'); sun.addColorStop(1, 'rgba(255,226,150,0)');
-  x.fillStyle = sun; x.fillRect(0, 0, SIZE, SIZE);
+  x.fillStyle = sun; x.fillRect(0, 0, W, H);
 
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.fillStyle = '#ffe3a6'; x.font = '800 34px Nunito, sans-serif';
   if ('letterSpacing' in x) x.letterSpacing = '6px';
-  x.fillText(label.toUpperCase(), SIZE / 2, 150);
+  x.fillText(label.toUpperCase(), W / 2, H > W ? 260 : 150);
   if ('letterSpacing' in x) x.letterSpacing = '0px';
 
   const quoted = LANG === 'en' ? `“${text}”` : `« ${text} »`;
-  let fs = 64, lines;
-  for (; fs >= 30; fs -= 2) { x.font = `italic ${fs}px Nunito, Georgia, serif`; lines = wrap(x, quoted, SIZE - 200); if (lines.length * fs * 1.4 <= 560) break; }
-  const lh = fs * 1.4, top = 540 - (lines.length * lh) / 2 + fs * 0.8;
+  let fs = H > W ? 80 : 64, lines;
+  for (; fs >= 30; fs -= 2) { x.font = `italic ${fs}px Nunito, Georgia, serif`; lines = wrap(x, quoted, W - 200); if (lines.length * fs * 1.4 <= (H > W ? 1000 : 560)) break; }
+  const lh = fs * 1.4, top = H / 2 - (lines.length * lh) / 2 + fs * 0.8;
   x.fillStyle = '#ffffff';
-  lines.forEach((l, i) => x.fillText(l, SIZE / 2, top + i * lh));
+  lines.forEach((l, i) => x.fillText(l, W / 2, top + i * lh));
   x.fillStyle = '#ffe3a6'; x.font = '800 44px Nunito, sans-serif';
-  x.fillText(ref, SIZE / 2, top + lines.length * lh + 40);
+  x.fillText(ref, W / 2, top + lines.length * lh + 40);
 
   const logo = await loadLogo();
   x.fillStyle = 'rgba(255,255,255,.9)'; x.font = '600 34px Cinzel, serif';
   const name = 'École des Lumières', tw = x.measureText(name).width, lw = logo ? 64 : 0, gap = logo ? 18 : 0;
-  const sx = SIZE / 2 - (tw + lw + gap) / 2;
-  if (logo) { x.save(); x.beginPath(); x.arc(sx + 32, 960, 32, 0, Math.PI * 2); x.clip(); x.drawImage(logo, sx, 928, 64, 64); x.restore(); }
-  x.textAlign = 'left'; x.fillText(name, sx + lw + gap, 972);
+  const sx = W / 2 - (tw + lw + gap) / 2, fy = H - (H > W ? 200 : 120);
+  if (logo) { x.save(); x.beginPath(); x.arc(sx + 32, fy, 32, 0, Math.PI * 2); x.clip(); x.drawImage(logo, sx, fy - 32, 64, 64); x.restore(); }
+  x.textAlign = 'left'; x.fillText(name, sx + lw + gap, fy + 12);
   return c;
 }
 
@@ -58,8 +59,10 @@ const slug = (s) => String(s || 'verset').normalize('NFD').replace(/[\u0300-\u03
 export async function openVerseImage({ text, ref, label = 'Verset de la semaine', download = true }) {
   const img = h('img', { class: 'verse-img', alt: `${text} ${ref}` });
   const foot = h('div', { class: 'row center verse-img-foot' });
-  openModal(label, h('div', { class: 'stack' }, img, foot), { wide: true });
-  const canvas = await draw(text, ref, label);
+  openModal(label, h('div', { class: 'verse-img-wrap' }, img, foot), { full: true });
+  const tall = window.innerHeight > window.innerWidth * 1.2;
+  const canvas = await draw(text, ref, label, SIZE, tall ? 1920 : SIZE);
+  if (tall) img.classList.add('tall');
   img.src = canvas.toDataURL('image/png');
   if (!download) { img.addEventListener('contextmenu', (e) => e.preventDefault()); foot.append(h('span', { class: 'muted small' }, icon('lock'), ' Téléchargement désactivé')); return; }
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));

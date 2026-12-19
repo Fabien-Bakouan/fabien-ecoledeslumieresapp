@@ -1,3 +1,4 @@
+import { LOGO } from '../config.js';
 import { h, icon, toast, busy, fmtShort } from '../util.js';
 import { state, can } from '../state.js';
 import * as api from '../api.js';
@@ -19,6 +20,6 @@ export async function aboutView(ctx) {
       h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => ctx.rerender() }, 'Annuler'), save)));
   } }, icon('edit'), 'Modifier le texte') : null;
   return h('div', { class: 'stack lg' }, pageHead('L\'École des Lumières', 'Qui nous sommes, et pourquoi nous marchons ensemble.', edit),
-    h('div', { class: 'card stack' }, h('img', { src: 'assets/logo.png', alt: '', width: 96, height: 96, class: 'about-logo' }), body,
+    h('div', { class: 'card stack' }, h('img', { src: LOGO, alt: '', width: 96, height: 96, class: 'about-logo' }), body,
       page && page.updated_at ? h('p', { class: 'hint' }, `Mis à jour le ${fmtShort(page.updated_at)}`) : null));
 }

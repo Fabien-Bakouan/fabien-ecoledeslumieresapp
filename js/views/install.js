@@ -7,8 +7,14 @@ import { device, isStandalone, pushSupported, permission, canPromptInstall, prom
 const step = (n, ...content) => h('li', { class: 'ins-step' }, h('span', { class: 'ins-n' }, String(n)), h('div', { class: 'grow' }, ...content));
 const kbd = (t) => h('b', { class: 'ins-key' }, t);
 
-function iphoneGuide() {
-  const warn = [];
+export function inAppWarn() {
+  if (!device.inApp) return null;
+  return h('div', { class: 'ins-warn strong' }, icon('info'), h('div', null, h('strong', null, 'Tu as ouvert le site depuis une autre application (WhatsApp, Facebook…). '), device.ios ? 'Copie le lien puis ouvre-le dans Safari pour pouvoir l\'installer.' : 'Touche ⋮ puis « Ouvrir dans Chrome », ou copie le lien et ouvre-le dans Chrome.',
+    h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Lien copié'), () => toast('Copie impossible ici', true)) }, icon('copy'), 'Copier le lien'))));
+}
+
+export function iphoneGuide() {
+  const warn = [inAppWarn()].filter(Boolean);
   if (device.ios && device.iosOtherBrowser) {
     warn.push(h('div', { class: 'ins-warn' }, icon('info'), h('div', null, h('strong', null, 'Tu n\'es pas dans Safari. '), 'Copie le lien, ouvre Safari, colle-le dans la barre d\'adresse, puis suis les étapes.',
       h('div', null, h('button', { class: 'btn sm', type: 'button', onclick: () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Lien copié'), () => toast('Copie impossible ici', true)) }, icon('copy'), 'Copier le lien')))));
@@ -19,13 +25,13 @@ function iphoneGuide() {
   return h('div', { class: 'stack' }, ...warn, h('ol', { class: 'ins-steps' },
     step(1, 'Ouvre ce site dans ', kbd('Safari'), '.'),
     step(2, 'Touche le bouton ', kbd('Partager'), ' ', h('span', { class: 'ins-ico' }, icon('share')), ' (en bas de l\'écran, ou en haut sur iPad).'),
-    step(3, 'Fais défiler et touche ', kbd('Sur l\'écran d\'accueil'), '.'),
+    step(3, 'Fais défiler et touche ', kbd('Sur l\'écran d\'accueil'), '. Tu ne le vois pas ? Touche d\'abord ', kbd('Modifier les actions'), ', ou ouvre le site dans Safari (icône boussole).'),
     step(4, 'Touche ', kbd('Ajouter'), ' en haut à droite.'),
     step(5, 'Ferme Safari et ouvre ', kbd('Lumières'), ' depuis la nouvelle icône. Reviens ensuite ici (Menu → Application et notifications) pour activer les notifications.')));
 }
 
-function androidGuide() {
-  return h('div', { class: 'stack' }, installButton(),
+export function androidGuide() {
+  return h('div', { class: 'stack' }, inAppWarn(), installButton(),
     h('h4', null, 'Avec Chrome'),
     h('ol', { class: 'ins-steps' },
       step(1, 'Ouvre ce site dans ', kbd('Chrome'), '.'),
@@ -38,7 +44,7 @@ function androidGuide() {
       step(2, 'Touche ', kbd('Ajouter la page à'), ' puis ', kbd('Écran d\'accueil'), '.')));
 }
 
-function computerGuide() {
+export function computerGuide() {
   return h('div', { class: 'stack' }, installButton(),
     h('h4', null, 'Chrome'),
     h('ol', { class: 'ins-steps' },
@@ -53,7 +59,7 @@ function computerGuide() {
 
 function installButton() {
   const wrap = h('div');
-  const paint = () => wrap.replaceChildren(canPromptInstall() ? h('button', { class: 'btn primary', type: 'button', onclick: async () => { if (await promptInstall()) toast('Application installée 🙏'); paint(); } }, icon('download'), 'Installer l\'application') : '');
+  const paint = () => wrap.replaceChildren(canPromptInstall() ? h('button', { class: 'btn primary', type: 'button', onclick: async () => { const r = await promptInstall(); if (r === true) toast('Application installée 🙏'); else if (!r) toast('Utilise les étapes ci-dessous : le navigateur n\'a pas ouvert sa fenêtre d\'installation.', true); paint(); } }, icon('download'), 'Installer l\'application') : '');
   paint(); onInstallChange(paint);
   return wrap;
 }

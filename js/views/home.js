@@ -5,7 +5,8 @@ import { TYPE_LABEL, MEETING_TYPES } from '../data.js';
 import { pageHead, pinButton, isPinned } from '../ui.js';
 import { LANG } from '../i18n.js';
 import { openVerseImage } from '../verse-image.js';
-import { isStandalone, permission } from '../push.js';
+import { isStandalone, permission, device, canPromptInstall, promptInstall, enablePush, pushSupported } from '../push.js';
+import { iphoneGuide, androidGuide, computerGuide } from './install.js';
 import { loadDaily, verseWeekTools, meditationDayCard } from './daily.js';
 import { kindOf, attachPicker, uploadContent, attachmentsView } from '../attach.js';
 
@@ -14,20 +15,24 @@ const isUpcoming = (m) => endOf(m) > Date.now();
 
 function fact(label, value) { return h('div', null, h('dt', null, label), h('dd', null, value)); }
 
-export function weeklyCard() {
+/* Rendez-vous du samedi : le lien vient des Réglages, ou d'une réunion programmée ce jour-là. */
+export function weeklyCard(meetings = [], onMeetings = false) {
   const w = nextWeekly();
-  const link = safeUrl(state.settings.weekly_meet_link);
   const when = w ? fmtWhen(w.start) : null;
   const hint = w ? localHint(w.start) : null;
-  return h('section', { class: 'weekly' + (w && w.live ? ' live-now' : ''), 'aria-label': 'Réunion hebdomadaire' },
+  const same = w ? meetings.find((m) => safeUrl(m.link) && Math.abs(new Date(m.starts_at) - w.start) < 4 * 3600e3) : null;
+  const link = (same && safeUrl(same.link)) || safeUrl(state.settings.weekly_meet_link);
+  const toMeetings = onMeetings ? null : h('a', { class: 'btn ghost sm', href: '#/reunions' }, icon('calendar'), 'Voir les réunions');
+  return h('section', { class: 'weekly' + (w && w.live ? ' live-now' : '') + (link ? ' has-link' : ''), 'aria-label': 'Réunion hebdomadaire' },
     h('div', { class: 'weekly-top' }, h('span', { class: 'weekly-ico' }, icon('video')), h('div', null, h('div', { class: 'eyebrow' }, w && w.live ? 'En direct maintenant' : 'Notre rendez-vous de la semaine'),
       h('h2', null, 'Chaque samedi, 21 h – 23 h, sur Google Meet'))),
     w ? h('p', null, w.live ? h('span', { class: 'live' }, 'En cours · ') : 'Prochaine : ', h('strong', null, `${when.date} à ${when.time}`),
         hint ? h('span', { class: 'muted' }, ` (chez toi : ${hint})`) : null) : null,
-    h('div', { class: 'row' },
-      link ? h('a', { class: 'btn primary', href: link, target: '_blank', rel: 'noopener noreferrer' }, icon('video'), 'Rejoindre sur Meet')
-           : h('span', { class: 'pill' }, 'Lien Meet bientôt communiqué'),
-      h('span', { class: 'hint' }, `Heures affichées : ${tzLabel()}`)));
+    h('div', { class: 'row wrap' },
+      link ? h('span', { class: 'pill ok' }, icon('check'), 'Lien communiqué') : h('a', { class: 'pill', href: '#/reunions' }, icon('clock'), 'Lien Meet bientôt communiqué'),
+      link ? h('a', { class: 'btn primary', href: link, target: '_blank', rel: 'noopener noreferrer' }, icon('video'), 'Rejoindre sur Meet') : null,
+      toMeetings),
+    h('span', { class: 'hint' }, `Heures affichées : ${tzLabel()}`));
 }
 
 export function meetingCard(m, onChange) {
@@ -218,17 +223,36 @@ const randomVerse = () => { const i = Math.floor(Math.random() * VERSES.length);
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir'; };
 
 /* Bandeau « installe l'application », tant que ce n'est pas fait (et qu'on ne l'a pas fermé). */
+/* Bandeau d'installation : il reste tant que l'application n'est pas installée (demande de Fabien). */
 function installBanner() {
-  const KEY = 'edl-install-hide';
-  if (permission() === 'granted') return null;
-  try { if (+localStorage.getItem(KEY) > Date.now()) return null; } catch { /* */ }
   const standalone = isStandalone();
-  const el = h('section', { class: 'card home-install' }, h('span', { class: 'act-ico t-blue' }, icon(standalone ? 'bell' : 'download')),
-    h('a', { class: 'grow plain', href: '#/installer' }, h('strong', null, standalone ? 'Active les notifications' : 'Installe l\'application sur ton téléphone'),
-      h('span', { class: 'muted small' }, standalone ? 'Pour être prévenu(e) des messages et des réunions.' : 'Une icône sur ton écran d\'accueil, et les notifications des messages et des réunions.')),
-    h('a', { class: 'btn sm primary', href: '#/installer' }, 'Voir comment'),
-    h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': 'Masquer', onclick: () => { try { localStorage.setItem(KEY, String(Date.now() + 14 * 864e5)); } catch { /* */ } el.remove(); } }, icon('x')));
-  return el;
+  if (standalone && (permission() === 'granted' || !pushSupported())) return null;
+  const KEY = 'edl-push-hide';
+  if (standalone) {
+    try { if (+localStorage.getItem(KEY) > Date.now()) return null; } catch { /* */ }
+    const on = h('button', { class: 'btn ib-btn', type: 'button', onclick: () => busy(on, async () => { try { await enablePush(); toast('Notifications activées 🙏'); el.remove(); } catch (e) { toast(e.message, true); } }) }, icon('bell'), 'Activer');
+    const el = h('section', { class: 'install-banner' }, h('div', { class: 'ib-head' }, h('span', { class: 'ib-ico' }, icon('bell')),
+      h('div', { class: 'grow' }, h('strong', null, 'Active les notifications'), h('span', null, 'Pour être prévenu(e) des messages, des réunions et des nouveautés.')), on,
+      h('button', { class: 'icon-btn sm ib-x', type: 'button', 'aria-label': 'Plus tard', onclick: () => { try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch { /* */ } el.remove(); } }, icon('x'))));
+    return el;
+  }
+  const kind = device.kind, guide = { iphone: iphoneGuide, android: androidGuide, computer: computerGuide }[kind];
+  const short = {
+    iphone: ['Ouvre le site dans Safari', 'Touche Partager (carré avec une flèche)', 'Touche « Sur l\'écran d\'accueil » puis « Ajouter »'],
+    android: ['Ouvre le site dans Chrome', 'Touche ⋮ en haut à droite', 'Touche « Installer l\'application » ou « Ajouter à l\'écran d\'accueil »'],
+    computer: ['Ouvre le site dans Chrome ou Edge', 'Clique sur l\'icône d\'installation dans la barre d\'adresse', 'Confirme avec « Installer »'],
+  }[kind];
+  const label = { iphone: 'sur ton iPhone', android: 'sur ton téléphone', computer: 'sur ton ordinateur' }[kind];
+  const openGuide = () => openModal('Installer l\'application', h('div', { class: 'stack' }, guide(), h('a', { class: 'btn ghost sm', href: '#/installer' }, 'Autre appareil et notifications')));
+  const go = h('button', { class: 'btn ib-btn', type: 'button', onclick: async () => {
+    if (canPromptInstall()) { const r = await promptInstall(); if (r === true) { toast('Application installée 🙏'); return; } }
+    openGuide();
+  } }, icon('download'), canPromptInstall() ? 'Installer maintenant' : 'Voir les étapes');
+  return h('section', { class: 'install-banner' },
+    h('div', { class: 'ib-head' }, h('span', { class: 'ib-ico' }, icon('download')),
+      h('div', { class: 'grow' }, h('strong', null, `Installe l'application ${label}`), h('span', null, 'Une icône sur ton écran d\'accueil, et les notifications des messages et des réunions.'))),
+    h('ol', { class: 'ib-steps' }, short.map((t, i) => h('li', null, h('b', null, String(i + 1)), h('span', null, t)))),
+    h('div', { class: 'ib-foot' }, go, h('a', { class: 'ib-link', href: '#/installer' }, 'Guide complet')));
 }
 
 /* ---------------- vues ---------------- */
@@ -273,7 +297,7 @@ export async function homeView(ctx) {
     h('div', { class: 'quick-row' },
       h('a', { class: 'quick t-blue', href: '#/bible' }, h('span', { class: 'quick-ico' }, icon('book')), h('span', null, h('strong', null, 'La Bible'), h('small', null, 'Segond 1910 · King James'))),
       h('a', { class: 'quick t-green', href: '#/meditations' }, h('span', { class: 'quick-ico' }, icon('feather')), h('span', null, h('strong', null, 'Mes méditations'), h('small', null, 'Écrire, partager, exporter')))),
-    weeklyCard(),
+    weeklyCard(upcoming),
     whatsappCard({ onChange: ctx.rerender }));
 }
 
@@ -284,7 +308,7 @@ export async function meetingsView(ctx) {
   const refresh = () => ctx.rerender();
   root.append(pageHead('Réunions programmées', `Se rassembler pour prier, apprendre et louer. Heures : ${tzLabel()}.`,
     can('meetings') ? h('button', { class: 'btn primary', type: 'button', onclick: () => meetingForm(null, refresh) }, icon('plus'), 'Programmer') : null),
-    weeklyCard(),
+    weeklyCard(up, true),
     h('section', null, h('h2', { class: 'section-title' }, 'À venir'),
       up.length ? h('div', { class: 'stack' }, up.map((m) => meetingCard(m, refresh))) : empty('Aucune réunion spéciale à venir.')));
   if (past.length) {

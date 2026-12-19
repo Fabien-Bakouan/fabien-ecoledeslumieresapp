@@ -18,3 +18,8 @@ export const CONTACT_EMAIL = 'ecoledeslumieresm516@gmail.com';
 
 /** Clé publique des notifications (Web Push / VAPID). La clé privée reste côté serveur. */
 export const VAPID_PUBLIC_KEY = 'BDu7TbCjdmFvjf0jLLQ-smZn3VFUJKupBacvdvGU-VSgJgDHFomDLzAAtUcMLEPgyHUyRpB0WvQeQE1o4cE08cE';
+
+// Logo de l'École. Pour le changer : remplace ces fichiers dans le dossier assets/ (même nom, image carrée),
+// ou mets ici le chemin d'une autre image. Voir LOGO.md.
+export const LOGO = 'assets/logo.png';        // 512 × 512
+export const LOGO_SMALL = 'assets/logo-192.png'; // 192 × 192

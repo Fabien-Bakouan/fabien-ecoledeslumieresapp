@@ -11,8 +11,10 @@ export const device = (() => {
   const firefox = /Firefox|FxiOS/i.test(ua);
   const edge = /Edg\//.test(ua);
   const macSafari = !ios && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
+  // Navigateur intégré d'une appli (WhatsApp, Facebook, Instagram…) : impossible d'y installer le site.
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Telegram|; wv\)/i.test(ua);
   const iosVersion = ios ? parseFloat((ua.match(/OS (\d+)[_.](\d+)/) || []).slice(1, 3).join('.')) || 0 : 0;
-  return { ios, android, iosOtherBrowser, samsung, firefox, edge, macSafari, iosVersion, desktop: !ios && !android, kind: ios ? 'iphone' : android ? 'android' : 'computer' };
+  return { ios, android, inApp, iosOtherBrowser, samsung, firefox, edge, macSafari, iosVersion, desktop: !ios && !android, kind: ios ? 'iphone' : android ? 'android' : 'computer' };
 })();
 
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -28,10 +30,12 @@ export const canPromptInstall = () => !!installEvt;
 export const onInstallChange = (f) => { installListeners.add(f); return () => installListeners.delete(f); };
 export async function promptInstall() {
   if (!installEvt) return false;
-  installEvt.prompt();
-  const r = await installEvt.userChoice.catch(() => null);
-  installEvt = null;
-  return r && r.outcome === 'accepted';
+  try {
+    await installEvt.prompt();
+    const r = await installEvt.userChoice.catch(() => null);
+    installEvt = null;
+    return r && r.outcome === 'accepted' ? true : 'dismissed';
+  } catch { installEvt = null; return false; }
 }
 
 let regP = null;

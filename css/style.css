@@ -978,3 +978,36 @@ progress.gauge.bad::-moz-progress-bar { background: var(--danger); }
 .ptr.show { opacity: 1; transform: translateY(calc(var(--p, 0) * 40px)) rotate(calc(var(--p, 0) * 270deg)); }
 .ptr.ready { color: var(--primary); }
 .ptr.spinning { opacity: 1; transform: translateY(40px); }
+/* Bandeau « Installe l'application » : contrasté, lisible, avec les étapes */
+.install-banner { position: relative; overflow: hidden; border-radius: 20px; padding: 1rem 1.05rem; color: #fff; background: linear-gradient(135deg, #24307a 0%, #3b3fa0 55%, #6a3fa8 100%); box-shadow: 0 10px 30px rgba(36, 48, 122, .28); display: grid; gap: .8rem; animation: fadeUp .4s ease both; }
+.install-banner::after { content: ''; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 120, .35), transparent 70%); pointer-events: none; }
+.ib-head { display: flex; align-items: center; gap: .75rem; }
+.ib-head .grow { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.ib-head strong { font-size: 1.02rem; }
+.ib-head span:not(.ib-ico) { font-size: .86rem; color: rgba(255, 255, 255, .88); line-height: 1.4; }
+.ib-ico { width: 42px; height: 42px; flex: none; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, .16); color: #ffd98a; }
+.ib-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.ib-steps li { display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: 12px; background: rgba(255, 255, 255, .1); font-size: .9rem; line-height: 1.35; }
+.ib-steps b { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #ffd98a; color: #24307a; font-size: .8rem; }
+.ib-foot { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.ib-btn { background: #fff; color: #24307a; font-weight: 800; border: 0; }
+.ib-btn:hover { background: #fff7e6; }
+.ib-link { color: #ffd98a; font-weight: 700; font-size: .88rem; }
+.ib-x { color: rgba(255, 255, 255, .8); }
+.ins-warn.strong { background: color-mix(in srgb, #e0a200 22%, var(--surface)); }
+/* Verset en image : plein écran */
+.modal-overlay:has(.modal.full) { padding: 0; place-items: stretch; background: rgba(8, 6, 20, .92); }
+.modal.full { max-width: none; width: 100vw; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; background: #0e0c1d; color: #fff; }
+.modal.full .modal-head { color: #fff; border-color: rgba(255, 255, 255, .12); }
+.modal.full .modal-head .icon-btn { color: #fff; }
+.modal.full .modal-body { flex: 1; display: flex; padding: .75rem; }
+.verse-img-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; width: 100%; min-height: 0; }
+.modal.full .verse-img { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 150px); max-width: min(100%, calc(100dvh - 150px)); border-radius: 18px; }
+.modal.full .verse-img-foot .muted { color: rgba(255, 255, 255, .7); }
+/* Bouton Actualiser des écrans de connexion */
+.gate { position: relative; }
+.gate-reload { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); z-index: 2; display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .85rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-weight: 700; font-size: .85rem; box-shadow: var(--shadow-sm); cursor: pointer; }
+.gate-reload .ico { width: 16px; height: 16px; }
+.gate-reload.spinning .ico { animation: spin .8s linear infinite; }
+.verse-img.tall { aspect-ratio: 9 / 16; }
+.modal.full .verse-img.tall { max-width: min(100%, calc((100dvh - 150px) * 9 / 16)); }
